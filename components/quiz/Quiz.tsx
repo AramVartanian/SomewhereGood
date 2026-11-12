@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { track } from "@/lib/analytics";
 import { BUDGET_OPTIONS, DISTANCE_OPTIONS, DURATION_OPTIONS, ENERGY_OPTIONS, VIBE_OPTIONS, WHO_OPTIONS, type Option } from "@/lib/plan/options";
 import { answersToContext, answersToRequest, EMPTY_ANSWERS, type QuizAnswers } from "@/lib/plan/quiz";
-import { toPlanUrl } from "@/lib/plan/url";
+import { browserStorage, startPlan } from "@/lib/plan/url";
 
 const AUTO_ADVANCE_MS = 220;
 const MIN_SIZE = 1;
@@ -62,7 +62,7 @@ export function Quiz() {
 
   const finish = (final: QuizAnswers) => {
     track("search_started", { source: "quiz" });
-    router.push(toPlanUrl(answersToRequest(final), "Zurich", answersToContext(final)));
+    router.push(startPlan(answersToRequest(final), "Zurich", answersToContext(final), browserStorage()));
   };
   const next = (current: QuizAnswers = answers) => {
     if (!answered(q, current)) return;

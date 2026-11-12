@@ -6,7 +6,7 @@ import { ArrowRight, MapPin } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { EXAMPLE_PROMPTS } from "@/lib/plan/options";
 import type { PlanContext } from "@/lib/plan/types";
-import { EMPTY_CONTEXT, toPlanUrl } from "@/lib/plan/url";
+import { browserStorage, EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
 import { ContextBar } from "@/components/plan/ContextBar";
 
 const MIN_REQUEST_LENGTH = 3;
@@ -25,7 +25,7 @@ export function SearchBox() {
     const clean = text.trim();
     if (clean.length < MIN_REQUEST_LENGTH) return;
     track("search_started", { source: "landing", location });
-    router.push(toPlanUrl(clean, location, context));
+    router.push(startPlan(clean, location, context, browserStorage()));
   };
 
 

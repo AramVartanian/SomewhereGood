@@ -6,8 +6,8 @@ function pick<T extends string>(allowed: readonly T[], value: string | null): T 
   return allowed.find((a) => a === value) ?? null;
 }
 
-/** Landing and questionnaire hand a request to /plan through the URL. */
-export function toPlanUrl(request: string, location: string, context: PlanContext): string {
+/** Serialised request (also the format kept in sessionStorage). */
+export function planQuery(request: string, location: string, context: PlanContext): string {
   const params = new URLSearchParams({ q: request.trim(), loc: location.trim() || DEFAULT_LOCATION });
   const entries: [string, string | number | null][] = [
     ["who", context.who],
@@ -18,7 +18,63 @@ export function toPlanUrl(request: string, location: string, context: PlanContex
     ["energy", context.energy],
   ];
   for (const [key, value] of entries) if (value !== null) params.set(key, String(value));
-  return `/plan?${params.toString()}`;
+  return params.toString();
+}
+
+/** Legacy and fallback form: the request in the URL. */
+export function toPlanUrl(request: string, location: string, context: PlanContext): string {
+  return `/plan?${planQuery(request, location, context)}`;
+}
+
+const STORAGE_KEY = "sg:plan-request";
+
+/** Minimal storage surface, so the hand-off can be tested without a browser. */
+export interface SimpleStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/**
+ * Hands a request to /plan without putting it in the address bar (no request
+ * text in history, screenshots or server logs). Falls back to the URL when
+ * storage is unavailable, e.g. some private modes.
+ */
+export function startPlan(request: string, location: string, context: PlanContext, storage: SimpleStorage | null): string {
+  const query = planQuery(request, location, context);
+  try {
+    if (!storage) throw new Error("no storage");
+    storage.setItem(STORAGE_KEY, query);
+    return "/plan";
+  } catch {
+    return `/plan?${query}`;
+  }
+}
+
+/** Reads the request from an old-style URL first, otherwise from storage. */
+export function readPlanRequest(params: URLSearchParams, storage: SimpleStorage | null): { body: PlanRequestBody | null; fromUrl: boolean } {
+  const fromUrl = fromSearchParams(params);
+  if (fromUrl) {
+    try {
+      storage?.setItem(STORAGE_KEY, params.toString());
+    } catch {
+      // Keeping it only in memory is fine.
+    }
+    return { body: fromUrl, fromUrl: true };
+  }
+  try {
+    const stored = storage?.getItem(STORAGE_KEY);
+    return { body: stored ? fromSearchParams(new URLSearchParams(stored)) : null, fromUrl: false };
+  } catch {
+    return { body: null, fromUrl: false };
+  }
+}
+
+export function browserStorage(): SimpleStorage | null {
+  try {
+    return typeof window === "undefined" ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
 }
 
 export function fromSearchParams(params: URLSearchParams): PlanRequestBody | null {

@@ -8,7 +8,7 @@ test.describe("plan flow", () => {
     await page.getByLabel("What do you want to do?").fill("Sushi then cocktails for 3 girls, money no issue");
     await page.getByRole("button", { name: "Plan it" }).click();
 
-    await expect(page).toHaveURL(/\/plan\?q=Sushi/);
+    await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
     await expect(page.getByText("Your Saturday, step by step")).toBeVisible();
     await expect(page.getByText("4 min walk").first()).toBeVisible();
@@ -28,6 +28,19 @@ test.describe("plan flow", () => {
     await expect(page.getByRole("heading", { name: "Finding somewhere good" })).toBeVisible();
     await expect(page.getByText("Understanding what you need")).toBeVisible();
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+    // Old links with the request in the URL still work, and the address bar gets tidied.
+    await expect(page).toHaveURL(/\/plan$/);
+  });
+
+  test("a reload keeps the plan request without it being in the URL", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("What do you want to do?").fill("Coffee date on Sunday morning");
+    await page.getByRole("button", { name: "Plan it" }).click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+    await expect(page.getByText("Coffee date on Sunday morning").first()).toBeVisible();
   });
 
   test("refining in chat updates the plan, marks new places and keeps versions", async ({ page }) => {
@@ -87,8 +100,8 @@ test.describe("questionnaire and personal plan", () => {
     await page.getByRole("button", { name: "Chill" }).click();
     await page.getByRole("button", { name: "Show my plan" }).click();
 
-    await expect(page).toHaveURL(/\/plan\?q=Parents%2C\+3\+people/);
-    await expect(page).toHaveURL(/who=parents/);
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.getByText("You asked: “Parents, 3 people.", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
   });
 

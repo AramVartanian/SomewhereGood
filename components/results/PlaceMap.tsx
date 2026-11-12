@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useEffect, useMemo, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AdvancedMarker, APILoadingStatus, APIProvider, Map, Polyline, useApiLoadingStatus, useMap } from "@vis.gl/react-google-maps";
 import { Footprints, MapPin, TramFront } from "lucide-react";
 import type { PlanPlace } from "@/lib/plan/types";
@@ -165,6 +165,9 @@ function Pin({ place, active }: { place: PlanPlace; active: boolean }) {
 
 function MapContent({ places, legs, activeId, onSelect }: PlaceMapProps) {
   const status = useApiLoadingStatus();
+  // Markers are only created once tiles have loaded. With a rejected key the map
+  // never loads tiles, and Google's marker code would otherwise throw on unmount.
+  const [tilesReady, setTilesReady] = useState(false);
   const coords = useMemo(() => new globalThis.Map(places.map((p) => [p.id, { lat: p.lat, lng: p.lng }])), [places]);
   const segments = useMemo(() => (status === APILoadingStatus.LOADED ? buildSegments(legs, coords) : []), [legs, coords, status]);
   // A rejected key (wrong website list, billing off) or a failed script load.
@@ -180,10 +183,11 @@ function MapContent({ places, legs, activeId, onSelect }: PlaceMapProps) {
       disableDefaultUI
       zoomControl
       className="size-full"
+      onTilesLoaded={() => setTilesReady(true)}
     >
       <FitBounds places={places} />
-      <RouteLines segments={segments} activeId={activeId} />
-      {places.map((p) => (
+      {tilesReady && <RouteLines segments={segments} activeId={activeId} />}
+      {tilesReady && places.map((p) => (
         <AdvancedMarker
           key={p.id}
           position={{ lat: p.lat, lng: p.lng }}

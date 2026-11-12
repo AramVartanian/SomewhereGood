@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { track } from "@/lib/analytics";
 import type { PlanContext, PlanRequestBody } from "@/lib/plan/types";
-import { fromSearchParams } from "@/lib/plan/url";
+import { browserStorage, readPlanRequest } from "@/lib/plan/url";
 import { usePlanStream } from "@/lib/plan/usePlanStream";
 import { ThinkingScreen } from "@/components/thinking/ThinkingScreen";
 import { ErrorState } from "./ErrorState";
@@ -16,7 +16,9 @@ const RETRYABLE = new Set(["places_unavailable", "ai_unavailable", "timeout", "i
 export function PlanView() {
   const router = useRouter();
   const params = useSearchParams();
-  const initial = useRef<PlanRequestBody | null>(fromSearchParams(params));
+  // useSearchParams makes this render on the client only, so sessionStorage is available here.
+  const handoff = useRef(readPlanRequest(params, browserStorage()));
+  const initial = useRef<PlanRequestBody | null>(handoff.current.body);
   const { state, run, select, feedback } = usePlanStream();
   const [context, setContext] = useState<PlanContext | null>(initial.current?.context ?? null);
   const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
@@ -27,6 +29,8 @@ export function PlanView() {
       router.replace("/");
       return;
     }
+    // Old links carried the request in the URL; tidy the address bar.
+    if (handoff.current.fromUrl) window.history.replaceState(null, "", "/plan");
     if (started.current) return;
     started.current = true;
     void run(initial.current);
