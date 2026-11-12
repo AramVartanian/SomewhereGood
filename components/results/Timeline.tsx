@@ -19,20 +19,47 @@ function legIcon(leg: RouteLeg): LucideIcon {
   return ride ? MODE_ICON[ride.mode] : Footprints;
 }
 
-function Transfer({ leg, minutes }: { leg: RouteLeg | undefined; minutes: number }) {
+interface TransferProps {
+  leg: RouteLeg | undefined;
+  minutes: number;
+  toPlaceId: string;
+  active: boolean;
+  onSelect: (toPlaceId: string) => void;
+}
+
+/** A leg between two stops; tapping it shows the way on the map. */
+function Transfer({ leg, minutes, toPlaceId, active, onSelect }: TransferProps) {
   const IconComponent = leg ? legIcon(leg) : minutes <= MAX_WALK_MINUTES ? Footprints : TramFront;
   const text = leg ? describeLeg(leg) : minutes <= MAX_WALK_MINUTES ? `${minutes} min walk` : "Take a tram or taxi";
   return (
-    <li className="flex items-center gap-2 py-1.5 pl-5 text-[13px] text-muted">
-      <span className="grid size-6 flex-none place-items-center rounded-full bg-red-soft text-red">
-        <IconComponent size={13} strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      {text}
+    <li id={`leg-${toPlaceId}`} className="py-1 pl-3">
+      <button
+        type="button"
+        onClick={() => onSelect(toPlaceId)}
+        aria-pressed={active}
+        className={`group flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] transition ${
+          active ? "bg-red-soft font-semibold text-red" : "text-muted hover:bg-paper hover:text-ink"
+        }`}
+      >
+        <span className={`grid size-6 flex-none place-items-center rounded-full ${active ? "bg-red text-white" : "bg-red-soft text-red"}`}>
+          <IconComponent size={13} strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <span className="flex-1">{text}</span>
+        <span className={`text-xs ${active ? "text-red" : "text-muted opacity-0 group-hover:opacity-100"}`}>{active ? "On the map" : "Show on map"}</span>
+      </button>
     </li>
   );
 }
 
-export function Timeline({ stops, legs, dayName }: { stops: TimelineStop[]; legs: RouteLeg[]; dayName: string }) {
+interface TimelineProps {
+  stops: TimelineStop[];
+  legs: RouteLeg[];
+  dayName: string;
+  activeLegTo: string | null;
+  onSelectLeg: (toPlaceId: string) => void;
+}
+
+export function Timeline({ stops, legs, dayName, activeLegTo, onSelectLeg }: TimelineProps) {
   if (stops.length === 0) return null;
   const legTo = new Map(legs.map((l) => [l.toPlaceId, l]));
   return (
@@ -42,17 +69,17 @@ export function Timeline({ stops, legs, dayName }: { stops: TimelineStop[]; legs
       </h2>
       <ol className="ml-2 mt-4 border-l-2 border-red-soft">
         {stops.map((stop) => (
-          <Stop key={stop.placeId} stop={stop} leg={legTo.get(stop.placeId)} />
+          <Stop key={stop.placeId} stop={stop} leg={legTo.get(stop.placeId)} active={activeLegTo === stop.placeId} onSelectLeg={onSelectLeg} />
         ))}
       </ol>
     </section>
   );
 }
 
-function Stop({ stop, leg }: { stop: TimelineStop; leg: RouteLeg | undefined }) {
+function Stop({ stop, leg, active, onSelectLeg }: { stop: TimelineStop; leg: RouteLeg | undefined; active: boolean; onSelectLeg: (toPlaceId: string) => void }) {
   return (
     <>
-      {stop.minutesFromPrevious !== null && <Transfer leg={leg} minutes={stop.minutesFromPrevious} />}
+      {stop.minutesFromPrevious !== null && <Transfer leg={leg} minutes={stop.minutesFromPrevious} toPlaceId={stop.placeId} active={active} onSelect={onSelectLeg} />}
       <li className="relative flex gap-4 py-2.5 pl-5">
         <span className="absolute -left-[7px] top-4 size-3 rounded-full bg-red" aria-hidden="true" />
         <span className="min-w-[62px] font-serif text-xl text-red">{stop.time}</span>

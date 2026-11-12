@@ -1,5 +1,5 @@
 import { walkingMinutes } from "@/lib/geo";
-import { hoursForDay, isOpenAt, priceLabel } from "@/lib/places/mapping";
+import { hoursForDay, openWindowAt, priceLabel } from "@/lib/places/mapping";
 import type { PlaceRecord } from "@/lib/places/types";
 import type { FollowUp, Plan, PlanPlace, PlanSection, TimelineStop } from "@/lib/plan/types";
 import { WEEKDAY_NAMES } from "./tools";
@@ -44,7 +44,7 @@ export function stripEmDashes(text: string): string {
   return text.replace(/\s*—\s*/g, ", ");
 }
 
-type DraftPlace = Omit<PlanPlace, "number" | "pinLabel" | "isMain" | "plannedTime" | "openAtPlannedTime"> & { record: PlaceRecord };
+type DraftPlace = Omit<PlanPlace, "number" | "pinLabel" | "isMain" | "plannedTime" | "openAtPlannedTime" | "openUntil" | "opensAt"> & { record: PlaceRecord };
 type DraftSection = Omit<PlanSection, "places"> & { places: DraftPlace[] };
 type DraftStop = Omit<TimelineStop, "number">;
 
@@ -177,11 +177,14 @@ export function validatePlan(input: RawPlanInput, ctx: ValidateContext): { plan:
       ...s,
       places: s.places.map(({ record, ...p }) => {
         const plannedTime = timeById.get(p.id) ?? null;
+        const window = plannedTime ? openWindowAt(record.periods, jsDay, plannedTime) : null;
         return {
           ...p,
           ...(pins.get(p.id) as { number: number; pinLabel: string; isMain: boolean }),
           plannedTime,
-          openAtPlannedTime: plannedTime ? isOpenAt(record.periods, jsDay, plannedTime) : null,
+          openAtPlannedTime: window?.open ?? null,
+          openUntil: window?.until ?? null,
+          opensAt: window?.opensAt ?? null,
         };
       }),
     })),

@@ -148,14 +148,16 @@ async function fetchRoute(req: LegRequest, travelMode: "WALK" | "TRANSIT"): Prom
   const steps = route?.legs?.flatMap((l) => l.steps ?? []) ?? [];
   if (!route || steps.length === 0) return null;
 
-  const segments = mergeSegments(steps.map(stepToSegment));
-  const hasTransit = segments.some((s) => s.mode !== "walk");
+  const minutes = Math.max(1, Math.round(seconds(route.duration) / 60));
+  const merged = mergeSegments(steps.map(stepToSegment));
+  const hasTransit = merged.some((s) => s.mode !== "walk");
   return {
     fromPlaceId: req.fromPlaceId,
     toPlaceId: req.toPlaceId,
     mode: hasTransit ? "transit" : "walk",
-    minutes: Math.max(1, Math.round(seconds(route.duration) / 60)),
-    segments,
+    minutes,
+    // Summed, rounded step times drift from the total; a pure walk shows the total everywhere.
+    segments: hasTransit ? merged : [{ ...merged[0], minutes }],
     estimated: false,
   };
 }

@@ -70,7 +70,10 @@ function contextLines(c: PlanContext): string[] {
 export function buildUserMessage(input: UserMessageInput): string {
   const parts = [
     `Location: ${input.locationLabel}`,
-    `Today: ${input.todayLabel}. The plan is for ${input.plannedDayName}.`,
+    // Only state a plan day when the user set one; otherwise the model reads it from the request.
+    input.context.when
+      ? `Today: ${input.todayLabel}. The settings put the plan on ${input.plannedDayName}; set plannedDay to ${input.plannedDayName}.`
+      : `Today: ${input.todayLabel}. No day was chosen in the settings: if the request names a day ("Saturday", "tomorrow", "this weekend"), set plannedDay to that weekday; otherwise use "unspecified" for today.`,
   ];
   const ctx = contextLines(input.context);
   if (ctx.length) parts.push(`Settings the user chose (these win over the request text where they conflict):\n${ctx.join("\n")}`);

@@ -144,3 +144,32 @@ test.describe("tappable planning", () => {
     await expect(page.getByRole("heading", { name: "A cheaper take on your night" })).toBeVisible();
   });
 });
+
+test.describe("routes and questionnaire details", () => {
+  test("a leg in the timeline can be focused, and shows on the map", async ({ page }, testInfo) => {
+    await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
+    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+    const leg = page.getByRole("button", { name: /4 min walk/ });
+    await leg.click();
+    if (testInfo.project.name === "mobile") {
+      await expect(page.getByRole("dialog", { name: "Map of your plan" })).toBeVisible();
+    } else {
+      await expect(leg).toHaveAttribute("aria-pressed", "true");
+      await leg.click();
+      await expect(leg).toHaveAttribute("aria-pressed", "false");
+    }
+  });
+
+  test("cards show only the opening window that matters", async ({ page }) => {
+    await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
+    await expect(page.getByText("Open at 19:30 · until 01:00")).toBeVisible();
+  });
+
+  test("single-choice questions move on by tap and accept own words", async ({ page }) => {
+    await page.goto("/quiz");
+    await expect(page.getByRole("button", { name: "Next" })).toHaveCount(0);
+    await page.getByLabel("Or in your own words").fill("My cousins from Berlin");
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByRole("heading", { name: "How many people?" })).toBeVisible();
+  });
+});

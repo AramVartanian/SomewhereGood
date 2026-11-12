@@ -77,3 +77,26 @@ describe("prompt and tool helpers", () => {
     expect(toGooglePriceLevels(null)).toBeNull();
   });
 });
+
+describe("plan day in the user message", () => {
+  const base = {
+    request: "Saturday night out",
+    locationLabel: "Zurich",
+    todayLabel: "Friday 13 November 2026",
+    plannedDayName: "Friday",
+    previous: null,
+    previousPlaces: [],
+    pinned: [],
+  };
+
+  it("lets the request decide the day when the settings have none", () => {
+    const text = buildUserMessage({ ...base, context: { who: null, size: null, budget: null, when: null, distance: null, energy: null } });
+    expect(text).toContain("No day was chosen in the settings");
+    expect(text).not.toContain("The settings put the plan on Friday");
+  });
+
+  it("states the day when the user picked one", () => {
+    const text = buildUserMessage({ ...base, plannedDayName: "Saturday", context: { who: null, size: null, budget: null, when: "weekend", distance: null, energy: null } });
+    expect(text).toContain("The settings put the plan on Saturday; set plannedDay to Saturday.");
+  });
+});

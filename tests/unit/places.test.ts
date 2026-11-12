@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { distanceMetres, walkingMinutes } from "@/lib/geo";
-import { hoursForDay, isOpenAt, priceLabel, toPlaceRecord, toSummary } from "@/lib/places/mapping";
+import { hoursForDay, isOpenAt, openWindowAt, priceLabel, toPlaceRecord, toSummary } from "@/lib/places/mapping";
 import { isValidPhotoName, photoUri, resolveLocation, searchPlaces } from "@/lib/places/client";
 import { PlacesError } from "@/lib/places/types";
 import { WEEK, rawPlace } from "./fixtures";
@@ -177,5 +177,29 @@ describe("isOpenAt", () => {
   it("parses periods from the Places response", () => {
     const record = toPlaceRecord(rawPlace({ regularOpeningHours: { weekdayDescriptions: WEEK, periods: [{ open: { day: 2, hour: 18 }, close: { day: 2, hour: 23 } }] } }));
     expect(record?.periods).toEqual([{ open: { day: 2, hour: 18, minute: 0 }, close: { day: 2, hour: 23, minute: 0 } }]);
+  });
+});
+
+describe("openWindowAt", () => {
+  const LUNCH_AND_DINNER = [
+    { open: { day: 6, hour: 11, minute: 30 }, close: { day: 6, hour: 14, minute: 30 } },
+    { open: { day: 6, hour: 18, minute: 0 }, close: { day: 6, hour: 22, minute: 30 } },
+  ];
+  const LATE = [{ open: { day: 6, hour: 22, minute: 0 }, close: { day: 0, hour: 4, minute: 0 } }];
+
+  it("returns only the window that contains the planned time", () => {
+    expect(openWindowAt(LUNCH_AND_DINNER, 6, "19:00")).toEqual({ open: true, until: "22:30", opensAt: null });
+    expect(openWindowAt(LATE, 0, "01:30")).toEqual({ open: true, until: "04:00", opensAt: null });
+  });
+
+  it("says when a closed place opens next", () => {
+    expect(openWindowAt(LUNCH_AND_DINNER, 6, "16:00")).toEqual({ open: false, until: null, opensAt: "18:00" });
+    expect(openWindowAt(LATE, 6, "20:00")).toEqual({ open: false, until: null, opensAt: "22:00" });
+  });
+
+  it("handles 24/7 places and unknown input", () => {
+    expect(openWindowAt([{ open: { day: 0, hour: 0, minute: 0 }, close: null }], 3, "12:00")).toEqual({ open: true, until: null, opensAt: null });
+    expect(openWindowAt(null, 3, "12:00")).toBeNull();
+    expect(openWindowAt(LATE, 3, "noon")).toBeNull();
   });
 });

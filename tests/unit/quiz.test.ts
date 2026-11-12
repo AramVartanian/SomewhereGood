@@ -29,3 +29,20 @@ describe("questionnaire", () => {
     expect(answersToRequest({ ...EMPTY_ANSWERS, size: 1 })).toBe("Friends, 1 person.");
   });
 });
+
+describe("custom answers", () => {
+  it("uses the user's own words where no tile was picked", () => {
+    const text = answersToRequest({
+      ...EMPTY_ANSWERS,
+      size: 4,
+      custom: { who: "My cousins from Berlin", budget: "around CHF 50", vibes: "street art", energy: "jet-lagged" },
+      vibes: ["food"],
+    });
+    expect(text).toBe("My cousins from Berlin, 4 people. Budget per person: around CHF 50. Into: good food, street art. Energy: jet-lagged.");
+  });
+
+  it("prefers a picked tile and ignores blank custom text", () => {
+    const text = answersToRequest({ ...EMPTY_ANSWERS, who: "parents", custom: { who: "   ", duration: "an evening" } });
+    expect(text).toBe("Parents, 2 people. Time: an evening.");
+  });
+});

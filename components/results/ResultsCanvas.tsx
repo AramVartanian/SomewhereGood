@@ -15,6 +15,8 @@ import { Timeline } from "./Timeline";
 
 /** Tailwind's xl breakpoint, where the chat moves into a sidebar. */
 const WIDE_QUERY = "(min-width: 1280px)";
+/** Tailwind's lg breakpoint, from where the map is always visible. */
+const MAP_VISIBLE_QUERY = "(min-width: 1024px)";
 
 interface ResultsCanvasProps {
   state: PlanViewState;
@@ -54,6 +56,8 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const isWide = useMediaQuery(WIDE_QUERY);
+  const mapVisible = useMediaQuery(MAP_VISIBLE_QUERY);
+  const [activeLegTo, setActiveLegTo] = useState<string | null>(null);
   const isNew = useMemo(() => newPlaceIds(state), [state]);
 
   const places = useMemo<PlanPlace[]>(() => (plan ? plan.sections.flatMap((s) => s.places) : []), [plan]);
@@ -67,7 +71,14 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
     setMapOpen(false);
     document.getElementById(`card-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
-  const map = <PlaceMap places={places} legs={plan.legs} activeId={activeId} onSelect={focusCard} />;
+  /** Same leg from the timeline or the map: toggle focus; on phones open the map at that leg. */
+  const selectLeg = (toPlaceId: string) => {
+    const next = activeLegTo === toPlaceId ? null : toPlaceId;
+    setActiveLegTo(next);
+    if (next && !mapVisible) setMapOpen(true);
+    if (next && mapVisible) document.getElementById(`leg-${next}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+  const map = <PlaceMap places={places} legs={plan.legs} activeId={activeId} onSelect={focusCard} activeLegTo={activeLegTo} onSelectLeg={selectLeg} />;
 
   return (
     <>
@@ -90,7 +101,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
             </div>
           </div>
 
-          <Timeline stops={plan.timeline} legs={plan.legs} dayName={plan.dayName} />
+          <Timeline stops={plan.timeline} legs={plan.legs} dayName={plan.dayName} activeLegTo={activeLegTo} onSelectLeg={selectLeg} />
 
           {plan.sections.map((section, si) => {
             const [main, ...alternatives] = section.places;

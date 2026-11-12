@@ -61,6 +61,10 @@ export interface PlanPlace {
   plannedTime: string | null;
   /** Open at plannedTime on the planned day; null when unknown. */
   openAtPlannedTime: boolean | null;
+  /** When open at plannedTime: 24h closing time ("22:30"); null if 24h or unknown. */
+  openUntil: string | null;
+  /** When closed at plannedTime: next opening time ("18:00"). */
+  opensAt: string | null;
 }
 
 export interface FollowUp {

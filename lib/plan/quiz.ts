@@ -11,6 +11,9 @@ import {
 } from "./options";
 import type { Budget, Distance, Energy, PlanContext, Who } from "./types";
 
+/** Questions that offer tiles plus a free-text answer of your own. */
+export type CustomKey = "who" | "budget" | "duration" | "distance" | "vibes" | "energy";
+
 export interface QuizAnswers {
   who: Who | null;
   size: number;
@@ -20,19 +23,49 @@ export interface QuizAnswers {
   vibes: Vibe[];
   energy: Energy | null;
   extra: string;
+  /** Own words when no tile fits, e.g. "my cousins from Berlin". */
+  custom: Partial<Record<CustomKey, string>>;
 }
 
-export const EMPTY_ANSWERS: QuizAnswers = { who: null, size: 2, budget: null, duration: null, distance: null, vibes: [], energy: null, extra: "" };
+export const EMPTY_ANSWERS: QuizAnswers = {
+  who: null,
+  size: 2,
+  budget: null,
+  duration: null,
+  distance: null,
+  vibes: [],
+  energy: null,
+  extra: "",
+  custom: {},
+};
+
+const MAX_CUSTOM_LENGTH = 120;
+
+function own(a: QuizAnswers, key: CustomKey): string | null {
+  const text = a.custom[key]?.trim();
+  return text ? text.slice(0, MAX_CUSTOM_LENGTH) : null;
+}
+
+/** A tile choice or the user's own words for one question. */
+function answer(label: string | null, custom: string | null): string | null {
+  return label ?? custom;
+}
 
 /** Same wording as the prototype, so the planner gets a natural request. */
 export function answersToRequest(a: QuizAnswers): string {
+  const who = answer(labelOf(WHO_OPTIONS, a.who), own(a, "who")) ?? "Friends";
+  const budget = answer(labelOf(BUDGET_OPTIONS, a.budget), own(a, "budget"));
+  const time = answer(labelOf(DURATION_OPTIONS, a.duration), own(a, "duration"));
+  const travel = answer(labelOf(DISTANCE_OPTIONS, a.distance), own(a, "distance"));
+  const vibes = [...a.vibes.map((v) => labelOf(VIBE_OPTIONS, v)?.toLowerCase()), own(a, "vibes")].filter(Boolean);
+  const energy = answer(labelOf(ENERGY_OPTIONS, a.energy), own(a, "energy"));
   const parts = [
-    `${labelOf(WHO_OPTIONS, a.who) ?? "Friends"}, ${a.size} ${a.size === 1 ? "person" : "people"}.`,
-    a.budget && `Budget per person: ${labelOf(BUDGET_OPTIONS, a.budget)}.`,
-    a.duration && `Time: ${labelOf(DURATION_OPTIONS, a.duration)}.`,
-    a.distance && `Max travel: ${labelOf(DISTANCE_OPTIONS, a.distance)}.`,
-    a.vibes.length > 0 && `Into: ${a.vibes.map((v) => labelOf(VIBE_OPTIONS, v)?.toLowerCase()).join(", ")}.`,
-    a.energy && `Energy: ${labelOf(ENERGY_OPTIONS, a.energy)}.`,
+    `${who}, ${a.size} ${a.size === 1 ? "person" : "people"}.`,
+    budget && `Budget per person: ${budget}.`,
+    time && `Time: ${time}.`,
+    travel && `Max travel: ${travel}.`,
+    vibes.length > 0 && `Into: ${vibes.join(", ")}.`,
+    energy && `Energy: ${energy}.`,
     a.extra.trim(),
   ];
   return parts.filter(Boolean).join(" ").slice(0, 500);

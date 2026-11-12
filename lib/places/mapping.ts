@@ -124,20 +124,48 @@ const MINUTES_PER_DAY = 24 * 60;
 const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
 const CLOCK = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 
+export interface OpenWindow {
+  open: boolean;
+  /** 24h close time when open; null means open around the clock. */
+  until: string | null;
+  /** 24h time it opens next when closed (same or a later day). */
+  opensAt: string | null;
+}
+
+function clock(totalMinutes: number): string {
+  const m = ((totalMinutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+
 /**
- * Whether a place is open at a given weekday (0 = Sunday) and 24h time.
- * Handles overnight opening (Fri 22:00 to Sat 04:00) and 24/7 places.
- * Returns null when Google gave no periods or the time is not HH:MM.
+ * The one opening window that matters for a planned time: "open until 22:30"
+ * or "closed, opens 18:00". Handles overnight periods (Fri 22:00 to Sat 04:00)
+ * and 24/7 places. Returns null without periods or with a time that is not HH:MM.
  */
-export function isOpenAt(periods: OpeningPeriod[] | null | undefined, jsDay: number, time: string): boolean | null {
+export function openWindowAt(periods: OpeningPeriod[] | null | undefined, jsDay: number, time: string): OpenWindow | null {
   const match = CLOCK.exec(time.trim());
   if (!periods || periods.length === 0 || !match) return null;
   const t = jsDay * MINUTES_PER_DAY + Number(match[1]) * 60 + Number(match[2]);
-  return periods.some(({ open, close }) => {
+
+  const spans = periods.map(({ open, close }) => {
     const start = open.day * MINUTES_PER_DAY + open.hour * 60 + open.minute;
-    if (!close) return true;
+    if (!close) return { start, end: null as number | null };
     let end = close.day * MINUTES_PER_DAY + close.hour * 60 + close.minute;
     if (end <= start) end += MINUTES_PER_WEEK;
-    return (t >= start && t < end) || (t + MINUTES_PER_WEEK >= start && t + MINUTES_PER_WEEK < end);
+    return { start, end };
   });
+
+  for (const { start, end } of spans) {
+    if (end === null) return { open: true, until: null, opensAt: null };
+    for (const at of [t, t + MINUTES_PER_WEEK]) if (at >= start && at < end) return { open: true, until: clock(end), opensAt: null };
+  }
+  const next = spans
+    .map(({ start }) => (start - t + MINUTES_PER_WEEK) % MINUTES_PER_WEEK)
+    .reduce((min, d) => Math.min(min, d), MINUTES_PER_WEEK);
+  return { open: false, until: null, opensAt: next < MINUTES_PER_WEEK ? clock(t + next) : null };
+}
+
+/** Whether a place is open at a given weekday (0 = Sunday) and 24h time; null when unknown. */
+export function isOpenAt(periods: OpeningPeriod[] | null | undefined, jsDay: number, time: string): boolean | null {
+  return openWindowAt(periods, jsDay, time)?.open ?? null;
 }

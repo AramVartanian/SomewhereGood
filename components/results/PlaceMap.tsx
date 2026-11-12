@@ -21,6 +21,9 @@ interface PlaceMapProps {
   legs: RouteLeg[];
   activeId: string | null;
   onSelect: (id: string) => void;
+  /** Leg in focus, keyed by its destination place id. */
+  activeLegTo: string | null;
+  onSelectLeg: (toPlaceId: string) => void;
 }
 
 function MapUnavailable() {
@@ -91,7 +94,7 @@ function buildSegments(legs: RouteLeg[], coords: ReadonlyMap<string, LatLng>): D
           path,
           walk: s.mode === "walk",
           color: s.mode === "walk" ? RED : s.color ?? INK,
-          label: s.mode === "walk" && leg.mode === "transit" ? null : segmentLabel(s),
+          label: s.mode === "walk" ? (leg.mode === "transit" ? null : `${leg.minutes} min walk`) : segmentLabel(s),
           labelAt: path[Math.floor(path.length / 2)] ?? { lat: (from.lat + to.lat) / 2, lng: (from.lng + to.lng) / 2 },
           legTo: leg.toPlaceId,
         };
@@ -112,36 +115,76 @@ function buildSegments(legs: RouteLeg[], coords: ReadonlyMap<string, LatLng>): D
   });
 }
 
-function RouteLines({ segments, activeId }: { segments: DrawnSegment[]; activeId: string | null }) {
+interface RouteLinesProps {
+  segments: DrawnSegment[];
+  activeLegTo: string | null;
+  onSelectLeg: (toPlaceId: string) => void;
+}
+
+/** Clicking a line or its label focuses that leg; the others fade back. */
+function RouteLines({ segments, activeLegTo, onSelectLeg }: RouteLinesProps) {
   const dot = typeof google !== "undefined" ? google.maps.SymbolPath.CIRCLE : null;
   return (
     <>
       {segments.map((s) => {
-        const active = s.legTo === activeId;
+        const active = s.legTo === activeLegTo;
+        const faded = activeLegTo !== null && !active;
         return s.walk && dot !== null ? (
           <Polyline
             key={s.key}
             path={s.path}
             strokeOpacity={0}
-            icons={[{ icon: { path: dot, fillColor: RED, fillOpacity: 1, strokeWeight: 0, scale: active ? 3.5 : 2.6 }, offset: "0", repeat: "11px" }]}
-            zIndex={2}
+            clickable
+            onClick={() => onSelectLeg(s.legTo)}
+            icons={[{ icon: { path: dot, fillColor: RED, fillOpacity: faded ? 0.3 : 1, strokeWeight: 0, scale: active ? 4 : 2.6 }, offset: "0", repeat: active ? "10px" : "11px" }]}
+            zIndex={active ? 8 : 2}
           />
         ) : (
-          <Polyline key={s.key} path={s.path} strokeColor={s.color} strokeOpacity={0.9} strokeWeight={active ? 7 : 5} zIndex={3} />
+          <Polyline
+            key={s.key}
+            path={s.path}
+            clickable
+            onClick={() => onSelectLeg(s.legTo)}
+            strokeColor={s.color}
+            strokeOpacity={faded ? 0.3 : 0.9}
+            strokeWeight={active ? 8 : 5}
+            zIndex={active ? 9 : 3}
+          />
         );
       })}
       {segments
         .filter((s) => s.label)
-        .map((s) => (
-          <AdvancedMarker key={`${s.key}-label`} position={s.labelAt} zIndex={5}>
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-ink shadow">
-              {s.walk ? <Footprints size={11} strokeWidth={1.75} aria-hidden="true" /> : <TramFront size={11} strokeWidth={1.75} aria-hidden="true" />}
-              {s.label}
-            </span>
-          </AdvancedMarker>
-        ))}
+        .map((s) => {
+          const active = s.legTo === activeLegTo;
+          return (
+            <AdvancedMarker key={`${s.key}-label`} position={s.labelAt} zIndex={active ? 30 : 5} onClick={() => onSelectLeg(s.legTo)}>
+              <span
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold shadow transition ${
+                  active ? "scale-110 bg-red text-white" : activeLegTo ? "bg-white/70 text-muted" : "bg-white text-ink"
+                }`}
+              >
+                {s.walk ? <Footprints size={11} strokeWidth={1.75} aria-hidden="true" /> : <TramFront size={11} strokeWidth={1.75} aria-hidden="true" />}
+                {s.label}
+              </span>
+            </AdvancedMarker>
+          );
+        })}
     </>
   );
+}
+
+/** Zooms to the focused leg so the whole way is visible. */
+function FocusLeg({ segments, activeLegTo }: { segments: DrawnSegment[]; activeLegTo: string | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!map || !activeLegTo || typeof google === "undefined") return;
+    const points = segments.filter((s) => s.legTo === activeLegTo).flatMap((s) => s.path);
+    if (points.length < 2) return;
+    const bounds = new google.maps.LatLngBounds();
+    for (const p of points) bounds.extend(p);
+    map.fitBounds(bounds, FIT_PADDING_PX + 24);
+  }, [map, segments, activeLegTo]);
+  return null;
 }
 
 function Pin({ place, active }: { place: PlanPlace; active: boolean }) {
@@ -163,7 +206,7 @@ function Pin({ place, active }: { place: PlanPlace; active: boolean }) {
   );
 }
 
-function MapContent({ places, legs, activeId, onSelect }: PlaceMapProps) {
+function MapContent({ places, legs, activeId, onSelect, activeLegTo, onSelectLeg }: PlaceMapProps) {
   const status = useApiLoadingStatus();
   // Markers are only created once tiles have loaded. With a rejected key the map
   // never loads tiles, and Google's marker code would otherwise throw on unmount.
@@ -186,7 +229,8 @@ function MapContent({ places, legs, activeId, onSelect }: PlaceMapProps) {
       onTilesLoaded={() => setTilesReady(true)}
     >
       <FitBounds places={places} />
-      {tilesReady && <RouteLines segments={segments} activeId={activeId} />}
+      {tilesReady && <RouteLines segments={segments} activeLegTo={activeLegTo} onSelectLeg={onSelectLeg} />}
+      <FocusLeg segments={segments} activeLegTo={activeLegTo} />
       {tilesReady && places.map((p) => (
         <AdvancedMarker
           key={p.id}

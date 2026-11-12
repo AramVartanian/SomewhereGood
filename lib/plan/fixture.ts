@@ -18,6 +18,8 @@ function fixturePlace(n: number, id: string, name: string, lat: number, lng: num
     isMain: pin === String(n),
     plannedTime: time,
     openAtPlannedTime: time ? true : null,
+    openUntil: time ? "01:00" : null,
+    opensAt: null,
     name,
     address: "Zürich",
     lat,

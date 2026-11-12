@@ -47,20 +47,28 @@ export function Rating({ place }: { place: PlanPlace }) {
   );
 }
 
+/** Only the opening window that matters for the planned time, not the whole day. */
 function OpenStatus({ place, dayName }: { place: PlanPlace; dayName: string }) {
   if (place.openAtPlannedTime === false) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-soft px-2 py-1 font-semibold text-red">
         <Clock size={12} strokeWidth={1.75} aria-hidden="true" /> Closed at {place.plannedTime} on {dayName}
+        {place.opensAt && <span className="font-normal">· opens {place.opensAt}</span>}
+      </span>
+    );
+  }
+  if (place.openAtPlannedTime) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-lg bg-cream px-2 py-1">
+        <span className="size-2 rounded-full bg-[#2E7D4F]" aria-hidden="true" />
+        Open at {place.plannedTime} · {place.openUntil ? `until ${place.openUntil}` : "open all day and night"}
       </span>
     );
   }
   if (!place.hoursOnPlannedDay) return null;
   return (
     <span className="inline-flex items-center gap-1.5 rounded-lg bg-cream px-2 py-1">
-      {place.openAtPlannedTime ? <span className="size-2 rounded-full bg-[#2E7D4F]" aria-hidden="true" /> : <Clock size={12} strokeWidth={1.5} aria-hidden="true" />}
-      {place.openAtPlannedTime ? `Open at ${place.plannedTime} · ` : `${dayName}: `}
-      {place.hoursOnPlannedDay}
+      <Clock size={12} strokeWidth={1.5} aria-hidden="true" /> {dayName}: {place.hoursOnPlannedDay}
     </span>
   );
 }
