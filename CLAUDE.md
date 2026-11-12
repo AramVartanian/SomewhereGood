@@ -1,0 +1,40 @@
+# Somewhere Good
+
+AI planning concierge for people in Zurich hosting friends and family. Free AI plans with real places from Google Maps; paid personal plans made by the team.
+
+## Read first
+- `docs/PRD.md`: the build spec (flow, architecture, data model, phases, acceptance checks)
+- `docs/tripadvisor-teardown.md`: the UX model we follow
+- `reference/prototype.html`: current look, copy and flow (open it in a browser)
+- `reference/tripadvisor/`: screenshots and PDF export of the TripAdvisor planner
+
+## Stack
+Next.js App Router, TypeScript, Tailwind, Anthropic SDK (tool use), Google Places API (New), Google Maps JS (`@vis.gl/react-google-maps`), Neon Postgres + Drizzle, Upstash Redis, Vercel.
+
+## Env vars
+- `ANTHROPIC_API_KEY`
+- `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`)
+- `GOOGLE_MAPS_SERVER_KEY` (Places, server only, never sent to the client)
+- `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` (Maps JS only, restricted by HTTP referrer)
+- `DATABASE_URL`
+- `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
+- `ADMIN_PASSWORD`
+
+Keep `.env.example` up to date. Never commit real keys.
+
+## Rules
+- Never show a place the model invented. Only places returned by Google Places in the current request; the server validates every placeId before rendering.
+- Thinking steps shown to users must reflect real backend work (tool calls), not fake timers.
+- Mobile first: most traffic comes from Instagram.
+- Pictograms (Lucide, stroke 1.5), never emojis in the UI.
+- No em dashes in any user-facing copy or AI output (also instruct the model).
+- Brand: cream `#FBF8F1`, red `#A8232F`, Playfair Display + Inter.
+- Keep Google Maps attribution requirements for place data and photos.
+- Commit messages: plain and descriptive. No Co-Authored-By lines, no "Generated with" footers, no AI mentions anywhere in commits, PRs, code comments or docs.
+- Every terminal command given to the user starts with `cd` into the project directory.
+- After any task, list every file changed with its path and one line on what changed.
+
+## Workflow
+- Start in plan mode for each phase, confirm the plan, then build.
+- Work in small commits per feature.
+- Run lint, typecheck and the acceptance checks in `docs/PRD.md` before calling a phase done.

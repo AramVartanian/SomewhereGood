@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Somewhere Good</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#FBF8F1; --paper:#FFFDF8; --red:#A8232F; --red-d:#861A24; --red-soft:#F5E3E1;
+  --ink:#2A1C1C; --muted:#7A6A66; --line:#E9DFD3;
+  --serif:'Playfair Display', Georgia, serif; --sans:'Inter', system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;max-width:1100px;margin:0 auto}
+.logo{font-family:var(--serif);color:var(--red);font-weight:700;font-size:22px;letter-spacing:-.3px;cursor:pointer}
+.logo i{font-style:italic;font-weight:500}
+.top a{color:var(--muted);font-size:14px;text-decoration:none}
+.view{display:none;animation:fade .35s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Landing */
+.hero{text-align:center;padding:64px 0 40px}
+.hero h1{font-family:var(--serif);color:var(--red);font-weight:600;font-size:clamp(52px,11vw,112px);line-height:.92;margin:0;letter-spacing:-1.5px}
+.hero .tag{font-family:var(--serif);color:var(--red);font-size:clamp(20px,3.4vw,30px);margin:18px 0 0}
+.hero .tag em{font-style:italic;font-size:1.5em;vertical-align:-.1em;padding:0 .1em}
+.hero p.lead{color:var(--muted);max-width:520px;margin:26px auto 30px;font-size:17px}
+.btn{background:var(--red);color:#fff;border:0;border-radius:999px;padding:15px 30px;font-size:16px;font-weight:600;transition:background .15s, transform .15s}
+.btn:hover{background:var(--red-d)}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.btn.ghost:hover{background:var(--red-soft)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:56px 0 30px}
+.steps3 div{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px}
+.steps3 b{font-family:var(--serif);color:var(--red);font-size:28px;display:block}
+.steps3 span{font-size:14px;color:var(--muted)}
+.chips-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.qstart{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 15px;font-size:14px;color:var(--ink)}
+.qstart:hover{border-color:var(--red);color:var(--red)}
+
+/* Questionnaire */
+.progress{height:4px;background:var(--line);border-radius:4px;margin:24px 0 36px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--red);transition:width .3s}
+.q h2{font-family:var(--serif);font-size:clamp(30px,5vw,44px);color:var(--red);margin:0 0 6px;font-weight:600;line-height:1.1}
+.q .hint{color:var(--muted);margin:0 0 26px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.opt{background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:16px;text-align:left;font-size:15px;color:var(--ink);transition:all .15s}
+.opt small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.opt .em{display:block;margin-bottom:8px;color:var(--red)}
+.opt:hover{border-color:#D4B8B2}
+.opt.sel{border-color:var(--red);background:var(--red-soft)}
+.stepper{display:flex;align-items:center;gap:18px;margin:8px 0}
+.stepper button{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--red);background:transparent;color:var(--red);font-size:24px}
+.stepper output{font-family:var(--serif);font-size:48px;color:var(--red);min-width:60px;text-align:center}
+textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radius:16px;padding:14px;font:inherit;background:var(--paper);resize:vertical}
+textarea:focus,input:focus{outline:none;border-color:var(--red)}
+.nav{display:flex;justify-content:space-between;align-items:center;margin:36px 0 60px}
+.back{background:none;border:0;color:var(--muted);font-size:15px}
+
+/* Results */
+.res-head{padding:28px 0 8px}
+.res-head h2{font-family:var(--serif);color:var(--red);font-size:clamp(34px,6vw,54px);margin:0;line-height:1.05;font-weight:600}
+.summary{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
+.pill{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted)}
+.pill.edit{cursor:pointer;color:var(--red);border-color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:24px 0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.card .art{height:96px;display:flex;align-items:flex-end;padding:14px 16px;position:relative;color:var(--red)}
+.pic{display:block;flex:none}
+.card .badge{position:absolute;top:12px;right:12px;background:var(--red);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;letter-spacing:.3px}
+.card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{font-family:var(--serif);font-size:21px;margin:0;line-height:1.15}
+.card p{margin:0;font-size:14px;color:#4b3c3a}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.meta span{font-size:12px;background:var(--cream);border-radius:8px;padding:4px 8px;color:var(--muted)}
+.why{font-size:12.5px;color:var(--red);font-style:italic}
+.more{text-align:center;margin:0 0 30px}
+.ai-box{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:22px;margin:10px 0 30px}
+.ai-box h3{font-family:var(--serif);color:var(--red);margin:0 0 4px;font-size:26px}
+.ai-out{margin-top:14px;font-size:15px}
+.ai-out h4{font-family:var(--serif);color:var(--red);font-size:19px;margin:16px 0 6px}
+.ai-out ul{margin:4px 0;padding-left:18px}
+.ai-out li{margin:3px 0}
+.deeper{background:var(--red);color:#fff;border-radius:26px;padding:34px 28px;margin:20px 0 70px;text-align:center}
+.deeper h3{font-family:var(--serif);font-size:clamp(28px,5vw,40px);margin:0 0 8px;font-weight:600}
+.deeper p{opacity:.9;max-width:520px;margin:0 auto 22px}
+.deeper .btn{background:#fff;color:var(--red)}
+.deeper .btn:hover{background:var(--red-soft)}
+.empty{background:var(--paper);border:1px dashed var(--line);border-radius:18px;padding:30px;text-align:center;color:var(--muted)}
+
+/* Paid */
+.paid{max-width:620px;margin:0 auto;padding:30px 0 70px}
+.paid h2{font-family:var(--serif);color:var(--red);font-size:clamp(34px,6vw,50px);margin:0 0 10px;font-weight:600;line-height:1.05}
+.paid ul.feat{list-style:none;padding:0;margin:20px 0}
+.paid ul.feat li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.paid ul.feat li:before{content:"✦";color:var(--red)}
+label{display:block;font-size:14px;font-weight:500;margin:16px 0 6px}
+input[type=text],input[type=email],input[type=date]{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;background:var(--paper)}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+.done{text-align:center;padding:60px 0}
+.done h2{font-family:var(--serif);color:var(--red);font-size:44px;margin:0 0 10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 40px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--red-soft);border-top-color:var(--red);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.search{max-width:640px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 10px 30px rgba(120,40,40,.08);padding:14px;text-align:left}
+.search textarea{border:0;min-height:72px;background:transparent;padding:6px 8px;font-size:16px}
+.search-bar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.search-hint{font-size:13px;color:var(--muted);padding-left:8px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;position:sticky;top:0;background:var(--cream);padding:10px 0;z-index:5;border-bottom:1px solid var(--line)}
+.filters select{appearance:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 30px 8px 14px;font:inherit;font-size:14px;color:var(--ink);background-image:linear-gradient(45deg,transparent 50%,var(--red) 50%),linear-gradient(135deg,var(--red) 50%,transparent 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
+.filters select.set{border-color:var(--red);color:var(--red)}
+.sec-h{font-family:var(--serif);color:var(--red);font-size:24px;margin:30px 0 0}
+.sec-sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+.loc{display:flex;align-items:center;gap:6px;margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--red);font-weight:500;font-size:14px}
+.loc input{border:0;background:transparent;font:inherit;color:var(--ink);width:110px;padding:0}
+.loc input:focus{outline:none}
+.eyebrow{display:inline-flex;align-items:center;gap:6px;color:var(--red);font-size:13px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;margin-bottom:10px}
+.asked{color:var(--muted);font-style:italic;margin:12px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:680px}
+.needs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.need{background:var(--red-soft);color:var(--red);border-radius:999px;padding:6px 13px;font-size:13px;font-weight:500;opacity:0;animation:pop .35s ease forwards}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.think{text-align:center;padding:70px 20px 90px;max-width:560px}
+.think h2{font-family:var(--serif);color:var(--red);font-size:clamp(34px,6vw,48px);margin:26px 0 0;font-weight:600}
+.think .asked{margin:10px auto 0}
+.orb{width:74px;height:74px;margin:0 auto;border-radius:50%;background:var(--red-soft);display:grid;place-items:center;animation:breathe 1.6s ease-in-out infinite}
+.orb span{width:30px;height:30px;border-radius:50%;background:var(--red)}
+@keyframes breathe{50%{transform:scale(1.12)}}
+.tsteps{list-style:none;padding:0;margin:34px auto 22px;text-align:left;display:inline-block}
+.tsteps li{display:flex;align-items:center;gap:12px;padding:8px 0;color:#B8AAA6;transition:color .3s}
+.tsteps li.active{color:var(--ink);font-weight:500}
+.tsteps li.done{color:var(--muted)}
+.tsteps .st{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex:none;color:#fff}
+.tsteps li.done .st{background:var(--red);border-color:var(--red)}
+.tsteps li.active .st{border:0}
+.tsteps .spin{margin:0;width:18px;height:18px}
+.timeline{list-style:none;padding:0;margin:16px 0 8px;border-left:2px solid var(--red-soft);margin-left:8px}
+.timeline li{display:flex;gap:16px;padding:10px 0 10px 20px;position:relative}
+.timeline li:before{content:"";position:absolute;left:-7px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--red)}
+.timeline .tt{font-family:var(--serif);color:var(--red);font-size:20px;min-width:62px}
+.timeline b{display:block;font-size:16px}
+.timeline span{color:var(--muted);font-size:14px}
+.card .type{font-size:12px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;margin-left:10px;color:var(--red)}
+.ai-card .art{align-items:center;background:var(--red-soft)!important;height:64px}
+.ai-card .badge{position:static;margin-left:auto;white-space:nowrap}
+.ai-card .type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.maplink{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:var(--red);font-size:14px;font-weight:600;text-decoration:none}
+.maplink:hover{text-decoration:underline}
+.filters .pill{background:var(--paper);font:inherit;font-size:14px;padding:8px 14px}
+@media(max-width:600px){.steps3{grid-template-columns:1fr}.hero{padding-top:36px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" onclick="go('landing')">Somewhere <i>Good</i></div>
+  <a href="#" onclick="go('paid');return false">Personal plans</a>
+</header>
+
+<!-- LANDING -->
+<section id="landing" class="view on">
+  <div class="wrap hero">
+    <h1>Somewhere<br>Good</h1>
+    <p class="tag">Your people <em>&amp;</em> the perfect plan.</p>
+    <p class="lead">A coffee, a date, a night out, parents in town or three days in Barcelona. Say what you want, who you're with and what you want to spend.</p>
+    <div class="search">
+      <textarea id="sq" placeholder="e.g. Drinks with 3 friends tonight, under CHF 50 each, close to Langstrasse" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();search()}"></textarea>
+      <div class="search-bar">
+        <label class="loc"><svg class="pic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/> <circle cx="12" cy="10" r="3"/></svg><input id="sloc" value="Zurich" aria-label="Where are you?"></label>
+        <button class="btn" onclick="search()">Plan it →</button>
+      </div>
+    </div>
+    <div class="chips-row" style="margin-top:16px">
+      <button class="qstart" onclick="ex(this)">Drinks with friends under CHF 50</button>
+      <button class="qstart" onclick="ex(this)">Parents visiting, full day, not too much walking</button>
+      <button class="qstart" onclick="ex(this)">Coffee date on Sunday morning</button>
+      <button class="qstart" onclick="ex(this)">Barcelona for 3 days, plan my itinerary</button>
+      <button class="qstart" onclick="ex(this)">Family day with kids, max 30 min away</button>
+    </div>
+    <p style="margin-top:22px;font-size:14px;color:var(--muted)">Not sure what to type? <a href="#" onclick="startQ();return false" style="color:var(--red)">Answer a few quick questions</a></p>
+    <div class="steps3">
+      <div><b>01</b>Tell us about your group<br><span>Who's coming and how many</span></div>
+      <div><b>02</b>Share your preferences<br><span>Budget, time, distance, mood</span></div>
+      <div><b>03</b>Get activity suggestions<br><span>Free and instant. Want more? We'll plan it for you.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- QUESTIONNAIRE -->
+<section id="quiz" class="view">
+  <div class="wrap">
+    <div class="progress"><i id="bar"></i></div>
+    <div id="qbody" class="q"></div>
+    <div class="nav">
+      <button class="back" id="backBtn" onclick="prevQ()">← Back</button>
+      <button class="btn" id="nextBtn" onclick="nextQ()">Next</button>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="view">
+  <div class="wrap">
+    <div class="res-head">
+      <div class="eyebrow" id="eyebrow">AI suggestion</div>
+      <h2 id="resTitle">Your plan</h2>
+      <p class="asked" id="resAsk"></p>
+      <div class="needs" id="needs"></div>
+      <div class="filters" id="filters">
+        <select id="fWho" onchange="setF('who',this.value)"></select>
+        <select id="fBudget" onchange="setF('budget',this.value)"></select>
+        <select id="fTime" onchange="setF('time',this.value)"></select>
+        <select id="fTravel" onchange="setF('travel',this.value)"></select>
+        <select id="fEnergy" onchange="setF('energy',this.value)"></select>
+        <button class="pill edit" onclick="go('landing')">New search</button>
+      </div>
+    </div>
+    <div id="planSec" style="display:none">
+      <h3 class="sec-h">Your plan, step by step</h3>
+      <ol class="timeline" id="timeline"></ol>
+    </div>
+    <div id="aiSec" style="display:none">
+      <h3 class="sec-h">AI suggestions</h3>
+      <p class="sec-sub" id="aiSub"></p>
+      <div class="cards" id="aiCards"></div>
+    </div>
+    <div id="dbSec">
+      <div class="cards" id="cards"></div>
+      <div class="more" id="moreWrap"><button class="btn ghost" id="moreBtn" onclick="showMore()">Show more ideas</button></div>
+    </div>
+    <p class="note" id="aiNote" style="display:none;text-align:center">Live AI suggestions run on the published page. This preview shows our saved Zurich picks.</p>
+    <div class="deeper">
+      <h3>Want something more detailed?</h3>
+      <p>Our team reviews your request and hand-curates a personal plan: bookings, timings, the hidden spots and a backup if plans change.</p>
+      <button class="btn" onclick="go('paid')">Dive deeper →</button>
+    </div>
+  </div>
+</section>
+
+<!-- THINKING -->
+<section id="thinking" class="view">
+  <div class="wrap think">
+    <div class="orb"><span></span></div>
+    <h2>Finding somewhere good</h2>
+    <p class="asked" id="thAsk"></p>
+    <ul class="tsteps" id="tSteps"></ul>
+    <div class="needs" id="thNeeds" style="justify-content:center"></div>
+  </div>
+</section>
+
+<!-- PAID -->
+<section id="paid" class="view">
+  <div class="wrap paid" id="paidForm">
+    <div class="pill" style="display:inline-block;margin-bottom:14px">Personal plan · concept</div>
+    <h2>A plan made by people who live here.</h2>
+    <p style="color:var(--muted)">You tell us about your visitors. A real person from our team adapts a plan to your group, budget and timing.</p>
+    <ul class="feat">
+      <li>Hand-picked activities, restaurants and bars for your exact group</li>
+      <li>Hour-by-hour schedule with travel times</li>
+      <li>Reservations suggestions and a rainy-day backup</li>
+      <li>One round of changes included</li>
+    </ul>
+    <form onsubmit="submitPaid(event)">
+      <label for="pName">Your name</label>
+      <input type="text" id="pName" required>
+      <label for="pMail">Email</label>
+      <input type="email" id="pMail" required>
+      <label for="pDate">When are your visitors coming?</label>
+      <input type="date" id="pDate">
+      <label for="pNote">Anything we should know?</label>
+      <textarea id="pNote" placeholder="e.g. My parents don't like long walks, my dad loves trains, we want one really nice dinner."></textarea>
+      <div style="margin-top:22px"><button class="btn" type="submit">Request my personal plan</button></div>
+      <div class="note">Pricing and delivery are still being tested. No payment is taken.</div>
+    </form>
+  </div>
+  <div class="wrap done" id="paidDone" style="display:none">
+    <h2>Got it.</h2>
+    <p style="color:var(--muted);max-width:460px;margin:0 auto 26px">Thanks! Our team will look at your answers and get back to you with your personal plan.</p>
+    <button class="btn ghost" onclick="go('landing')">Back to start</button>
+  </div>
+</section>
+
+<footer>Somewhere Good · Zurich · Prices and opening times are approximate, check before you go.</footer>
+
+<script>
+const ICONS={"activity":"<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/>","baby":"<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/> <path d=\"M15 12h.01\"/> <path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/> <path d=\"M9 12h.01\"/>","bath":"<path d=\"M10 4 8 6\"/> <path d=\"M17 19v2\"/> <path d=\"M2 12h20\"/> <path d=\"M7 19v2\"/> <path d=\"M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5\"/>","building-2":"<path d=\"M10 12h4\"/> <path d=\"M10 8h4\"/> <path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/> <path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/> <path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>","cable-car":"<path d=\"M10 3h.01\"/> <path d=\"M14 2h.01\"/> <path d=\"m2 9 20-5\"/> <path d=\"M12 12V6.5\"/> <rect width=\"16\" height=\"10\" x=\"4\" y=\"12\" rx=\"3\"/> <path d=\"M9 12v5\"/> <path d=\"M15 12v5\"/> <path d=\"M4 17h16\"/>","candy":"<path d=\"M10 7v10.9\"/> <path d=\"M14 6.1V17\"/> <path d=\"M16 7V3a1 1 0 0 1 1.707-.707 2.5 2.5 0 0 0 2.152.717 1 1 0 0 1 1.131 1.131 2.5 2.5 0 0 0 .717 2.152A1 1 0 0 1 21 8h-4\"/> <path d=\"M16.536 7.465a5 5 0 0 0-7.072 0l-2 2a5 5 0 0 0 0 7.07 5 5 0 0 0 7.072 0l2-2a5 5 0 0 0 0-7.07\"/> <path d=\"M8 17v4a1 1 0 0 1-1.707.707 2.5 2.5 0 0 0-2.152-.717 1 1 0 0 1-1.131-1.131 2.5 2.5 0 0 0-.717-2.152A1 1 0 0 1 3 16h4\"/>","castle":"<path d=\"M10 5V3\"/> <path d=\"M14 5V3\"/> <path d=\"M15 21v-3a3 3 0 0 0-6 0v3\"/> <path d=\"M18 3v8\"/> <path d=\"M18 5H6\"/> <path d=\"M22 11H2\"/> <path d=\"M22 9v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9\"/> <path d=\"M6 3v8\"/>","church":"<path d=\"M10 9h4\"/> <path d=\"M12 7v5\"/> <path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/> <path d=\"m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9\"/> <path d=\"M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14\"/>","coffee":"<path d=\"M10 2v2\"/> <path d=\"M14 2v2\"/> <path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/> <path d=\"M6 2v2\"/>","coins":"<path d=\"M13.744 17.736a6 6 0 1 1-7.48-7.48\"/> <path d=\"M15 6h1v4\"/> <path d=\"m6.134 14.768.866-.5 2 3.464\"/> <circle cx=\"16\" cy=\"8\" r=\"6\"/>","cooking-pot":"<path d=\"M2 12h20\"/> <path d=\"M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/> <path d=\"m4 8 16-4\"/> <path d=\"m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8\"/>","droplets":"<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z\"/> <path d=\"M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\"/>","flower":"<circle cx=\"12\" cy=\"12\" r=\"3\"/> <path d=\"M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5\"/> <path d=\"M12 7.5V9\"/> <path d=\"M7.5 12H9\"/> <path d=\"M16.5 12H15\"/> <path d=\"M12 16.5V15\"/> <path d=\"m8 8 1.88 1.88\"/> <path d=\"M14.12 9.88 16 8\"/> <path d=\"m8 16 1.88-1.88\"/> <path d=\"M14.12 14.12 16 16\"/>","flower-2":"<path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\"/> <circle cx=\"12\" cy=\"8\" r=\"2\"/> <path d=\"M12 10v12\"/> <path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5Z\"/> <path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z\"/>","footprints":"<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\"/> <path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\"/> <path d=\"M16 17h4\"/> <path d=\"M4 13h4\"/>","frame":"<line x1=\"22\" x2=\"2\" y1=\"6\" y2=\"6\"/> <line x1=\"22\" x2=\"2\" y1=\"18\" y2=\"18\"/> <line x1=\"6\" x2=\"6\" y1=\"2\" y2=\"22\"/> <line x1=\"18\" x2=\"18\" y1=\"2\" y2=\"22\"/>","glass-water":"<path d=\"M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z\"/> <path d=\"M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0\"/>","heart":"<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>","heart-handshake":"<path d=\"M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762\"/>","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","landmark":"<path d=\"M10 18v-7\"/> <path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/> <path d=\"M14 18v-7\"/> <path d=\"M18 18v-7\"/> <path d=\"M3 22h18\"/> <path d=\"M6 18v-7\"/>","leaf":"<path d=\"M11 20a10 10 0 0010-10 25.9 25.9 0 00-1.04-7.281 1 1 0 00-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0011 20\"/> <path d=\"M2 21a5 5 0 012.911-4.544C7.613 15.212 8.351 15.24 11 13\"/>","luggage":"<path d=\"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2\"/> <path d=\"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14\"/> <path d=\"M10 20h4\"/> <circle cx=\"16\" cy=\"20\" r=\"2\"/> <circle cx=\"8\" cy=\"20\" r=\"2\"/>","map-pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/> <circle cx=\"12\" cy=\"10\" r=\"3\"/>","martini":"<path d=\"M12 12 4.207 4.207A.707.707 0 0 1 4.707 3h14.586a.707.707 0 0 1 .5 1.207z\"/> <path d=\"M12 12v10\"/> <path d=\"M7 22h10\"/>","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","mountain":"<path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/>","mountain-snow":"<path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/> <path d=\"M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19\"/>","palette":"<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/> <circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>","paw-print":"<circle cx=\"11\" cy=\"4\" r=\"2\"/> <circle cx=\"18\" cy=\"8\" r=\"2\"/> <circle cx=\"20\" cy=\"16\" r=\"2\"/> <path d=\"M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z\"/>","salad":"<path d=\"M19.496 12a2.5 2.5 0 00.399-2.214A2 2 0 0020.32 6.5 2 2 0 0019 3a2 2 0 00-1.5.68 2 2 0 00-3.287.424 2.5 2.5 0 00-3.189 2.06A3 3 0 0012 12l4-4\"/> <path d=\"M4 12a1 1 0 00-.99 1.133A9 9 0 0012 21a9 9 0 008.99-7.867A1 1 0 0020 12z\"/> <path d=\"M7 21h10\"/> <path d=\"M9.85 6.907A3.5 3.5 0 005.05 12\"/>","ship":"<path d=\"M12 2v2\"/> <path d=\"M12 9.189V13\"/> <path d=\"M19 12V6a2 2 0 00-2-2H7a2 2 0 00-2 2v6\"/> <path d=\"M19.38 19A11.6 11.6 0 0021 13l-8.188-3.639a2 2 0 00-1.624 0L3 13.001a11.6 11.6 0 002.81 7.76\"/> <path d=\"M2 20c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/>","shopping-basket":"<path d=\"m15 11-1 9\"/> <path d=\"m19 11-4-7\"/> <path d=\"M2 11h20\"/> <path d=\"m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4\"/> <path d=\"M4.5 15.5h15\"/> <path d=\"m5 11 4-7\"/> <path d=\"m9 11 1 9\"/>","smile":"<path d=\"M15 10V9\"/> <path d=\"M16.472 15a6 6 0 01-8.943 0\"/> <path d=\"M9 10V9\"/> <circle cx=\"12\" cy=\"12\" r=\"10\"/>","snowflake":"<path d=\"m10 20-1.25-2.5L6 18\"/> <path d=\"M10 4 8.75 6.5 6 6\"/> <path d=\"m14 20 1.25-2.5L18 18\"/> <path d=\"m14 4 1.25 2.5L18 6\"/> <path d=\"m17 21-3-6h-4\"/> <path d=\"m17 3-3 6 1.5 3\"/> <path d=\"M2 12h6.5L10 9\"/> <path d=\"m20 10-1.5 2 1.5 2\"/> <path d=\"M22 12h-6.5L14 15\"/> <path d=\"m4 10 1.5 2L4 14\"/> <path d=\"m7 21 3-6-1.5-3\"/> <path d=\"m7 3 3 6h4\"/>","sofa":"<path d=\"M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3\"/> <path d=\"M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z\"/> <path d=\"M4 18v2\"/> <path d=\"M20 18v2\"/> <path d=\"M12 4v9\"/>","sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/> <path d=\"M20 2v4\"/> <path d=\"M22 4h-4\"/> <circle cx=\"4\" cy=\"20\" r=\"2\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/> <path d=\"M12 2v2\"/> <path d=\"M12 20v2\"/> <path d=\"m4.93 4.93 1.41 1.41\"/> <path d=\"m17.66 17.66 1.41 1.41\"/> <path d=\"M2 12h2\"/> <path d=\"M20 12h2\"/> <path d=\"m6.34 17.66-1.41 1.41\"/> <path d=\"m19.07 4.93-1.41 1.41\"/>","sun-medium":"<circle cx=\"12\" cy=\"12\" r=\"4\"/> <path d=\"M12 3v1\"/> <path d=\"M12 20v1\"/> <path d=\"M3 12h1\"/> <path d=\"M20 12h1\"/> <path d=\"m18.364 5.636-.707.707\"/> <path d=\"m6.343 17.657-.707.707\"/> <path d=\"m5.636 5.636.707.707\"/> <path d=\"m17.657 17.657.707.707\"/>","tag":"<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/> <circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>","timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/> <circle cx=\"12\" cy=\"14\" r=\"8\"/>","train-front":"<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/> <path d=\"m9 15-1-1\"/> <path d=\"m15 15 1-1\"/> <path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/> <path d=\"m8 19-2 3\"/> <path d=\"m16 19 2 3\"/>","tram-front":"<rect width=\"16\" height=\"16\" x=\"4\" y=\"3\" rx=\"2\"/> <path d=\"M4 11h16\"/> <path d=\"M12 3v8\"/> <path d=\"m8 19-2 3\"/> <path d=\"m18 22-2-3\"/> <path d=\"M8 15h.01\"/> <path d=\"M16 15h.01\"/>","tree-pine":"<path d=\"m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7H17Z\"/> <path d=\"M12 22v-3\"/>","trees":"<path d=\"M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z\"/> <path d=\"M7 16v6\"/> <path d=\"M13 19v3\"/> <path d=\"M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5\"/>","trophy":"<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/> <path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/> <path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/> <path d=\"M4 22h16\"/> <path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/> <path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/>","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/> <circle cx=\"12\" cy=\"7\" r=\"4\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/> <circle cx=\"9\" cy=\"7\" r=\"4\"/>","utensils":"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/> <path d=\"M7 2v20\"/> <path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>","utensils-crossed":"<path d=\"m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8\"/> <path d=\"M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7\"/> <path d=\"m2.1 21.8 6.4-6.3\"/> <path d=\"m19 5-7 7\"/>","wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","waves":"<path d=\"M2 12q2.5 2 5 0t5 0 5 0 5 0\"/> <path d=\"M2 19q2.5 2 5 0t5 0 5 0 5 0\"/> <path d=\"M2 5q2.5 2 5 0t5 0 5 0 5 0\"/>","wine":"<path d=\"M8 22h8\"/> <path d=\"M7 10h10\"/> <path d=\"M12 15v7\"/> <path d=\"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z\"/>","zap":"<path d=\"M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","external-link":"<path d=\"M15 3h6v6\"/> <path d=\"M10 14 21 3\"/> <path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","search":"<path d=\"m21 21-4.34-4.34\"/> <circle cx=\"11\" cy=\"11\" r=\"8\"/>","music":"<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/> <circle cx=\"6\" cy=\"19\" r=\"3\"/>","fish":"<path d=\"M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z\"/> <path d=\"M18 12v.5\"/> <path d=\"M16 17.93a9.77 9.77 0 0 1 0-11.86\"/> <path d=\"M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33\"/> <path d=\"M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4\"/> <path d=\"m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98\"/>","beer":"<path d=\"M17 11h1a3 3 0 0 1 0 6h-1\"/> <path d=\"M9 12v6\"/> <path d=\"M13 12v6\"/> <path d=\"M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z\"/> <path d=\"M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8\"/>","pizza":"<path d=\"m12 14-1 1\"/> <path d=\"m13.75 18.25-1.25 1.42\"/> <path d=\"M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12\"/> <path d=\"M18.8 9.3a1 1 0 0 0 2.1 7.7\"/> <path d=\"M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z\"/>","sandwich":"<path d=\"m2.37 11.223 8.372-6.777a2 2 0 0 1 2.516 0l8.371 6.777\"/> <path d=\"M21 15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5.25\"/> <path d=\"M3 15a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h9\"/> <path d=\"m6.67 15 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2\"/> <rect width=\"20\" height=\"4\" x=\"2\" y=\"11\" rx=\"1\"/>","cake-slice":"<path d=\"M16 13H3\"/> <path d=\"M16 17H3\"/> <path d=\"m7.2 7.9-3.388 2.5A2 2 0 0 0 3 12.01V20a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-8.654c0-2-2.44-6.026-6.44-8.026a1 1 0 0 0-1.082.057L10.4 5.6\"/> <circle cx=\"9\" cy=\"7\" r=\"2\"/>","ice-cream-cone":"<path d=\"m7 11 4.08 10.35a1 1 0 0 0 1.84 0L17 11\"/> <path d=\"M17 7A5 5 0 0 0 7 7\"/> <path d=\"M17 7a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4\"/>","bike":"<circle cx=\"18.5\" cy=\"17.5\" r=\"3.5\"/> <circle cx=\"5.5\" cy=\"17.5\" r=\"3.5\"/> <circle cx=\"15\" cy=\"5\" r=\"1\"/> <path d=\"M12 17.5V14l-3-3 4-3 2 3h2\"/>","tent":"<path d=\"M3.5 21 14 3\"/> <path d=\"M20.5 21 10 3\"/> <path d=\"M15.5 21 12 15l-3.5 6\"/> <path d=\"M2 21h20\"/>","theater":"<path d=\"M2 10s3-3 3-8\"/> <path d=\"M22 10s-3-3-3-8\"/> <path d=\"M10 2c0 4.4-3.6 8-8 8\"/> <path d=\"M14 2c0 4.4 3.6 8 8 8\"/> <path d=\"M2 10s2 2 2 5\"/> <path d=\"M22 10s-2 2-2 5\"/> <path d=\"M8 15h8\"/> <path d=\"M2 22v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1\"/> <path d=\"M14 22v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1\"/>","clapperboard":"<path d=\"m12.296 3.464 3.02 3.956\"/> <path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\"/> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/> <path d=\"m6.18 5.276 3.1 3.899\"/>","gem":"<path d=\"M10.5 3 8 9l4 13 4-13-2.5-6\"/> <path d=\"M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z\"/> <path d=\"M2 9h20\"/>","shopping-bag":"<path d=\"M16 10a4 4 0 0 1-8 0\"/> <path d=\"M3.103 6.034h17.794\"/> <path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/>","plane":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","hotel":"<path d=\"M10 22v-6.57\"/> <path d=\"M12 11h.01\"/> <path d=\"M12 7h.01\"/> <path d=\"M14 15.43V22\"/> <path d=\"M15 16a5 5 0 0 0-6 0\"/> <path d=\"M16 11h.01\"/> <path d=\"M16 7h.01\"/> <path d=\"M8 11h.01\"/> <path d=\"M8 7h.01\"/> <rect x=\"4\" y=\"2\" width=\"16\" height=\"20\" rx=\"2\"/>","sailboat":"<path d=\"M10 2v15\"/> <path d=\"M7 22a4 4 0 0 1-4-4 1 1 0 0 1 1-1h16a1 1 0 0 1 1 1 4 4 0 0 1-4 4z\"/> <path d=\"M9.159 2.46a1 1 0 0 1 1.521-.193l9.977 8.98A1 1 0 0 1 20 13H4a1 1 0 0 1-.824-1.567z\"/>","dumbbell":"<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\"/> <path d=\"m2.5 21.5 1.4-1.4\"/> <path d=\"m20.1 3.9 1.4-1.4\"/> <path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\"/> <path d=\"m9.6 14.4 4.8-4.8\"/>","book-open":"<path d=\"M12 5v16\"/> <path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>"};
+function ic(n,sz){const b=ICONS[n]||ICONS['map-pin'];return `<svg class="pic" width="${sz||24}" height="${sz||24}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`}
+/* ---------- Activity database (Zurich + nearby) ----------
+ price: approx CHF per person; travel: minutes from Zurich HB; dur: hours
+ who: friends, family, parents, partner, kids, solo
+ tags: food, drinks, culture, outdoors, views, relax, active, festive, nightlife
+ energy: 1 chill, 2 balanced, 3 active ; indoor: true/false ; season: all|winter|summer
+*/
+const DB=[
+ {n:"Old Town & Lindenhof walk",e:"landmark",c:"#F3E6D8",d:"Wander Niederdorf's lanes, up to Lindenhof for the classic view over the Limmat, then Fraumünster's Chagall windows.",price:0,travel:5,dur:2,who:["friends","family","parents","partner","kids","solo"],tags:["culture","views","outdoors"],energy:2,indoor:false,season:"all"},
+ {n:"Uetliberg sunset",e:"mountain-snow",c:"#E3EBDD",d:"S10 up to Zurich's home mountain. Short walk to the tower, the whole city, lake and Alps below you.",price:10,travel:25,dur:3,who:["friends","partner","family","solo"],tags:["outdoors","views","active"],energy:3,indoor:false,season:"all"},
+ {n:"Lake Zurich boat cruise",e:"ship",c:"#DDE8F0",d:"Hop on a ZSG boat from Bürkliplatz. The short round trip covers the best of the lake without a full-day commitment.",price:9,travel:10,dur:1.5,who:["parents","family","partner","kids","friends"],tags:["views","relax","outdoors"],energy:1,indoor:false,season:"all"},
+ {n:"Lindt Home of Chocolate",e:"candy",c:"#EADBCF",d:"Kilchberg, just outside the city. Chocolate museum, the giant fountain and a shop you'll leave with too much.",price:17,travel:25,dur:2,who:["family","parents","kids","friends","partner"],tags:["food","culture","relax"],energy:1,indoor:true,season:"all"},
+ {n:"Kunsthaus Zürich",e:"palette",c:"#ECE1EC",d:"Switzerland's big art museum: Monet, Giacometti, Munch and the new Chipperfield wing.",price:24,travel:10,dur:2.5,who:["parents","partner","solo","friends"],tags:["culture","relax"],energy:1,indoor:true,season:"all"},
+ {n:"Swiss National Museum",e:"castle",c:"#E8E2D3",d:"A castle-like building next to HB with the story of Switzerland. Easy win for parents and history fans.",price:10,travel:2,dur:2,who:["parents","family","kids","solo"],tags:["culture"],energy:1,indoor:true,season:"all"},
+ {n:"Zoo Zürich & Masoala rainforest",e:"paw-print",c:"#DFEBDD",d:"One of Europe's best zoos. The elephant park and the indoor rainforest hall work in any weather.",price:29,travel:20,dur:4,who:["family","kids","parents"],tags:["outdoors","active"],energy:2,indoor:false,season:"all"},
+ {n:"Christmas markets crawl",e:"tree-pine",c:"#F2DCDC",d:"Wienachtsdorf at Sechseläutenplatz, the Swarovski tree at HB and the Niederdorf market. Glühwein in hand.",price:20,travel:5,dur:2.5,who:["friends","partner","family","parents","kids"],tags:["festive","food","drinks","outdoors"],energy:2,indoor:false,season:"winter"},
+ {n:"Dolder ice rink",e:"snowflake",c:"#E0EAF2",d:"Open-air skating above the city with forest around you. Rent skates on site.",price:18,travel:20,dur:2,who:["friends","family","kids","partner"],tags:["active","outdoors","festive"],energy:3,indoor:false,season:"winter"},
+ {n:"Thermalbad & Spa Zürich",e:"bath",c:"#F0E4DA",d:"Thermal baths in the old Hürlimann brewery vaults, with a rooftop pool looking over the city.",price:45,travel:10,dur:3,who:["partner","friends","parents","solo"],tags:["relax"],energy:1,indoor:true,season:"all"},
+ {n:"Zeughauskeller Swiss dinner",e:"utensils-crossed",c:"#EFDFD1",d:"Classic Zürcher Geschnetzeltes and rösti in a 15th-century armoury. Touristy but loved for a reason.",price:45,travel:5,dur:2,who:["parents","family","friends"],tags:["food"],energy:1,indoor:true,season:"all"},
+ {n:"Hiltl vegetarian buffet",e:"salad",c:"#E5EDD9",d:"The world's oldest vegetarian restaurant. Pay by weight, works for picky groups.",price:30,travel:5,dur:1.5,who:["friends","family","parents","solo","partner"],tags:["food"],energy:1,indoor:true,season:"all"},
+ {n:"Frau Gerolds Garten",e:"flower-2",c:"#F4EAD3",d:"Container-village garden bar in Zürich West. Fondue in winter, beer garden in summer.",price:35,travel:10,dur:2,who:["friends","partner"],tags:["drinks","food","nightlife"],energy:2,indoor:false,season:"all"},
+ {n:"Im Viadukt & Markthalle",e:"shopping-basket",c:"#EDE3D6",d:"Shops and a food hall under the railway arches. Grab bits from the market, then walk to Josefwiese.",price:20,travel:10,dur:1.5,who:["friends","partner","family","solo"],tags:["food","culture"],energy:1,indoor:true,season:"all"},
+ {n:"Langstrasse bar hop",e:"martini",c:"#E8DCE6",d:"Zurich's liveliest street. Start at a cocktail bar, end at whatever's open. Not one for the parents.",price:50,travel:8,dur:4,who:["friends"],tags:["drinks","nightlife"],energy:3,indoor:true,season:"all"},
+ {n:"Cocktails with a view: Clouds",e:"building-2",c:"#E2E3EE",d:"Top of Prime Tower, 35th floor. Expensive, but the sunset over the city is the show.",price:60,travel:10,dur:2,who:["partner","friends","parents"],tags:["drinks","views"],energy:1,indoor:true,season:"all"},
+ {n:"Polybahn & ETH terrace",e:"tram-front",c:"#F0E6D8",d:"Ride the little red funicular up to the ETH Polyterrasse. Free view, quick trip, good start to an evening.",price:3,travel:5,dur:1,who:["friends","family","parents","partner","kids","solo"],tags:["views","culture"],energy:1,indoor:false,season:"all"},
+ {n:"Felsenegg cable car & walk",e:"cable-car",c:"#DEE9DD",d:"Train to Adliswil, cable car up, then the ridge walk to Uetliberg. Easy hike, great views.",price:20,travel:30,dur:4,who:["friends","family","partner","solo"],tags:["outdoors","views","active"],energy:3,indoor:false,season:"all"},
+ {n:"Rhine Falls day trip",e:"droplets",c:"#DAE7EE",d:"Europe's biggest waterfall, under an hour by train. Take the boat to the rock in the middle.",price:35,travel:50,dur:5,who:["family","parents","friends","kids","partner"],tags:["outdoors","views"],energy:2,indoor:false,season:"all"},
+ {n:"Lucerne day trip",e:"mountain",c:"#E3E9EF",d:"Chapel Bridge, the old town and the lake. The most 'Switzerland' day you can do from Zurich.",price:60,travel:50,dur:7,who:["parents","family","friends","partner"],tags:["culture","views","outdoors"],energy:2,indoor:false,season:"all"},
+ {n:"Rapperswil by lake",e:"flower",c:"#F1E2E2",d:"Medieval town at the end of the lake, castle and rose gardens. Boat there, train back.",price:35,travel:40,dur:5,who:["parents","partner","family"],tags:["culture","views","relax"],energy:2,indoor:false,season:"all"},
+ {n:"Fondue night",e:"cooking-pot",c:"#F3E9D0",d:"Do it properly: a Swiss Stübli with cheese fondue for the table. Winter visitors expect this.",price:50,travel:10,dur:2,who:["friends","family","parents","partner"],tags:["food","festive"],energy:1,indoor:true,season:"all"},
+ {n:"Sprüngli & Paradeplatz coffee",e:"coffee",c:"#EFE2D7",d:"Luxemburgerli and hot chocolate at Sprüngli, then a stroll down Bahnhofstrasse.",price:15,travel:5,dur:1,who:["parents","partner","family","friends","solo"],tags:["food","relax"],energy:1,indoor:true,season:"all"},
+ {n:"Lake swim at Seebad Enge",e:"waves",c:"#D9E8F0",d:"Wooden lake baths with sauna in winter and a bar in summer. Very local.",price:8,travel:10,dur:2,who:["friends","partner","solo"],tags:["relax","outdoors","active"],energy:2,indoor:false,season:"all"},
+ {n:"FIFA Museum",e:"trophy",c:"#E6EBDC",d:"Interactive football museum in Enge. Works for kids and fans, good rainy-day backup.",price:26,travel:10,dur:2,who:["kids","family","friends"],tags:["culture","active"],energy:2,indoor:true,season:"all"},
+ {n:"Grossmünster tower climb",e:"church",c:"#EDE5D8",d:"187 steps up the twin towers for a view straight down on the old town.",price:6,travel:5,dur:1,who:["friends","family","kids","partner","solo"],tags:["views","culture","active"],energy:2,indoor:false,season:"all"},
+ {n:"Bürkliplatz flea market",e:"tag",c:"#F0E8DB",d:"Saturday flea market by the lake (roughly May to October). Then coffee by the water.",price:0,travel:10,dur:1.5,who:["friends","partner","solo","parents"],tags:["culture","relax","outdoors"],energy:1,indoor:false,season:"summer"},
+ {n:"Rooftop & riverside drinks: Rimini Bar",e:"glass-water",c:"#E5DCEB",d:"Hidden bar inside the Männerbad on the Schanzengraben. Summer evenings only.",price:25,travel:5,dur:2,who:["friends","partner"],tags:["drinks","nightlife","relax"],energy:2,indoor:false,season:"summer"},
+ {n:"Kronenhalle dinner",e:"wine",c:"#F0DCD8",d:"Old-school Zurich institution with real Picassos and Chagalls on the walls. Book ahead.",price:120,travel:5,dur:2.5,who:["parents","partner"],tags:["food","culture"],energy:1,indoor:true,season:"all"},
+];
+
+/* ---------- Questionnaire ---------- */
+const Q=[
+ {k:"who",t:"Who are you with?",h:"Pick the group you're planning for.",type:"one",o:[
+   ["friends","users","Friends"],["parents","heart-handshake","Parents"],["family","house","Family"],["kids","baby","Family with kids"],["partner","heart","A date / partner"],["solo","user","Just me"]]},
+ {k:"size",t:"How many people?",h:"Including you.",type:"num",min:1,max:20},
+ {k:"budget",t:"Budget per person?",h:"For the whole activity, roughly.",type:"one",o:[
+   ["0","leaf","Free","Walks, views, markets"],["30","coins","Under CHF 30","Low-key"],["80","wallet","Under CHF 80","Comfortable"],["999","sparkles","No limit","Treat them"]]},
+ {k:"time",t:"How much time do you have?",h:"We'll fit the suggestions to it.",type:"one",o:[
+   ["2","timer","A couple of hours"],["4","sun-medium","Half a day"],["8","sun","A full day"],["16","luggage","The whole weekend"]]},
+ {k:"travel",t:"How far are you willing to go?",h:"Travel time from Zurich HB.",type:"one",o:[
+   ["10","footprints","Stay in the centre","~10 min"],["30","tram-front","City and around","up to 30 min"],["60","train-front","Day-trip distance","up to 1 hour"]]},
+ {k:"vibe",t:"What are they into?",h:"Pick as many as you like.",type:"multi",o:[
+   ["food","utensils","Good food"],["drinks","wine","Drinks"],["culture","palette","Culture & museums"],["outdoors","trees","Outdoors"],["views","mountain-snow","Views"],["relax","bath","Relaxing"],["active","activity","Active"],["festive","tree-pine","Seasonal & festive"],["nightlife","moon","Nightlife"]]},
+ {k:"energy",t:"What's the energy level?",h:"Be honest about jet lag.",type:"one",o:[
+   ["1","sofa","Chill"],["2","smile","Balanced"],["3","zap","Up for anything"]]},
+ {k:"extra",t:"Anything else?",h:"Optional. Allergies, weather, a birthday, someone who hates walking...",type:"text"},
+];
+let A={who:null,size:2,budget:null,time:null,travel:null,vibe:[],energy:null,extra:""};
+let qi=0;
+
+function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0);
+  if(id==='paid'){document.getElementById('paidForm').style.display='';document.getElementById('paidDone').style.display='none';}}
+function startQ(){qi=0;if(!A.energy)A={...A,who:null,budget:null,time:null,travel:null,energy:null};renderQ();go('quiz')}
+function quick(p){
+  const presets={friends:{who:"friends",size:3,budget:"80",time:"16",travel:"60",vibe:["food","drinks","views"],energy:"2"},
+    parents:{who:"parents",size:3,budget:"80",time:"8",travel:"60",vibe:["culture","views","food"],energy:"1"},
+    date:{who:"partner",size:2,budget:"80",time:"4",travel:"30",vibe:["food","drinks","views"],energy:"1"},
+    evening:{who:"friends",size:4,budget:"30",time:"4",travel:"10",vibe:["drinks","food","nightlife"],energy:"2"}};
+  A={...A,...presets[p],extra:""};runSearch(qToText(),true);
+}
+function renderQ(){
+  const q=Q[qi];const b=document.getElementById('qbody');
+  document.getElementById('bar').style.width=((qi)/(Q.length))*100+'%';
+  let h=`<h2>${q.t}</h2><p class="hint">${q.h}</p>`;
+  if(q.type==='one'||q.type==='multi'){
+    h+='<div class="opts">'+q.o.map(([v,e,l,s])=>{
+      const sel=q.type==='one'?A[q.k]===v:A[q.k].includes(v);
+      return `<button class="opt${sel?' sel':''}" onclick="pick('${q.k}','${v}')"><span class="em">${ic(e,26)}</span>${l}${s?`<small>${s}</small>`:''}</button>`}).join('')+'</div>';
+  }else if(q.type==='num'){
+    h+=`<div class="stepper"><button onclick="step(-1)">−</button><output id="num">${A.size}</output><button onclick="step(1)">+</button></div>`;
+  }else{
+    h+=`<textarea id="extra" placeholder="e.g. My mum can't walk far, it'll probably rain, my friend is vegan.">${A.extra}</textarea>`;
+  }
+  b.innerHTML=h;
+  document.getElementById('backBtn').style.visibility=qi?'visible':'hidden';
+  const nb=document.getElementById('nextBtn');
+  nb.textContent=qi===Q.length-1?'Show my ideas →':'Next';
+  nb.disabled=!answered(q);
+}
+function answered(q){if(q.type==='one')return !!A[q.k];if(q.type==='multi')return A[q.k].length>0;return true}
+function pick(k,v){const q=Q[qi];
+  if(q.type==='one'){A[k]=v;renderQ();setTimeout(()=>{if(Q[qi]===q)nextQ()},220)}
+  else{A[k]=A[k].includes(v)?A[k].filter(x=>x!==v):[...A[k],v];renderQ()}}
+function step(d){A.size=Math.max(1,Math.min(20,A.size+d));document.getElementById('num').textContent=A.size}
+function nextQ(){const q=Q[qi];if(q.type==='text')A.extra=document.getElementById('extra').value.trim();
+  if(!answered(q))return; if(qi<Q.length-1){qi++;renderQ()}else runSearch(qToText(),true)}
+function prevQ(){if(Q[qi].type==='text')A.extra=document.getElementById('extra').value.trim();if(qi>0){qi--;renderQ()}}
+
+/* ---------- Matching ---------- */
+function season(){const m=new Date().getMonth();return (m>=10||m<=1)?'winter':(m>=4&&m<=8)?'summer':'shoulder'}
+let ranked=[],shown=6;
+function score(a){
+  const budget=+A.budget, travel=+A.travel, time=+A.time, energy=+A.energy, s=season();
+  if(budget===0&&a.price>0&&a.price>5)return null;
+  if(budget!==999&&a.price>budget)return null;
+  if(a.travel>travel)return null;
+  if(a.dur>time+0.5&&time<16)return null;
+  if(a.season==='winter'&&s!=='winter')return null;
+  if(a.season==='summer'&&s!=='summer')return null;
+  if(A.who!=='friends'&&a.tags.includes('nightlife')&&!A.vibe.includes('nightlife'))return null;
+  let sc=0,why=[];
+  if(a.who.includes(A.who)){sc+=3}else sc-=2;
+  const hits=a.tags.filter(t=>A.vibe.includes(t));sc+=hits.length*2.5;
+  if(hits.length)why.push(hits.map(lab).join(' + '));
+  sc-=Math.abs(a.energy-energy)*1.2;
+  if(a.season===s){sc+=2;why.push('in season now')}
+
+  if(A.size>=6&&a.tags.includes('nightlife'))sc-=.5;
+  if(a.price===0||a.price<=10)why.push('easy on budget');
+  return {...a,sc,why};
+}
+/* ---------- Search pipeline ---------- */
+let query='',aiIdeas=[],plan=[],needs=[],city='Zurich',resTitle='',token=0,sample=null,aiState='pending';
+try{if(window.claude&&window.claude.use){window.claude.use("sample").then(s=>{sample=s;aiState=s?'ready':'off'}).catch(()=>{aiState='off'})}else aiState='off'}catch(e){aiState='off'}
+function ex(b){document.getElementById('sq').value=b.textContent;search()}
+function search(){const q=document.getElementById('sq').value.trim();if(q)runSearch(q)}
+const DEF={who:"friends",size:2,budget:"80",time:"4",travel:"30",vibe:[],energy:"2",extra:""};
+function parseLocal(q){
+  const s=q.toLowerCase(),a={...DEF,vibe:[],extra:q};
+  if(/parent|mum|mom|dad|mother|father/.test(s))a.who='parents';
+  else if(/kid|child/.test(s))a.who='kids';else if(/famil/.test(s))a.who='family';
+  else if(/\bdate\b|partner|girlfriend|boyfriend|wife|husband|romantic/.test(s))a.who='partner';
+  else if(/alone|myself|solo/.test(s))a.who='solo';
+  const m=s.match(/(?:under|below|max|less than|<)\s*(?:chf|\$|€|fr\.?)?\s*(\d+)/);
+  if(m){const n=+m[1];a.budget=n<=5?'0':n<=30?'30':n<=80?'80':'999'}
+  else if(/free\b/.test(s))a.budget='0';else if(/cheap|low budget|student/.test(s))a.budget='30';
+  if(/money (is )?(not|no) (a )?(concern|object|issue)|no budget|price doesn.?t matter|fancy|luxur|splurge|classy|upscale|treat/.test(s))a.budget='999';
+  if(/weekend|\d\s*days?/.test(s))a.time='16';else if(/full day|whole day|day trip/.test(s))a.time='8';else if(/night|evening|dinner|half day|afternoon|club/.test(s))a.time='4';else if(/coffee|quick|drink|hour/.test(s))a.time='2';
+  const t=s.match(/(\d+)\s*min/);if(t)a.travel=+t[1]<=10?'10':+t[1]<=30?'30':'60';
+  if(/day trip|outside|nearby town/.test(s))a.travel='60';
+  const map={food:/food|dinner|lunch|eat|brunch|restaurant|coffee|cafe|sushi|pizza/,drinks:/drink|bar|cocktail|beer|wine/,culture:/museum|art|culture|histor/,outdoors:/outdoor|hike|walk|nature|lake/,views:/view|sunset|rooftop/,relax:/relax|spa|chill|calm/,active:/active|sport|hike|skat/,festive:/christmas|festive|market/,nightlife:/club|party|night out|nightlife|dance/};
+  for(const k in map)if(map[k].test(s))a.vibe.push(k);
+  if(/not too much walking|tired|jet ?lag|chill|relax/.test(s))a.energy='1';else if(/club|party|active|adventur|energ|dance/.test(s))a.energy='3';
+  const n=s.match(/(\d+)\s*(?:friends|people|of us|guests)/);if(n)a.size=+n[1]+(/friends/.test(s)?1:0);
+  return a;
+}
+function localNeeds(a){const L=[];const v={food:'Food',drinks:'Drinks',culture:'Culture',outdoors:'Outdoors',views:'Views',relax:'Relaxed',active:'Active',festive:'Festive',nightlife:'Nightlife'};
+  a.vibe.forEach(x=>L.push(v[x]));L.push(Q[2].o.find(o=>o[0]===a.budget)[2]);L.push(Q[0].o.find(o=>o[0]===a.who)[2]);return L}
+function qToText(){const g=k=>{const i=Q.findIndex(q=>q.k===k);return (Q[i].o.find(o=>o[0]===A[k])||[])[2]||''};
+  return `${g('who')}, ${A.size} ${A.size>1?'people':'person'}. Budget per person: ${g('budget')}. Time: ${g('time')}. Max travel: ${g('travel')}. Into: ${A.vibe.map(lab).join(', ')}. Energy: ${g('energy')}.${A.extra?' '+A.extra:''}`}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setStep(i,state){const li=document.querySelectorAll('#tSteps li')[i];if(!li)return;li.className=state;
+  li.querySelector('.st').innerHTML=state==='done'?ic('check',16):state==='active'?'<span class="spin"></span>':''}
+function showNeeds(el,list){el.innerHTML=list.map((n,i)=>`<span class="need" style="animation-delay:${i*90}ms">${esc(String(n))}</span>`).join('')}
+async function waitAI(){for(let i=0;i<30&&aiState==='pending';i++)await sleep(100)}
+
+async function runSearch(q,refine){
+  const my=++token;query=q;
+  city=(document.getElementById('sloc').value.trim())||'Zurich';
+  A=refine?{...A}:parseLocal(q);
+  document.getElementById('thAsk').textContent='“'+q+'”';
+  const steps=['Understanding what you need',`Searching places in and around ${city}`,'Comparing budget, vibe and distance','Picking the best matches','Putting your plan together'];
+  document.getElementById('tSteps').innerHTML=steps.map(s=>`<li><span class="st"></span>${esc(s)}</li>`).join('');
+  document.getElementById('thNeeds').innerHTML='';
+  go('thinking');
+  await waitAI();
+  let aiP=null;
+  if(sample)aiP=askAI(q,refine).catch(e=>({err:e}));
+  setStep(0,'active');await sleep(900);if(my!==token)return;
+  showNeeds(document.getElementById('thNeeds'),localNeeds(A));setStep(0,'done');
+  for(const i of [1,2]){setStep(i,'active');await sleep(1000);if(my!==token)return;setStep(i,'done')}
+  setStep(3,'active');
+  let j=null;if(aiP){j=await aiP;if(my!==token)return}
+  if(j&&!j.err){
+    ['who','budget','time','travel','energy'].forEach(k=>{if(j[k]!=null&&Q.find(x=>x.k===k).o.some(o=>o[0]===String(j[k])))A[k]=String(j[k])});
+    if(j.size)A.size=+j.size;if(Array.isArray(j.vibe)&&j.vibe.length)A.vibe=j.vibe.filter(v=>Q[5].o.some(o=>o[0]===v));
+    aiIdeas=Array.isArray(j.ideas)?j.ideas:[];plan=Array.isArray(j.plan)?j.plan:[];needs=Array.isArray(j.needs)?j.needs:localNeeds(A);
+    city=j.city||city;resTitle=j.title||'Your plan';
+    showNeeds(document.getElementById('thNeeds'),needs);
+  }else{
+    if(j&&j.err&&j.err.code==='not_granted')aiState='off';
+    aiIdeas=[];plan=[];needs=localNeeds(A);resTitle='Our picks for you';
+  }
+  setStep(3,'done');setStep(4,'active');await sleep(700);if(my!==token)return;setStep(4,'done');await sleep(250);
+  showResults();
+}
+async function askAI(q,refine){
+  const fx=refine?`\nThe user then adjusted these filters, which override the request where they conflict: with ${Q[0].o.find(o=>o[0]===A.who)[2]}, budget ${Q[2].o.find(o=>o[0]===A.budget)[2]} per person, time ${Q[3].o.find(o=>o[0]===A.time)[2]}, max travel ${Q[4].o.find(o=>o[0]===A.travel)[2]}, energy ${Q[6].o.find(o=>o[0]===A.energy)[2]}.`:'';
+  const prompt=`You are Somewhere Good, a warm, stylish local planning concierge. Match the user's request to real places, like a local expert searching Google Maps would.
+User's location: ${city}. Today: ${new Date().toDateString()}.
+Request: """${q}"""${fx}
+
+Steps: 1) identify their needs (who, group size, budget, time, mood, what they want to do, any place they half-remember). 2) choose real, currently operating venues in or near ${city} that you are confident exist, with correct neighbourhoods. If they describe a place they heard about, identify the most likely venue and say so. 3) if the request is a sequence (e.g. dinner then drinks then club), build a plan with places close to each other.
+
+Return ONLY JSON, no prose:
+{"city": city where the plan happens,
+ "title": short warm heading, max 8 words, e.g. "A classy sushi dinner and night out",
+ "needs": 3 to 6 short chips (2 to 3 words) describing what you understood,
+ "who": friends|parents|family|kids|partner|solo, "size": number,
+ "budget": "0"|"30"|"80"|"999", "time": "2"|"4"|"8"|"16", "travel": "10"|"30"|"60", "energy": "1"|"2"|"3",
+ "vibe": array from [food,drinks,culture,outdoors,views,relax,active,festive,nightlife],
+ "plan": [] or 2 to 5 steps {"time": e.g. "19:30","name": venue name,"note": max 14 words},
+ "ideas": 5 to 6 venues {"icon": one of [${Object.keys(ICONS).join(', ')}],"type": e.g. "Sushi restaurant","name","area": neighbourhood,"desc": max 25 words,"why": max 9 words why it fits,"price": approx per person with currency,"when": e.g. "Thu to Sat from 23:00"}}
+Never use em dashes.`;
+  const r=await sample(prompt,{modelTier:"default"});
+  return JSON.parse(r.text.slice(r.text.indexOf('{'),r.text.lastIndexOf('}')+1));
+}
+function maps(n,area){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([n,area,city].filter(Boolean).join(', '))}
+function renderAI(){
+  const sec=document.getElementById('aiSec'),ps=document.getElementById('planSec');
+  ps.style.display=plan.length?'':'none';
+  document.getElementById('timeline').innerHTML=plan.map(p=>`<li><span class="tt">${esc(String(p.time||''))}</span><div><b>${esc(String(p.name||''))}</b><span>${esc(String(p.note||''))}</span></div></li>`).join('');
+  sec.style.display=aiIdeas.length?'':'none';
+  document.getElementById('aiSub').textContent=`Matched to your request in ${city}. Check opening times on Google Maps before you go.`;
+  document.getElementById('aiCards').innerHTML=aiIdeas.map((a,i)=>`
+   <div class="card ai-card"><div class="art">${ic(ICONS[a.icon]?a.icon:'map-pin',30)}<span class="type">${esc(String(a.type||''))}</span>${i===0?'<span class="badge">BEST MATCH</span>':''}</div>
+   <div class="body"><h3>${esc(String(a.name||''))}</h3><p>${esc(String(a.desc||''))}</p>
+   ${a.why?`<div class="why">Fits: ${esc(String(a.why))}</div>`:''}
+   <div class="meta">${[a.price,a.area,a.when].filter(Boolean).map(x=>`<span>${esc(String(x))}</span>`).join('')}</div>
+   <a class="maplink" href="${maps(a.name,a.area)}" target="_blank" rel="noopener">${ic('map-pin',15)} Open in Google Maps ${ic('external-link',13)}</a>
+   </div></div>`).join('');
+}
+
+/* ---------- Filter bar ---------- */
+function fillFilters(){
+  const opt=(id,qIdx,cur,lbl)=>{const el=document.getElementById(id);
+    el.innerHTML=Q[qIdx].o.map(([v,,l])=>`<option value="${v}"${v===cur?' selected':''}>${lbl}: ${l}</option>`).join('');el.classList.add('set')};
+  opt('fWho',0,A.who,'With');opt('fBudget',2,A.budget,'Budget');opt('fTime',3,A.time,'Time');opt('fTravel',4,A.travel,'Distance');opt('fEnergy',6,A.energy,'Energy');
+}
+function setF(k,v){A[k]=v;if(sample&&aiIdeas.length)runSearch(query,true);else showResults()}
+
+function lab(t){const o=Q[5].o.find(x=>x[0]===t);return o?o[2].toLowerCase():t}
+function showResults(){
+  ranked=DB.map(score).filter(Boolean).sort((a,b)=>b.sc-a.sc);shown=6;
+  document.getElementById('eyebrow').innerHTML=aiIdeas.length?`${ic('sparkles',14)} AI suggestion`:'Our picks';
+  document.getElementById('resTitle').textContent=resTitle||'Your plan';
+  const ask=document.getElementById('resAsk');ask.textContent=query?'You asked: “'+query+'”':'';
+  showNeeds(document.getElementById('needs'),needs);
+  fillFilters();renderAI();
+  const showDB=!aiIdeas.length&&/z(u|ü)rich/i.test(city);
+  document.getElementById('dbSec').style.display=showDB?'':'none';
+  document.getElementById('aiNote').style.display=(!aiIdeas.length)?'':'none';
+  renderCards();
+  go('results');
+}
+function renderCards(){
+  const c=document.getElementById('cards');
+  if(!ranked.length){c.innerHTML=`<div class="empty">Nothing matches all your filters. Try a bigger budget or a bit more travel time, or let our team find something.<br><br><button class="btn ghost" onclick="startQ()">Adjust answers</button></div>`;document.getElementById('moreWrap').style.display='none';return}
+  c.innerHTML=ranked.slice(0,shown).map((a,i)=>`
+   <div class="card"><div class="art" style="background:${a.c}">${ic(a.e,40)}${i===0?'<span class="badge">TOP PICK</span>':''}</div>
+   <div class="body"><h3>${a.n}</h3><p>${a.d}</p>
+   ${a.why.length?`<div class="why">Fits: ${a.why.join(' · ')}</div>`:''}
+   <div class="meta"><span>${a.price===0?'Free':'~CHF '+a.price+' pp'}</span><span>${a.dur<1.5?'~1h':a.dur>=6?'Full day':'~'+a.dur+'h'}</span><span>${a.travel<=10?'Central':a.travel+' min away'}</span><span>${a.indoor?'Indoor':'Outdoor'}</span></div>
+   </div></div>`).join('');
+  document.getElementById('moreWrap').style.display=ranked.length>shown?'':'none';
+}
+function showMore(){shown+=6;renderCards()}
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmt(t){let h='',inList=false;
+  for(const raw of t.split('\n')){const l=raw.trim();if(!l)continue;
+    if(l.startsWith('## ')){if(inList){h+='</ul>';inList=false}h+=`<h4>${esc(l.slice(3))}</h4>`}
+    else if(l.startsWith('- ')){if(!inList){h+='<ul>';inList=true}h+=`<li>${esc(l.slice(2)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</li>`}
+    else{if(inList){h+='</ul>';inList=false}h+=`<p style="margin:6px 0">${esc(l)}</p>`}}
+  return h+(inList?'</ul>':'')}
+
+/* ---------- Paid request ---------- */
+function submitPaid(e){e.preventDefault();document.getElementById('paidForm').style.display='none';document.getElementById('paidDone').style.display='';window.scrollTo(0,0)}
+</script>
+</body>
+</html>

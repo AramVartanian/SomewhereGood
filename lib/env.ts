@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+/**
+ * Server-only environment. Read lazily so that pages which do not need a
+ * given service (for example the landing page) still render without it.
+ */
+const serverSchema = z.object({
+  ANTHROPIC_API_KEY: z.string().min(1),
+  ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
+  GOOGLE_MAPS_SERVER_KEY: z.string().min(1),
+  DATABASE_URL: z.string().url().optional(),
+  UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+  ADMIN_PASSWORD: z.string().min(8).optional(),
+  PLAN_FIXTURES: z.enum(["0", "1"]).default("0"),
+});
+
+export type ServerEnv = z.infer<typeof serverSchema>;
+
+let cached: ServerEnv | null = null;
+
+export function serverEnv(): ServerEnv {
+  if (cached) return cached;
+  const parsed = serverSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const missing = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+    throw new Error(`Invalid server environment: ${missing}`);
+  }
+  cached = parsed.data;
+  return cached;
+}
+
+export function isFixtureMode(): boolean {
+  return process.env.PLAN_FIXTURES === "1";
+}
