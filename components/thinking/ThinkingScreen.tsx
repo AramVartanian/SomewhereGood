@@ -37,7 +37,8 @@ export function StepList({ steps }: { steps: StepView[] }) {
 /** Every line here comes from a real backend event, nothing is timed. */
 export function ThinkingScreen({ request, steps, needs }: ThinkingScreenProps) {
   return (
-    <main className="mx-auto max-w-[560px] px-5 pb-24 pt-16 text-center animate-fade-up">
+    // Full viewport height keeps the footer below the fold, so swapping to results does not shift it into view (CLS).
+    <main className="mx-auto min-h-dvh max-w-[560px] px-5 pb-24 pt-16 text-center animate-fade-up">
       <div className="mx-auto grid size-[74px] place-items-center rounded-full bg-red-soft animate-breathe">
         <span className="size-[30px] rounded-full bg-red" />
       </div>

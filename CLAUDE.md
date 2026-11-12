@@ -16,6 +16,8 @@ Next.js App Router, TypeScript, Tailwind, Anthropic SDK (tool use), Google Place
 - `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`)
 - `GOOGLE_MAPS_SERVER_KEY` (Places, server only, never sent to the client)
 - `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` (Maps JS only, restricted by HTTP referrer)
+- `NEXT_PUBLIC_GOOGLE_MAP_ID` (Map ID from Google Cloud, needed for the numbered map pins)
+- `PLAN_FIXTURES` (`1` only for local e2e tests: serves recorded plan streams, disabled on Vercel production)
 - `DATABASE_URL`
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
 - `ADMIN_PASSWORD`
