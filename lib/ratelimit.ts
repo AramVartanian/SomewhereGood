@@ -1,15 +1,25 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { getRedis } from "@/lib/redis";
 
-const PLANS_PER_HOUR = 10;
+type Bucket = "plan" | "paid" | "admin";
 
-let limiter: Ratelimit | null = null;
+/** Plans cost money (Claude + Places), so they get the tightest limit. */
+const LIMITS: Record<Bucket, { requests: number; window: `${number} ${"m" | "h"}` }> = {
+  plan: { requests: 10, window: "1 h" },
+  paid: { requests: 5, window: "1 h" },
+  admin: { requests: 10, window: "15 m" },
+};
 
-function getLimiter(): Ratelimit | null {
-  if (limiter) return limiter;
+const limiters = new Map<Bucket, Ratelimit>();
+
+function getLimiter(bucket: Bucket): Ratelimit | null {
+  const existing = limiters.get(bucket);
+  if (existing) return existing;
   const redis = getRedis();
   if (!redis) return null;
-  limiter = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(PLANS_PER_HOUR, "1 h"), prefix: "rl:plan", analytics: false });
+  const { requests, window } = LIMITS[bucket];
+  const limiter = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(requests, window), prefix: `rl:${bucket}`, analytics: false });
+  limiters.set(bucket, limiter);
   return limiter;
 }
 
@@ -19,9 +29,13 @@ export function clientIp(headers: Headers): string {
 }
 
 /** Returns true when the request may proceed. Without Redis (local dev) nothing is limited. */
-export async function allowPlan(ip: string): Promise<boolean> {
-  const rl = getLimiter();
+export async function allow(bucket: Bucket, ip: string): Promise<boolean> {
+  const rl = getLimiter(bucket);
   if (!rl) return true;
   const { success } = await rl.limit(ip);
   return success;
+}
+
+export async function allowPlan(ip: string): Promise<boolean> {
+  return allow("plan", ip);
 }
