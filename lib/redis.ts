@@ -1,0 +1,51 @@
+import { Redis } from "@upstash/redis";
+
+export interface KeyValueStore {
+  get<T>(key: string): Promise<T | null>;
+  set<T>(key: string, value: T, ttlSeconds: number): Promise<void>;
+}
+
+/** Local development fallback when Upstash is not configured. */
+function memoryStore(): KeyValueStore {
+  const data = new Map<string, { value: unknown; expiresAt: number }>();
+  return {
+    async get<T>(key: string) {
+      const hit = data.get(key);
+      if (!hit || hit.expiresAt < Date.now()) return null;
+      return hit.value as T;
+    },
+    async set<T>(key: string, value: T, ttlSeconds: number) {
+      data.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+    },
+  };
+}
+
+function upstashStore(redis: Redis): KeyValueStore {
+  return {
+    async get<T>(key: string) {
+      return (await redis.get<T>(key)) ?? null;
+    },
+    async set<T>(key: string, value: T, ttlSeconds: number) {
+      await redis.set(key, value, { ex: ttlSeconds });
+    },
+  };
+}
+
+let store: KeyValueStore | null = null;
+let redisClient: Redis | null = null;
+
+export function getRedis(): Redis | null {
+  if (redisClient) return redisClient;
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return null;
+  redisClient = new Redis({ url, token });
+  return redisClient;
+}
+
+export function kv(): KeyValueStore {
+  if (store) return store;
+  const redis = getRedis();
+  store = redis ? upstashStore(redis) : memoryStore();
+  return store;
+}

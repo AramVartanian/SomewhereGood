@@ -1,0 +1,135 @@
+import { createHash } from "node:crypto";
+import { serverEnv } from "@/lib/env";
+import { kv } from "@/lib/redis";
+import { LOCATION_FIELD_MASK, SEARCH_FIELD_MASK } from "./fieldMask";
+import { searchResponseSchema, toPlaceRecord } from "./mapping";
+import { PlacesError, type LatLng, type PlaceRecord, type PriceLevel, type ResolvedLocation } from "./types";
+
+const SEARCH_URL = "https://places.googleapis.com/v1/places:searchText";
+const REQUEST_TIMEOUT_MS = 8_000;
+/** Google's terms only allow temporary caching of Places content. */
+const SEARCH_CACHE_TTL_S = 60 * 60;
+/** Lat/lng may be cached for up to 30 days. */
+const LOCATION_CACHE_TTL_S = 30 * 24 * 60 * 60;
+const DEFAULT_RADIUS_M = 4_000;
+const MAX_RADIUS_M = 50_000;
+
+export interface SearchParams {
+  query: string;
+  center: LatLng;
+  radiusM: number;
+  priceLevels: PriceLevel[] | null;
+  openNow: boolean | null;
+  maxResults: number;
+}
+
+async function postSearch(body: unknown, fieldMask: string): Promise<unknown[]> {
+  const { GOOGLE_MAPS_SERVER_KEY } = serverEnv();
+  const res = await fetch(SEARCH_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": GOOGLE_MAPS_SERVER_KEY,
+      "X-Goog-FieldMask": fieldMask,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    // Never echo Google's body to the client; it can contain request details.
+    throw new PlacesError(`Places search failed with status ${res.status}`, res.status);
+  }
+  const json = searchResponseSchema.parse(await res.json());
+  return json.places ?? [];
+}
+
+function cacheKey(prefix: string, value: unknown): string {
+  return `${prefix}:${createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 32)}`;
+}
+
+export async function searchPlaces(params: SearchParams): Promise<PlaceRecord[]> {
+  const body = {
+    textQuery: params.query,
+    pageSize: params.maxResults,
+    languageCode: "en",
+    locationBias: {
+      circle: {
+        center: { latitude: params.center.lat, longitude: params.center.lng },
+        radius: Math.min(params.radiusM, MAX_RADIUS_M),
+      },
+    },
+    ...(params.priceLevels?.length ? { priceLevels: params.priceLevels } : {}),
+    ...(params.openNow ? { openNow: true } : {}),
+  };
+
+  const key = cacheKey("search", body);
+  const cached = await kv().get<PlaceRecord[]>(key);
+  if (cached) return cached;
+
+  const raw = await postSearch(body, SEARCH_FIELD_MASK);
+  const places = raw.map(toPlaceRecord).filter((p): p is PlaceRecord => p !== null);
+  await kv().set(key, places, SEARCH_CACHE_TTL_S);
+  return places;
+}
+
+/** Radius from a viewport: half the diagonal, clamped. */
+function radiusFromViewport(low: LatLng, high: LatLng): number {
+  const latM = (high.lat - low.lat) * 111_000;
+  const lngM = (high.lng - low.lng) * 111_000 * Math.cos((((high.lat + low.lat) / 2) * Math.PI) / 180);
+  const half = Math.sqrt(latM ** 2 + lngM ** 2) / 2;
+  return Math.round(Math.min(Math.max(half, 1_500), 15_000));
+}
+
+interface RawLocation {
+  location?: { latitude: number; longitude: number };
+  viewport?: { low: { latitude: number; longitude: number }; high: { latitude: number; longitude: number } };
+  formattedAddress?: string;
+}
+
+export async function resolveLocation(text: string): Promise<ResolvedLocation> {
+  const normalized = text.trim().toLowerCase();
+  const key = cacheKey("loc", normalized);
+  const cached = await kv().get<ResolvedLocation>(key);
+  if (cached) return cached;
+
+  const raw = (await postSearch({ textQuery: text, pageSize: 1, languageCode: "en" }, LOCATION_FIELD_MASK)) as RawLocation[];
+  const first = raw[0];
+  if (!first?.location) throw new PlacesError(`Could not find "${text}"`, 404);
+
+  const center = { lat: first.location.latitude, lng: first.location.longitude };
+  const radiusM = first.viewport
+    ? radiusFromViewport(
+        { lat: first.viewport.low.latitude, lng: first.viewport.low.longitude },
+        { lat: first.viewport.high.latitude, lng: first.viewport.high.longitude },
+      )
+    : DEFAULT_RADIUS_M;
+
+  const resolved: ResolvedLocation = { label: first.formattedAddress ?? text, center, radiusM };
+  await kv().set(key, resolved, LOCATION_CACHE_TTL_S);
+  return resolved;
+}
+
+const PHOTO_NAME = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;
+
+export function isValidPhotoName(name: string): boolean {
+  return PHOTO_NAME.test(name);
+}
+
+/** Returns Google's short-lived photo URL without exposing the server key. */
+export async function photoUri(name: string, maxWidthPx: number): Promise<string> {
+  if (!isValidPhotoName(name)) throw new PlacesError("Invalid photo name", 400);
+  const { GOOGLE_MAPS_SERVER_KEY } = serverEnv();
+  const url = new URL(`https://places.googleapis.com/v1/${name}/media`);
+  url.searchParams.set("maxWidthPx", String(maxWidthPx));
+  url.searchParams.set("skipHttpRedirect", "true");
+  const res = await fetch(url, {
+    headers: { "X-Goog-Api-Key": GOOGLE_MAPS_SERVER_KEY },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new PlacesError(`Photo lookup failed with status ${res.status}`, res.status);
+  const json = (await res.json()) as { photoUri?: string };
+  if (!json.photoUri) throw new PlacesError("Photo has no URI", 502);
+  return json.photoUri;
+}
