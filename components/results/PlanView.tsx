@@ -1,0 +1,96 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { track } from "@/lib/analytics";
+import type { PlanContext, PlanRequestBody } from "@/lib/plan/types";
+import { fromSearchParams } from "@/lib/plan/url";
+import { usePlanStream } from "@/lib/plan/usePlanStream";
+import { ThinkingScreen } from "@/components/thinking/ThinkingScreen";
+import { ErrorState } from "./ErrorState";
+import { ResultsCanvas } from "./ResultsCanvas";
+
+const MAX_PINS = 6;
+const RETRYABLE = new Set(["places_unavailable", "ai_unavailable", "timeout", "internal", "no_plan"]);
+
+export function PlanView() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const initial = useRef<PlanRequestBody | null>(fromSearchParams(params));
+  const { state, run, select } = usePlanStream();
+  const [context, setContext] = useState<PlanContext | null>(initial.current?.context ?? null);
+  const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (!initial.current) {
+      router.replace("/");
+      return;
+    }
+    if (started.current) return;
+    started.current = true;
+    void run(initial.current);
+  }, [router, run]);
+
+  const current = state.sets[state.index];
+
+  const refine = useCallback(
+    (text: string, nextContext?: PlanContext) => {
+      const base = initial.current;
+      if (!base || !current) return;
+      track("refine", { searchId: current.searchId, kind: nextContext ? "filter" : "chat" });
+      void run(
+        {
+          request: text,
+          location: base.location,
+          context: nextContext ?? context ?? base.context,
+          previousSearchId: current.searchId,
+          pinnedPlaceIds: [...pinned],
+        },
+        text,
+      );
+    },
+    [context, current, pinned, run],
+  );
+
+  const togglePin = useCallback((id: string) => {
+    setPinned((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < MAX_PINS) next.add(id);
+      track("pin", { placeId: id, pinned: next.has(id) });
+      return next;
+    });
+  }, []);
+
+  if (!initial.current || !context) return null;
+  const request = initial.current.request;
+
+  if (state.phase === "error" && state.error) {
+    return (
+      <ErrorState
+        message={state.error.message}
+        request={request}
+        canRetry={RETRYABLE.has(state.error.code)}
+        onRetry={() => initial.current && void run(initial.current)}
+      />
+    );
+  }
+  if (state.phase === "thinking") return <ThinkingScreen request={request} steps={state.steps} needs={state.needs} />;
+
+  return (
+    <ResultsCanvas
+      state={state}
+      request={request}
+      context={context}
+      pinned={pinned}
+      onTogglePin={togglePin}
+      onRefine={(text) => refine(text)}
+      onContextChange={(next, label) => {
+        setContext(next);
+        refine(`Update the plan for the new ${label} setting.`, next);
+      }}
+      onSelectSet={select}
+    />
+  );
+}
