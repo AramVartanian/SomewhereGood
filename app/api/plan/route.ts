@@ -87,6 +87,8 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
     controller.close();
   }
 
+  // A visitor who left the page did not get a failed plan; keep KPIs honest.
+  if (clientSignal.aborted && !result) return;
   const durationMs = Date.now() - started;
   if (result?.droppedIds.length) console.warn("plan dropped invented place ids", { count: result.droppedIds.length });
   after(() =>
