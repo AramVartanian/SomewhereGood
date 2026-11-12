@@ -10,6 +10,7 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
+      reporter: ["text"],
       include: ["lib/**/*.ts"],
       // Thin wrappers around external services and the e2e fixture replay.
       exclude: ["lib/db/**", "lib/redis.ts", "lib/ratelimit.ts", "lib/agent/model.ts", "lib/plan/fixture.ts", "lib/searches.ts"],

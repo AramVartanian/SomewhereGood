@@ -1,0 +1,52 @@
+import { Check } from "lucide-react";
+import type { StepView } from "@/lib/plan/state";
+import { NeedsChips } from "./NeedsChips";
+
+interface ThinkingScreenProps {
+  request: string;
+  steps: StepView[];
+  needs: string[];
+}
+
+export function Spinner({ size = 18 }: { size?: number }) {
+  return (
+    <span
+      className="inline-block animate-spin rounded-full border-2 border-red-soft border-t-red"
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function StepList({ steps }: { steps: StepView[] }) {
+  return (
+    <ul className="inline-block text-left" aria-live="polite">
+      {steps.map((step) => (
+        <li key={step.id} className={`flex items-center gap-3 py-2 transition-colors ${step.status === "active" ? "font-medium text-ink" : "text-muted"}`}>
+          <span className={`grid size-[22px] flex-none place-items-center rounded-full ${step.status === "done" ? "bg-red text-white" : ""}`}>
+            {step.status === "done" ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : <Spinner />}
+          </span>
+          {step.text}
+          <span className="sr-only">{step.status === "done" ? "(done)" : "(in progress)"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Every line here comes from a real backend event, nothing is timed. */
+export function ThinkingScreen({ request, steps, needs }: ThinkingScreenProps) {
+  return (
+    <main className="mx-auto max-w-[560px] px-5 pb-24 pt-16 text-center animate-fade-up">
+      <div className="mx-auto grid size-[74px] place-items-center rounded-full bg-red-soft animate-breathe">
+        <span className="size-[30px] rounded-full bg-red" />
+      </div>
+      <h1 className="mt-6 font-serif text-[clamp(34px,6vw,48px)] font-semibold text-red">Finding somewhere good</h1>
+      <p className="mx-auto mt-2.5 line-clamp-2 max-w-[680px] italic text-muted">&ldquo;{request}&rdquo;</p>
+      <div className="mt-8">
+        <StepList steps={steps} />
+      </div>
+      <NeedsChips needs={needs} className="mt-5 justify-center" />
+    </main>
+  );
+}
