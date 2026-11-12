@@ -1,20 +1,29 @@
 "use client";
 
 import Image from "next/image";
-import { Clock, ExternalLink, Globe, Heart, MapPin, Star } from "lucide-react";
+import { ArrowLeftRight, Clock, ExternalLink, Globe, Heart, MapPin, PiggyBank, Star } from "lucide-react";
 import { track } from "@/lib/analytics";
 import type { PlanPlace } from "@/lib/plan/types";
+import { legChip } from "@/lib/routes/describe";
+import type { RouteLeg } from "@/lib/routes/types";
+import type { SendFn } from "./ChatPanel";
 
 interface PlaceCardProps {
   place: PlanPlace;
+  dayName: string;
+  /** How you get here from the previous stop. */
+  leg: RouteLeg | undefined;
   pinned: boolean;
+  isNew: boolean;
+  busy: boolean;
   onTogglePin: (id: string) => void;
-  onFocus?: (id: string) => void;
-  /** First card in the plan loads its photo eagerly for LCP. */
+  onFocus: (id: string) => void;
+  onAction: SendFn;
+  /** First card loads its photo eagerly for LCP. */
   priority?: boolean;
 }
 
-function WhyText({ why, highlight }: { why: string; highlight: string | null }) {
+export function WhyText({ why, highlight }: { why: string; highlight: string | null }) {
   if (!highlight) return <>{why}</>;
   const at = why.indexOf(highlight);
   if (at === -1) return <>{why}</>;
@@ -27,15 +36,47 @@ function WhyText({ why, highlight }: { why: string; highlight: string | null }) 
   );
 }
 
-export function PlaceCard({ place, pinned, onTogglePin, onFocus, priority = false }: PlaceCardProps) {
+export function Rating({ place }: { place: PlanPlace }) {
+  if (place.rating === null) return null;
+  return (
+    <span className="inline-flex items-center gap-1 text-ink">
+      <Star size={14} strokeWidth={1.5} className="text-red" fill="currentColor" aria-hidden="true" />
+      {place.rating.toFixed(1)}
+      {place.ratingCount !== null && <span className="text-muted">({place.ratingCount.toLocaleString("en-US")})</span>}
+    </span>
+  );
+}
+
+function OpenStatus({ place, dayName }: { place: PlanPlace; dayName: string }) {
+  if (place.openAtPlannedTime === false) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-soft px-2 py-1 font-semibold text-red">
+        <Clock size={12} strokeWidth={1.75} aria-hidden="true" /> Closed at {place.plannedTime} on {dayName}
+      </span>
+    );
+  }
+  if (!place.hoursOnPlannedDay) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-lg bg-cream px-2 py-1">
+      {place.openAtPlannedTime ? <span className="size-2 rounded-full bg-[#2E7D4F]" aria-hidden="true" /> : <Clock size={12} strokeWidth={1.5} aria-hidden="true" />}
+      {place.openAtPlannedTime ? `Open at ${place.plannedTime} · ` : `${dayName}: `}
+      {place.hoursOnPlannedDay}
+    </span>
+  );
+}
+
+export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePin, onFocus, onAction, priority = false }: PlaceCardProps) {
   const photoAuthor = place.photo?.authors[0] ?? null;
+  const swap = () => onAction(`Swap ${place.name}`, `Replace ${place.name} with a different option for the same part of the plan. Keep every other stop.`);
+  const cheaper = () => onAction(`Cheaper than ${place.name}`, `Find something like ${place.name} but cheaper. Keep every other stop.`);
   return (
     <article
-      className="overflow-hidden rounded-[20px] border border-line bg-paper sm:grid sm:grid-cols-[200px_1fr]"
-      onMouseEnter={() => onFocus?.(place.id)}
+      id={`card-${place.id}`}
+      className="scroll-mt-24 overflow-hidden rounded-[20px] border border-line bg-paper transition-shadow hover:shadow-[0_8px_24px_rgba(120,40,40,0.08)] sm:grid sm:grid-cols-[220px_1fr]"
+      onMouseEnter={() => onFocus(place.id)}
       aria-labelledby={`place-${place.id}`}
     >
-      <div className="relative h-44 bg-red-soft sm:h-full sm:min-h-[200px]">
+      <div className="relative h-48 bg-red-soft sm:h-full sm:min-h-[240px]">
         {place.photo ? (
           <Image
             src={`/api/photo?name=${encodeURIComponent(place.photo.name)}&w=800`}
@@ -43,7 +84,7 @@ export function PlaceCard({ place, pinned, onTogglePin, onFocus, priority = fals
             fill
             unoptimized
             priority={priority}
-            sizes="(min-width: 640px) 200px, 100vw"
+            sizes="(min-width: 640px) 220px, 100vw"
             className="object-cover"
           />
         ) : (
@@ -51,8 +92,8 @@ export function PlaceCard({ place, pinned, onTogglePin, onFocus, priority = fals
             <MapPin size={36} strokeWidth={1.5} aria-hidden="true" />
           </div>
         )}
-        <span className="absolute left-3 top-3 grid size-7 place-items-center rounded-full bg-red text-sm font-semibold text-white" aria-label={`Stop ${place.number}`}>
-          {place.number}
+        <span className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-red text-sm font-bold text-white shadow" aria-label={`Stop ${place.pinLabel}`}>
+          {place.pinLabel}
         </span>
         <button
           type="button"
@@ -78,42 +119,33 @@ export function PlaceCard({ place, pinned, onTogglePin, onFocus, priority = fals
       </div>
 
       <div className="flex flex-col gap-2 p-4">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold uppercase tracking-wide text-red">
+          {place.plannedTime && <span>{place.plannedTime}</span>}
+          {leg && <span className="font-medium normal-case tracking-normal text-muted">· {legChip(leg)} from the last stop</span>}
+          {isNew && <span className="rounded-full bg-red px-2 py-0.5 text-[10px] text-white">New</span>}
+        </div>
         <div className="flex items-start justify-between gap-3">
-          <h3 id={`place-${place.id}`} className="font-serif text-[21px] leading-tight">
+          <h3 id={`place-${place.id}`} className="font-serif text-[22px] leading-tight">
             {place.name}
           </h3>
           {place.price && <span className="font-medium text-ink">{place.price}</span>}
         </div>
-
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-          {place.rating !== null && (
-            <span className="inline-flex items-center gap-1 text-ink">
-              <Star size={14} strokeWidth={1.5} className="text-red" fill="currentColor" aria-hidden="true" />
-              {place.rating.toFixed(1)}
-              {place.ratingCount !== null && <span className="text-muted">({place.ratingCount.toLocaleString("en-US")})</span>}
-            </span>
-          )}
+          <Rating place={place} />
           {place.category && <span>{place.category}</span>}
         </div>
-
         <p className="text-[15px] text-[#4b3c3a]">
           <WhyText why={place.why} highlight={place.highlight} />
         </p>
-
         <div className="flex flex-wrap gap-1.5 text-xs text-muted">
-          {place.hoursOnPlannedDay && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-cream px-2 py-1">
-              <Clock size={12} strokeWidth={1.5} aria-hidden="true" /> {place.hoursOnPlannedDay}
-            </span>
-          )}
+          <OpenStatus place={place} dayName={dayName} />
           {place.address && (
             <span className="inline-flex items-center gap-1 rounded-lg bg-cream px-2 py-1">
               <MapPin size={12} strokeWidth={1.5} aria-hidden="true" /> {place.address}
             </span>
           )}
         </div>
-
-        <div className="mt-auto flex flex-wrap gap-2 pt-2">
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
           <a
             href={place.googleMapsUri}
             target="_blank"
@@ -134,6 +166,72 @@ export function PlaceCard({ place, pinned, onTogglePin, onFocus, priority = fals
               <Globe size={13} strokeWidth={1.5} aria-hidden="true" /> Website
             </a>
           )}
+          <span className="ml-auto flex gap-1">
+            <button type="button" disabled={busy} onClick={swap} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-red-soft hover:text-red disabled:opacity-40">
+              <ArrowLeftRight size={14} strokeWidth={1.5} aria-hidden="true" /> Swap
+            </button>
+            <button type="button" disabled={busy} onClick={cheaper} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-red-soft hover:text-red disabled:opacity-40">
+              <PiggyBank size={14} strokeWidth={1.5} aria-hidden="true" /> Cheaper
+            </button>
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+interface AltCardProps {
+  place: PlanPlace;
+  main: PlanPlace;
+  isNew: boolean;
+  busy: boolean;
+  onFocus: (id: string) => void;
+  onAction: SendFn;
+}
+
+/** Compact alternative under the main pick. */
+export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCardProps) {
+  return (
+    <article
+      id={`card-${place.id}`}
+      onMouseEnter={() => onFocus(place.id)}
+      className="flex scroll-mt-24 gap-3 rounded-2xl border border-line bg-paper/70 p-3"
+      aria-labelledby={`place-${place.id}`}
+    >
+      <span className="grid h-7 min-w-7 flex-none place-items-center rounded-full border-2 border-red bg-white px-1 text-[11px] font-bold text-red">{place.pinLabel}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <h4 id={`place-${place.id}`} className="font-serif text-lg leading-tight">
+            {place.name}
+          </h4>
+          {isNew && <span className="rounded-full bg-red px-2 py-0.5 text-[10px] font-semibold uppercase text-white">New</span>}
+        </div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+          <Rating place={place} />
+          {place.price && <span>{place.price}</span>}
+          {place.category && <span>{place.category}</span>}
+        </div>
+        <p className="mt-1 line-clamp-2 text-sm text-[#4b3c3a]">
+          <WhyText why={place.why} highlight={place.highlight} />
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onAction(`Use ${place.name} instead`, `Use ${place.name} instead of ${main.name} as the main pick for this part of the plan. Keep every other stop.`)}
+            className="rounded-full bg-red px-3 py-1 text-sm font-semibold text-white hover:bg-red-dark disabled:opacity-40"
+          >
+            Use instead
+          </button>
+          <a
+            href={place.googleMapsUri}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track("card_maps_click", { placeId: place.id, alternative: true })}
+            className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1 text-sm text-ink hover:border-red hover:text-red"
+          >
+            Maps <ExternalLink size={12} strokeWidth={1.5} aria-hidden="true" />
+          </a>
         </div>
       </div>
     </article>

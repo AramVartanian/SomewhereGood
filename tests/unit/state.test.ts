@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INITIAL_STATE, planReducer, type PlanViewState } from "@/lib/plan/state";
+import { INITIAL_STATE, newPlaceIds, planReducer, type PlanViewState } from "@/lib/plan/state";
 import type { Plan } from "@/lib/plan/types";
 
 const plan = (id: string, title: string): Plan => ({
@@ -28,7 +28,7 @@ describe("planReducer", () => {
     s = planReducer(s, { type: "event", event: { type: "plan", plan: plan("1", "Night out") } });
     expect(s.phase).toBe("results");
     expect(s.sets).toHaveLength(1);
-    expect(s.chat.at(-1)?.text).toContain("Night out");
+    expect(s.chat.at(-1)?.text).toBe("Sushi then drinks.");
   });
 
   it("keeps results visible when a refinement fails, and pages between sets", () => {
@@ -52,5 +52,46 @@ describe("planReducer", () => {
     expect(s.phase).toBe("error");
     expect(s.error).toEqual({ code: "timeout", message: "Too slow" });
     expect(planReducer(s, { type: "event", event: { type: "done" } })).toBe(s);
+  });
+});
+
+describe("chat messages, feedback and new places", () => {
+  const place = (id: string) => ({ id }) as Plan["sections"][number]["places"][number];
+  const withPlaces = (id: string, ids: string[]): Plan => ({ ...plan(id, "T"), sections: [{ heading: "h", subtitle: "", places: ids.map(place) }] });
+
+  it("uses the planner's reply, follow-ups and real transit routes", () => {
+    const p: Plan = {
+      ...plan("1", "Night"),
+      reply: "Tram it there.",
+      followUps: [{ question: "Music?", options: ["Techno", "Hip-hop"] }],
+      legs: [
+        { fromPlaceId: "a", toPlaceId: "b", mode: "walk", minutes: 4, estimated: false, segments: [] },
+        {
+          fromPlaceId: "b",
+          toPlaceId: "c",
+          mode: "transit",
+          minutes: 12,
+          estimated: false,
+          segments: [{ mode: "tram", minutes: 9, paths: [], line: "7", color: null, fromStop: "A", toStop: "B", stops: 3 }],
+        },
+      ],
+    };
+    const s = planReducer(INITIAL_STATE, { type: "event", event: { type: "plan", plan: p } });
+    expect(s.chat[0]).toMatchObject({ role: "assistant", text: "Tram it there.", followUps: p.followUps, routes: ["Tram 7 from A to B · 12 min"] });
+  });
+
+  it("records helpful feedback on assistant messages only", () => {
+    let s = planReducer(INITIAL_STATE, { type: "event", event: { type: "plan", plan: plan("1", "T") } });
+    s = planReducer(s, { type: "start", userText: "cheaper" });
+    s = planReducer(s, { type: "feedback", messageIndex: 0, value: "yes" });
+    s = planReducer(s, { type: "feedback", messageIndex: 1, value: "no" });
+    expect(s.chat.map((m) => m.feedback)).toEqual(["yes", undefined]);
+  });
+
+  it("marks places that are new compared to the previous version", () => {
+    let s = planReducer(INITIAL_STATE, { type: "event", event: { type: "plan", plan: withPlaces("1", ["a", "b"]) } });
+    expect(newPlaceIds(s).size).toBe(0);
+    s = planReducer(s, { type: "event", event: { type: "plan", plan: withPlaces("2", ["a", "c"]) } });
+    expect([...newPlaceIds(s)]).toEqual(["c"]);
   });
 });

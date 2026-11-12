@@ -10,6 +10,7 @@ export interface PlanStream {
   state: PlanViewState;
   run: (body: PlanRequestBody, userText?: string) => Promise<void>;
   select: (index: number) => void;
+  feedback: (messageIndex: number, value: "yes" | "no") => void;
 }
 
 /** POSTs to /api/plan and feeds the SSE events into the reducer. */
@@ -57,6 +58,7 @@ export function usePlanStream(): PlanStream {
   }, []);
 
   const select = useCallback((index: number) => dispatch({ type: "select", index }), []);
+  const feedback = useCallback((messageIndex: number, value: "yes" | "no") => dispatch({ type: "feedback", messageIndex, value }), []);
 
-  return { state, run, select };
+  return { state, run, select, feedback };
 }

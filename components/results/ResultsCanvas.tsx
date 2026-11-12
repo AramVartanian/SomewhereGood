@@ -1,19 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Map as MapIcon, Sparkles, X } from "lucide-react";
-import type { PlanViewState } from "@/lib/plan/state";
-import { useMediaQuery } from "@/lib/useMediaQuery";
+import { CalendarDays, ChevronLeft, ChevronRight, Map as MapIcon, X } from "lucide-react";
+import { newPlaceIds, type PlanViewState } from "@/lib/plan/state";
 import type { PlanContext, PlanPlace } from "@/lib/plan/types";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { NeedsChips } from "@/components/thinking/NeedsChips";
-import { ChatPanel } from "./ChatPanel";
+import { ContextBar } from "@/components/plan/ContextBar";
+import { ChatPanel, type SendFn } from "./ChatPanel";
 import { DiveDeeper } from "./DiveDeeper";
-import { FilterBar } from "./FilterBar";
-import { PlaceCard } from "./PlaceCard";
-import { mapsConfigured, PlaceMap } from "./PlaceMap";
+import { AltCard, PlaceCard } from "./PlaceCard";
+import { MapLegend, mapsConfigured, PlaceMap } from "./PlaceMap";
 import { Timeline } from "./Timeline";
 
-/** Matches Tailwind's xl breakpoint, where the chat moves into a sidebar. */
+/** Tailwind's xl breakpoint, where the chat moves into a sidebar. */
 const WIDE_QUERY = "(min-width: 1280px)";
 
 interface ResultsCanvasProps {
@@ -22,100 +22,131 @@ interface ResultsCanvasProps {
   context: PlanContext;
   pinned: ReadonlySet<string>;
   onTogglePin: (id: string) => void;
-  onRefine: (text: string) => void;
-  onContextChange: (next: PlanContext, changedLabel: string) => void;
+  onSend: SendFn;
+  onFeedback: (messageIndex: number, value: "yes" | "no") => void;
+  onContextChange: (next: PlanContext) => void;
   onSelectSet: (index: number) => void;
 }
 
-function SetPager({ index, total, onSelect }: { index: number; total: number; onSelect: (i: number) => void }) {
+function VersionPager({ index, total, onSelect }: { index: number; total: number; onSelect: (i: number) => void }) {
   if (total < 2) return null;
   return (
-    <nav className="inline-flex items-center gap-1 text-sm text-muted" aria-label="Result sets">
-      <button type="button" onClick={() => onSelect(index - 1)} disabled={index === 0} aria-label="Previous result set" className="rounded-full p-1 hover:text-red disabled:opacity-30">
+    <nav className="inline-flex items-center gap-1 text-sm text-muted" aria-label="Plan versions">
+      <button type="button" onClick={() => onSelect(index - 1)} disabled={index === 0} aria-label="Earlier version" className="rounded-full p-1 hover:text-red disabled:opacity-30">
         <ChevronLeft size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
       <span aria-live="polite">
-        {index + 1} / {total}
+        Version {index + 1} of {total}
       </span>
-      <button type="button" onClick={() => onSelect(index + 1)} disabled={index === total - 1} aria-label="Next result set" className="rounded-full p-1 hover:text-red disabled:opacity-30">
+      <button type="button" onClick={() => onSelect(index + 1)} disabled={index === total - 1} aria-label="Later version" className="rounded-full p-1 hover:text-red disabled:opacity-30">
         <ChevronRight size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
     </nav>
   );
 }
 
-export function ResultsCanvas({ state, request, context, pinned, onTogglePin, onRefine, onContextChange, onSelectSet }: ResultsCanvasProps) {
+function cityOf(location: string): string {
+  return location.split(",")[0]?.trim() || location;
+}
+
+export function ResultsCanvas({ state, request, context, pinned, onTogglePin, onSend, onFeedback, onContextChange, onSelectSet }: ResultsCanvasProps) {
   const plan = state.sets[state.index];
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const isWide = useMediaQuery(WIDE_QUERY);
+  const isNew = useMemo(() => newPlaceIds(state), [state]);
 
-  const places = useMemo<PlanPlace[]>(
-    () => (plan ? plan.sections.flatMap((s) => s.places).sort((a, b) => a.number - b.number) : []),
-    [plan],
-  );
+  const places = useMemo<PlanPlace[]>(() => (plan ? plan.sections.flatMap((s) => s.places) : []), [plan]);
+  const legTo = useMemo(() => new Map((plan?.legs ?? []).map((l) => [l.toPlaceId, l])), [plan]);
 
   if (!plan) return null;
+  const hasMap = mapsConfigured();
+  const busy = state.refining;
   const focusCard = (id: string) => {
     setActiveId(id);
     setMapOpen(false);
-    document.getElementById(`place-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById(`card-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
-  const hasMap = mapsConfigured();
+  const map = <PlaceMap places={places} legs={plan.legs} activeId={activeId} onSelect={focusCard} />;
 
   return (
     <>
-      <div className="mx-auto max-w-[1440px] gap-6 px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[320px_minmax(0,1fr)_400px]">
-        {isWide && <ChatPanel variant="sidebar" messages={state.chat} steps={state.steps} busy={state.refining} onSend={onRefine} />}
+      <div className="mx-auto max-w-[1680px] gap-6 px-4 sm:px-5 lg:grid lg:grid-cols-2 xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,1fr)]">
+        {isWide && <ChatPanel variant="sidebar" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} />}
 
-        <main className={`min-w-0 pb-32 xl:pb-10 ${state.refining ? "opacity-60 transition-opacity" : ""}`} aria-busy={state.refining}>
+        <main className={`min-w-0 pb-56 xl:pb-10 ${busy ? "opacity-60 transition-opacity" : ""}`} aria-busy={busy}>
           <div className="pt-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wide text-red">
-                <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" /> AI suggestion
+                <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {plan.dayName} · {cityOf(plan.location)}
               </span>
-              <SetPager index={state.index} total={state.sets.length} onSelect={onSelectSet} />
+              <VersionPager index={state.index} total={state.sets.length} onSelect={onSelectSet} />
             </div>
-            <h1 className="mt-2 font-serif text-[clamp(34px,6vw,54px)] font-semibold leading-[1.05] text-red">{plan.title}</h1>
-            <p className="mt-3 line-clamp-2 max-w-[680px] italic text-muted">You asked: &ldquo;{plan.request || request}&rdquo;</p>
+            <h1 className="mt-2 font-serif text-[clamp(32px,5vw,52px)] font-semibold leading-[1.05] text-red">{plan.title}</h1>
+            <p className="mt-3 line-clamp-2 max-w-[680px] italic text-muted">You asked: &ldquo;{request}&rdquo;</p>
             <NeedsChips needs={plan.needs} className="mt-4" />
-            <FilterBar context={context} disabled={state.refining} onChange={onContextChange} />
+            <div className="mt-4">
+              <ContextBar context={context} disabled={busy} applyLabel="Update plan" emptyLabel="Add who, when and budget" onApply={onContextChange} />
+            </div>
           </div>
 
-          <Timeline stops={plan.timeline} />
+          <Timeline stops={plan.timeline} legs={plan.legs} dayName={plan.dayName} />
 
-          {plan.sections.map((section, si) => (
-            <section key={`${section.heading}-${si}`} className="mt-9" aria-labelledby={`section-${si}`}>
-              <h2 id={`section-${si}`} className="font-serif text-2xl text-red">
-                {section.heading}
-              </h2>
-              {section.subtitle && <p className="mt-0.5 text-sm text-muted">{section.subtitle}</p>}
-              <div className="mt-4 grid gap-3.5">
-                {section.places.map((p) => (
-                  <PlaceCard key={p.id} place={p} pinned={pinned.has(p.id)} onTogglePin={onTogglePin} onFocus={setActiveId} priority={p.number === 1} />
-                ))}
-              </div>
-            </section>
-          ))}
+          {plan.sections.map((section, si) => {
+            const [main, ...alternatives] = section.places;
+            return (
+              <section key={`${section.heading}-${si}`} className="mt-10" aria-labelledby={`section-${si}`}>
+                <h2 id={`section-${si}`} className="font-serif text-2xl text-red">
+                  {section.heading}
+                </h2>
+                {section.subtitle && <p className="mt-0.5 text-sm text-muted">{section.subtitle}</p>}
+                <div className="mt-4">
+                  <PlaceCard
+                    place={main}
+                    dayName={plan.dayName}
+                    leg={legTo.get(main.id)}
+                    pinned={pinned.has(main.id)}
+                    isNew={isNew.has(main.id)}
+                    busy={busy}
+                    onTogglePin={onTogglePin}
+                    onFocus={setActiveId}
+                    onAction={onSend}
+                    priority={si === 0}
+                  />
+                </div>
+                {alternatives.length > 0 && (
+                  <div className="mt-3 pl-3 sm:pl-6">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Or try</p>
+                    <div className="grid gap-2">
+                      {alternatives.map((alt) => (
+                        <AltCard key={alt.id} place={alt} main={main} isNew={isNew.has(alt.id)} busy={busy} onFocus={setActiveId} onAction={onSend} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            );
+          })}
 
-          <p className="mt-6 text-xs text-muted">Places, ratings, photos and opening hours from Google Maps.</p>
+          <p className="mt-8 text-xs text-muted">Places, ratings, photos, opening hours and routes from Google Maps.</p>
           <DiveDeeper plan={plan} request={request} />
         </main>
 
         {hasMap && (
           <div className="sticky top-4 hidden h-[calc(100dvh-2rem)] overflow-hidden rounded-[20px] border border-line lg:block">
-            <PlaceMap places={places} activeId={activeId} onSelect={focusCard} />
+            {map}
+            <MapLegend />
           </div>
         )}
       </div>
 
-      {hasMap && (
+      {hasMap && !mapOpen && (
         <button
           type="button"
           onClick={() => setMapOpen(true)}
-          className="fixed bottom-24 right-4 z-20 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg lg:hidden"
+          className="fixed bottom-48 right-4 z-20 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg lg:hidden"
         >
-          <MapIcon size={16} strokeWidth={1.5} aria-hidden="true" /> Map
+          <MapIcon size={16} strokeWidth={1.5} aria-hidden="true" /> Map and route
         </button>
       )}
       {mapOpen && (
@@ -128,11 +159,12 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
           >
             <X size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>
-          <PlaceMap places={places} activeId={activeId} onSelect={focusCard} />
+          {map}
+          <MapLegend />
         </div>
       )}
 
-      {!isWide && <ChatPanel variant="bar" messages={state.chat} steps={state.steps} busy={state.refining} onSend={onRefine} />}
+      {!isWide && <ChatPanel variant="sheet" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} />}
     </>
   );
 }

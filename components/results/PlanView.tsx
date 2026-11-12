@@ -17,7 +17,7 @@ export function PlanView() {
   const router = useRouter();
   const params = useSearchParams();
   const initial = useRef<PlanRequestBody | null>(fromSearchParams(params));
-  const { state, run, select } = usePlanStream();
+  const { state, run, select, feedback } = usePlanStream();
   const [context, setContext] = useState<PlanContext | null>(initial.current?.context ?? null);
   const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
   const started = useRef(false);
@@ -34,20 +34,21 @@ export function PlanView() {
 
   const current = state.sets[state.index];
 
+  /** Every change (chat, option chip, card action, settings) updates the current plan. */
   const refine = useCallback(
-    (text: string, nextContext?: PlanContext) => {
+    (display: string, request: string, nextContext?: PlanContext) => {
       const base = initial.current;
       if (!base || !current) return;
-      track("refine", { searchId: current.searchId, kind: nextContext ? "filter" : "chat" });
+      track("refine", { searchId: current.searchId, kind: nextContext ? "settings" : display === request ? "chat" : "action" });
       void run(
         {
-          request: text,
+          request,
           location: base.location,
           context: nextContext ?? context ?? base.context,
           previousSearchId: current.searchId,
           pinnedPlaceIds: [...pinned],
         },
-        text,
+        display,
       );
     },
     [context, current, pinned, run],
@@ -85,10 +86,14 @@ export function PlanView() {
       context={context}
       pinned={pinned}
       onTogglePin={togglePin}
-      onRefine={(text) => refine(text)}
-      onContextChange={(next, label) => {
+      onSend={(display, req) => refine(display, req)}
+      onFeedback={(index, value) => {
+        feedback(index, value);
+        track("plan_feedback", { searchId: current?.searchId ?? null, value });
+      }}
+      onContextChange={(next) => {
         setContext(next);
-        refine(`Update the plan for the new ${label} setting.`, next);
+        refine("Updated my settings", "I changed my settings (who, when, budget, distance, energy). Update the plan to fit them and keep what still fits.", next);
       }}
       onSelectSet={select}
     />

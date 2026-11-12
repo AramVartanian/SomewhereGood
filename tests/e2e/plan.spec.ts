@@ -10,8 +10,10 @@ test.describe("plan flow", () => {
 
     await expect(page).toHaveURL(/\/plan\?q=Sushi/);
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
-    await expect(page.getByText("Your plan, step by step")).toBeVisible();
-    await expect(page.getByText("4 min walk")).toBeVisible();
+    await expect(page.getByText("Your Saturday, step by step")).toBeVisible();
+    await expect(page.getByText("4 min walk").first()).toBeVisible();
+    await expect(page.getByText("Sushi at 19:30, then a four minute walk to proper cocktails.").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Fixture Ramen" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Japanese dinner" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fixture Sushi" })).toBeVisible();
 
@@ -28,7 +30,7 @@ test.describe("plan flow", () => {
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
   });
 
-  test("refining in chat adds a new result set with paging", async ({ page }) => {
+  test("refining in chat updates the plan, marks new places and keeps versions", async ({ page }) => {
     await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
 
@@ -40,9 +42,10 @@ test.describe("plan flow", () => {
     await composer.press("Enter");
 
     await expect(page.getByRole("heading", { name: "A cheaper take on your night" })).toBeVisible();
-    const pager = page.getByRole("navigation", { name: "Result sets" });
-    await expect(pager).toContainText("2 / 2");
-    await pager.getByRole("button", { name: "Previous result set" }).click();
+    await expect(page.getByText("New", { exact: true }).first()).toBeVisible();
+    const pager = page.getByRole("navigation", { name: "Plan versions" });
+    await expect(pager).toContainText("Version 2 of 2");
+    await pager.getByRole("button", { name: "Earlier version" }).click();
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
   });
 
@@ -94,5 +97,37 @@ test.describe("questionnaire and personal plan", () => {
     await page.getByRole("link", { name: /Dive deeper/ }).click();
     await expect(page.getByRole("heading", { name: "A plan made by people who live here." })).toBeVisible();
     await expect(page.getByLabel("Anything we should know?")).toHaveValue(/Japanese dinner: Fixture Sushi/);
+  });
+});
+
+test.describe("tappable planning", () => {
+  test("a follow-up answer updates the current plan", async ({ page }) => {
+    await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
+    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+    await expect(page.getByText("What music do you want later?").first()).toBeVisible();
+    await page.getByRole("button", { name: "House/Techno" }).first().click();
+    await expect(page.getByRole("heading", { name: "Fixture Rooftop" })).toBeVisible();
+    await expect(page.getByText("Swapped the bar for a rooftop two minutes away, the rest stays as it was.").first()).toBeVisible();
+  });
+
+  test("the settings sheet replaces native dropdowns and updates the plan once", async ({ page }) => {
+    await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
+    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+    await expect(page.locator("select")).toHaveCount(0);
+    await page.getByRole("button", { name: /Add who, when and budget/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Your plan settings" });
+    await sheet.getByRole("button", { name: "Parents" }).click();
+    await sheet.getByRole("button", { name: "This weekend" }).click();
+    await sheet.getByRole("button", { name: "Update plan" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole("heading", { name: "A cheaper take on your night" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Parents · This weekend/ })).toBeVisible();
+  });
+
+  test("alternatives can replace the main pick", async ({ page }) => {
+    await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
+    await expect(page.getByRole("heading", { name: "Fixture Ramen" })).toBeVisible();
+    await page.getByRole("button", { name: "Use instead" }).click();
+    await expect(page.getByRole("heading", { name: "A cheaper take on your night" })).toBeVisible();
   });
 });

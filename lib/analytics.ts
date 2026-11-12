@@ -9,6 +9,7 @@ export const EVENT_NAMES = [
   "dive_deeper_click",
   "paid_submitted",
   "plan_error",
+  "plan_feedback",
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];

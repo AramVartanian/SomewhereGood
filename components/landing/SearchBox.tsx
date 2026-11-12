@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, MapPin } from "lucide-react";
 import { track } from "@/lib/analytics";
-import { BUDGET_OPTIONS, EXAMPLE_PROMPTS, WHEN_OPTIONS, WHO_OPTIONS } from "@/lib/plan/options";
+import { EXAMPLE_PROMPTS } from "@/lib/plan/options";
 import type { PlanContext } from "@/lib/plan/types";
 import { EMPTY_CONTEXT, toPlanUrl } from "@/lib/plan/url";
-import { PillSelect, SizeSelect } from "@/components/ui/PillSelect";
+import { ContextBar } from "@/components/plan/ContextBar";
 
 const MIN_REQUEST_LENGTH = 3;
 
@@ -28,7 +28,6 @@ export function SearchBox() {
     router.push(toPlanUrl(clean, location, context));
   };
 
-  const update = <K extends keyof PlanContext>(key: K, value: PlanContext[K]) => setContext((c) => ({ ...c, [key]: value }));
 
   return (
     <>
@@ -78,11 +77,8 @@ export function SearchBox() {
         </div>
       </form>
 
-      <div className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Plan settings">
-        <PillSelect label="With" placeholder="Who" options={WHO_OPTIONS} value={context.who} onChange={(v) => update("who", v)} />
-        <SizeSelect value={context.size} onChange={(v) => update("size", v)} />
-        <PillSelect label="Budget" placeholder="Budget" options={BUDGET_OPTIONS} value={context.budget} onChange={(v) => update("budget", v)} />
-        <PillSelect label="When" placeholder="When" options={WHEN_OPTIONS} value={context.when} onChange={(v) => update("when", v)} />
+      <div className="mt-4 flex justify-center">
+        <ContextBar context={context} applyLabel="Done" emptyLabel="Who, how many, when, budget" compact onApply={setContext} />
       </div>
 
       <div className="mt-5 flex flex-wrap justify-center gap-2">

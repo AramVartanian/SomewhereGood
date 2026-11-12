@@ -1,17 +1,24 @@
 "use client";
 
-import { Component, useEffect, type ReactNode } from "react";
-import { AdvancedMarker, APILoadingStatus, APIProvider, Map, useApiLoadingStatus, useMap } from "@vis.gl/react-google-maps";
-import { MapPin } from "lucide-react";
+import { Component, useEffect, useMemo, type ReactNode } from "react";
+import { AdvancedMarker, APILoadingStatus, APIProvider, Map, Polyline, useApiLoadingStatus, useMap } from "@vis.gl/react-google-maps";
+import { Footprints, MapPin, TramFront } from "lucide-react";
 import type { PlanPlace } from "@/lib/plan/types";
+import { segmentLabel } from "@/lib/routes/describe";
+import { decodePolyline } from "@/lib/routes/polyline";
+import type { RouteLeg } from "@/lib/routes/types";
+import type { LatLng } from "@/lib/places/types";
 
 const BROWSER_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY ?? "";
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID ?? "DEMO_MAP_ID";
-const FIT_PADDING_PX = 48;
+const FIT_PADDING_PX = 56;
 const SINGLE_PLACE_ZOOM = 15;
+const RED = "#A8232F";
+const INK = "#2A1C1C";
 
 interface PlaceMapProps {
   places: PlanPlace[];
+  legs: RouteLeg[];
   activeId: string | null;
   onSelect: (id: string) => void;
 }
@@ -60,8 +67,106 @@ function FitBounds({ places }: { places: PlanPlace[] }) {
   return null;
 }
 
-function MapContent({ places, activeId, onSelect }: PlaceMapProps) {
+interface DrawnSegment {
+  key: string;
+  path: LatLng[];
+  walk: boolean;
+  color: string;
+  label: string | null;
+  labelAt: LatLng;
+  legTo: string;
+}
+
+/** Turns legs into drawable lines. Without a path we connect the two pins directly. */
+function buildSegments(legs: RouteLeg[], coords: ReadonlyMap<string, LatLng>): DrawnSegment[] {
+  return legs.flatMap((leg) => {
+    const from = coords.get(leg.fromPlaceId);
+    const to = coords.get(leg.toPlaceId);
+    if (!from || !to) return [];
+    const drawn = leg.segments
+      .map((s, i) => {
+        const path = s.paths.flatMap(decodePolyline);
+        return {
+          key: `${leg.fromPlaceId}-${leg.toPlaceId}-${i}`,
+          path,
+          walk: s.mode === "walk",
+          color: s.mode === "walk" ? RED : s.color ?? INK,
+          label: s.mode === "walk" && leg.mode === "transit" ? null : segmentLabel(s),
+          labelAt: path[Math.floor(path.length / 2)] ?? { lat: (from.lat + to.lat) / 2, lng: (from.lng + to.lng) / 2 },
+          legTo: leg.toPlaceId,
+        };
+      })
+      .filter((s) => s.path.length > 1);
+    if (drawn.length > 0) return drawn;
+    return [
+      {
+        key: `${leg.fromPlaceId}-${leg.toPlaceId}-direct`,
+        path: [from, to],
+        walk: true,
+        color: RED,
+        label: `${leg.minutes} min walk`,
+        labelAt: { lat: (from.lat + to.lat) / 2, lng: (from.lng + to.lng) / 2 },
+        legTo: leg.toPlaceId,
+      },
+    ];
+  });
+}
+
+function RouteLines({ segments, activeId }: { segments: DrawnSegment[]; activeId: string | null }) {
+  const dot = typeof google !== "undefined" ? google.maps.SymbolPath.CIRCLE : null;
+  return (
+    <>
+      {segments.map((s) => {
+        const active = s.legTo === activeId;
+        return s.walk && dot !== null ? (
+          <Polyline
+            key={s.key}
+            path={s.path}
+            strokeOpacity={0}
+            icons={[{ icon: { path: dot, fillColor: RED, fillOpacity: 1, strokeWeight: 0, scale: active ? 3.5 : 2.6 }, offset: "0", repeat: "11px" }]}
+            zIndex={2}
+          />
+        ) : (
+          <Polyline key={s.key} path={s.path} strokeColor={s.color} strokeOpacity={0.9} strokeWeight={active ? 7 : 5} zIndex={3} />
+        );
+      })}
+      {segments
+        .filter((s) => s.label)
+        .map((s) => (
+          <AdvancedMarker key={`${s.key}-label`} position={s.labelAt} zIndex={5}>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-ink shadow">
+              {s.walk ? <Footprints size={11} strokeWidth={1.75} aria-hidden="true" /> : <TramFront size={11} strokeWidth={1.75} aria-hidden="true" />}
+              {s.label}
+            </span>
+          </AdvancedMarker>
+        ))}
+    </>
+  );
+}
+
+function Pin({ place, active }: { place: PlanPlace; active: boolean }) {
+  if (place.isMain) {
+    return (
+      <span
+        className={`grid size-9 place-items-center rounded-full border-[2.5px] border-white text-sm font-bold text-white shadow-lg transition-transform ${active ? "scale-125 bg-red-dark" : "bg-red"}`}
+      >
+        {place.pinLabel}
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`grid h-6 min-w-6 place-items-center rounded-full border-2 border-red bg-white px-1 text-[10px] font-bold text-red shadow transition-transform ${active ? "scale-125" : "opacity-90"}`}
+    >
+      {place.pinLabel}
+    </span>
+  );
+}
+
+function MapContent({ places, legs, activeId, onSelect }: PlaceMapProps) {
   const status = useApiLoadingStatus();
+  const coords = useMemo(() => new globalThis.Map(places.map((p) => [p.id, { lat: p.lat, lng: p.lng }])), [places]);
+  const segments = useMemo(() => (status === APILoadingStatus.LOADED ? buildSegments(legs, coords) : []), [legs, coords, status]);
   // A rejected key (wrong website list, billing off) or a failed script load.
   if (status === APILoadingStatus.AUTH_FAILURE || status === APILoadingStatus.FAILED) return <MapUnavailable />;
 
@@ -77,15 +182,16 @@ function MapContent({ places, activeId, onSelect }: PlaceMapProps) {
       className="size-full"
     >
       <FitBounds places={places} />
+      <RouteLines segments={segments} activeId={activeId} />
       {places.map((p) => (
-        <AdvancedMarker key={p.id} position={{ lat: p.lat, lng: p.lng }} title={p.name} onClick={() => onSelect(p.id)} zIndex={p.id === activeId ? 10 : 1}>
-          <span
-            className={`grid size-8 place-items-center rounded-full border-2 border-white text-sm font-semibold text-white shadow-md transition-transform ${
-              p.id === activeId ? "scale-125 bg-red-dark" : "bg-red"
-            }`}
-          >
-            {p.number}
-          </span>
+        <AdvancedMarker
+          key={p.id}
+          position={{ lat: p.lat, lng: p.lng }}
+          title={`${p.pinLabel}. ${p.name}${p.isMain ? "" : " (alternative)"}`}
+          onClick={() => onSelect(p.id)}
+          zIndex={p.id === activeId ? 20 : p.isMain ? 10 : 6}
+        >
+          <Pin place={p} active={p.id === activeId} />
         </AdvancedMarker>
       ))}
     </Map>
@@ -96,7 +202,7 @@ export function mapsConfigured(): boolean {
   return BROWSER_KEY.length > 0;
 }
 
-/** Numbered pins match the numbers on the cards and the timeline. */
+/** Numbered pins match the cards; lines show how to get from one main stop to the next. */
 export function PlaceMap(props: PlaceMapProps) {
   if (!mapsConfigured() || props.places.length === 0) return null;
   return (
@@ -105,5 +211,24 @@ export function PlaceMap(props: PlaceMapProps) {
         <MapContent {...props} />
       </APIProvider>
     </MapErrorBoundary>
+  );
+}
+
+export function MapLegend() {
+  return (
+    <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col gap-1 rounded-xl bg-white/95 px-3 py-2 text-[11px] text-ink shadow">
+      <span className="flex items-center gap-2">
+        <span className="grid size-4 place-items-center rounded-full bg-red text-[9px] font-bold text-white">1</span> Main pick
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="grid h-4 min-w-4 place-items-center rounded-full border-2 border-red bg-white px-0.5 text-[8px] font-bold text-red">1a</span> Alternative
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="w-4 border-t-[3px] border-dotted border-red" /> Walk
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="w-4 border-t-[3px] border-ink" /> Tram, bus, train
+      </span>
+    </div>
   );
 }

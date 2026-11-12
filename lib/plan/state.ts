@@ -1,4 +1,5 @@
-import type { Plan, PlanErrorCode, PlanEvent, StepStatus } from "./types";
+import { describeLeg } from "@/lib/routes/describe";
+import type { FollowUp, Plan, PlanErrorCode, PlanEvent, StepStatus } from "./types";
 
 export interface StepView {
   id: string;
@@ -10,6 +11,11 @@ export interface ChatMessage {
   role: "user" | "assistant";
   text: string;
   isError?: boolean;
+  /** Tappable questions the planner asked with this reply. */
+  followUps?: FollowUp[];
+  /** "Getting there" lines built from real route data, not the model. */
+  routes?: string[];
+  feedback?: "yes" | "no";
 }
 
 export interface PlanViewState {
@@ -28,6 +34,7 @@ export type PlanAction =
   | { type: "start"; userText: string | null }
   | { type: "event"; event: PlanEvent }
   | { type: "select"; index: number }
+  | { type: "feedback"; messageIndex: number; value: "yes" | "no" }
   | { type: "fail"; code: PlanErrorCode; message: string };
 
 export const INITIAL_STATE: PlanViewState = {
@@ -46,9 +53,13 @@ function upsertStep(steps: StepView[], step: StepView): StepView[] {
   return exists ? steps.map((s) => (s.id === step.id ? step : s)) : [...steps, step];
 }
 
-function planSummary(plan: Plan): string {
-  const count = plan.sections.reduce((n, s) => n + s.places.length, 0);
-  return `Here is "${plan.title}": ${count} ${count === 1 ? "place" : "places"} from Google Maps. Tell me what to change.`;
+function planMessage(plan: Plan): ChatMessage {
+  return {
+    role: "assistant",
+    text: plan.reply,
+    followUps: plan.followUps,
+    routes: plan.legs.filter((l) => l.mode === "transit").map(describeLeg),
+  };
 }
 
 function applyEvent(state: PlanViewState, event: PlanEvent): PlanViewState {
@@ -67,7 +78,7 @@ function applyEvent(state: PlanViewState, event: PlanEvent): PlanViewState {
         index: sets.length - 1,
         needs: event.plan.needs.length ? event.plan.needs : state.needs,
         steps: state.steps.map((s) => ({ ...s, status: "done" as const })),
-        chat: [...state.chat, { role: "assistant", text: planSummary(event.plan) }],
+        chat: [...state.chat, planMessage(event.plan)],
       };
     }
     case "error":
@@ -104,5 +115,17 @@ export function planReducer(state: PlanViewState, action: PlanAction): PlanViewS
       return action.index >= 0 && action.index < state.sets.length ? { ...state, index: action.index } : state;
     case "fail":
       return failed(state, action.code, action.message);
+    case "feedback":
+      return {
+        ...state,
+        chat: state.chat.map((m, i) => (i === action.messageIndex && m.role === "assistant" ? { ...m, feedback: action.value } : m)),
+      };
   }
+}
+
+/** Places in the current set that were not in the previous one, for the "New" badge. */
+export function newPlaceIds(state: PlanViewState): ReadonlySet<string> {
+  if (state.index === 0) return new Set();
+  const before = new Set(state.sets[state.index - 1].sections.flatMap((s) => s.places.map((p) => p.id)));
+  return new Set(state.sets[state.index].sections.flatMap((s) => s.places.map((p) => p.id)).filter((id) => !before.has(id)));
 }
