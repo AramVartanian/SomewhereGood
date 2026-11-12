@@ -17,7 +17,9 @@ export function SearchBox() {
   const [location, setLocation] = useState("Zurich");
   const [context, setContext] = useState<PlanContext>(EMPTY_CONTEXT);
 
-  useEffect(() => track("landing_view"), []);
+  useEffect(() => {
+    track("landing_view");
+  }, []);
 
   const go = (text: string) => {
     const clean = text.trim();

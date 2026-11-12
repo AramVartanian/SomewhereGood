@@ -64,7 +64,11 @@ function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
 
 export function ChatPanel({ messages, steps, busy, onSend, variant }: ChatPanelProps) {
   const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [messages.length, steps.length]);
+  useEffect(() => {
+    // Block body on purpose: scrollIntoView returns a Promise in newer browsers,
+    // and React would treat a returned value as the effect's cleanup.
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages.length, steps.length]);
 
   if (variant === "bar") {
     return (

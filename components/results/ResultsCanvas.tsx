@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Map as MapIcon, Sparkles, X } from "lucide-react";
 import type { PlanViewState } from "@/lib/plan/state";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import type { PlanContext, PlanPlace } from "@/lib/plan/types";
 import { NeedsChips } from "@/components/thinking/NeedsChips";
 import { ChatPanel } from "./ChatPanel";
@@ -11,6 +12,9 @@ import { FilterBar } from "./FilterBar";
 import { PlaceCard } from "./PlaceCard";
 import { mapsConfigured, PlaceMap } from "./PlaceMap";
 import { Timeline } from "./Timeline";
+
+/** Matches Tailwind's xl breakpoint, where the chat moves into a sidebar. */
+const WIDE_QUERY = "(min-width: 1280px)";
 
 interface ResultsCanvasProps {
   state: PlanViewState;
@@ -44,6 +48,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
   const plan = state.sets[state.index];
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const isWide = useMediaQuery(WIDE_QUERY);
 
   const places = useMemo<PlanPlace[]>(
     () => (plan ? plan.sections.flatMap((s) => s.places).sort((a, b) => a.number - b.number) : []),
@@ -61,9 +66,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
   return (
     <>
       <div className="mx-auto max-w-[1440px] gap-6 px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[320px_minmax(0,1fr)_400px]">
-        <div className="hidden xl:block">
-          <ChatPanel variant="sidebar" messages={state.chat} steps={state.steps} busy={state.refining} onSend={onRefine} />
-        </div>
+        {isWide && <ChatPanel variant="sidebar" messages={state.chat} steps={state.steps} busy={state.refining} onSend={onRefine} />}
 
         <main className={`min-w-0 pb-32 xl:pb-10 ${state.refining ? "opacity-60 transition-opacity" : ""}`} aria-busy={state.refining}>
           <div className="pt-4">
@@ -129,9 +132,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         </div>
       )}
 
-      <div className="xl:hidden">
-        <ChatPanel variant="bar" messages={state.chat} steps={state.steps} busy={state.refining} onSend={onRefine} />
-      </div>
+      {!isWide && <ChatPanel variant="bar" messages={state.chat} steps={state.steps} busy={state.refining} onSend={onRefine} />}
     </>
   );
 }
