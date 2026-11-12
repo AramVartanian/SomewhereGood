@@ -101,6 +101,58 @@ describe("validatePlan", () => {
   });
 });
 
+describe("validatePlan, day, pins and chat fields", () => {
+  const SAT_EVENING_ONLY = [
+    { open: { day: 6, hour: 18, minute: 0 }, close: { day: 0, hour: 2, minute: 0 } },
+  ];
+  const club = place("club", 47.3797, 8.5247, { name: "Hive", periods: SAT_EVENING_ONLY });
+  const allowedWithHours: ReadonlyMap<string, PlaceRecord> = new Map([sushi, bar, club].map((p) => [p.id, p]));
+
+  it("uses the day the model names for hours and open status, not the filter fallback", () => {
+    const { plan } = validatePlan(
+      input({ plannedDay: "Saturday", timeline: [{ time: "23:30", placeId: "club", label: "Dancing" }] }),
+      ctx({ allowed: allowedWithHours, plannedJsDay: 4 }),
+    );
+    expect(plan.dayName).toBe("Saturday");
+    const clubCard = plan.sections[2].places[0];
+    expect(clubCard.hoursOnPlannedDay).toBe("6:00 PM – 1:00 AM");
+    expect(clubCard.plannedTime).toBe("23:30");
+    expect(clubCard.openAtPlannedTime).toBe(true);
+  });
+
+  it("falls back to the filter day and flags a place closed at its planned time", () => {
+    const { plan } = validatePlan(
+      input({ plannedDay: null, timeline: [{ time: "23:30", placeId: "club", label: "Dancing" }] }),
+      ctx({ allowed: allowedWithHours, plannedJsDay: 4 }),
+    );
+    expect(plan.dayName).toBe("Thursday");
+    expect(plan.sections[2].places[0].openAtPlannedTime).toBe(false);
+  });
+
+  it("numbers main picks and letters alternatives, promoting the timeline place", () => {
+    const raw = input({
+      timeline: [{ time: "22:00", placeId: "bar", label: "Drinks" }],
+      sections: [{ heading: "Drinks", subtitle: "", places: [{ placeId: "sushi", why: "a", highlight: null }, { placeId: "bar", why: "b", highlight: null }, { placeId: "club", why: "c", highlight: null }] }],
+    });
+    const places = validatePlan(raw, ctx()).plan.sections[0].places;
+    expect(places.map((p) => [p.id, p.pinLabel, p.isMain])).toEqual([
+      ["bar", "1", true],
+      ["sushi", "1a", false],
+      ["club", "1b", false],
+    ]);
+  });
+
+  it("passes the chat reply and follow-ups through, cleaned", () => {
+    const { plan } = validatePlan(
+      input({ reply: "Tram 7 — then walk.", followUps: [{ question: "What music?", options: ["Techno", "Hip-hop"] }] }),
+      ctx(),
+    );
+    expect(plan.reply).toBe("Tram 7, then walk.");
+    expect(plan.followUps).toEqual([{ question: "What music?", options: ["Techno", "Hip-hop"] }]);
+    expect(validatePlan(input(), ctx()).plan.reply).toBe("Here is a plan with real places from Google Maps.");
+  });
+});
+
 describe("stripEmDashes", () => {
   it("handles spaced and unspaced dashes", () => {
     expect(stripEmDashes("a — b")).toBe("a, b");

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { distanceMetres } from "@/lib/geo";
-import { PRICE_LEVELS, type LatLng, type PlaceRecord, type PlaceSummary, type PriceLevel } from "./types";
+import { PRICE_LEVELS, type LatLng, type OpeningPeriod, type PlaceRecord, type PlaceSummary, type PriceLevel } from "./types";
 
 /** Shape of one place in a Text Search (New) response, limited to our mask. */
 const rawPlaceSchema = z.object({
@@ -23,7 +23,19 @@ const rawPlaceSchema = z.object({
   rating: z.number().optional(),
   userRatingCount: z.number().optional(),
   priceLevel: z.string().optional(),
-  regularOpeningHours: z.object({ weekdayDescriptions: z.array(z.string()).optional() }).optional(),
+  regularOpeningHours: z
+    .object({
+      weekdayDescriptions: z.array(z.string()).optional(),
+      periods: z
+        .array(
+          z.object({
+            open: z.object({ day: z.number(), hour: z.number().default(0), minute: z.number().default(0) }),
+            close: z.object({ day: z.number(), hour: z.number().default(0), minute: z.number().default(0) }).optional(),
+          }),
+        )
+        .optional(),
+    })
+    .optional(),
   websiteUri: z.string().optional(),
 });
 
@@ -64,6 +76,7 @@ export function toPlaceRecord(raw: unknown): PlaceRecord | null {
         }
       : null,
     weekdayHours: p.regularOpeningHours?.weekdayDescriptions ?? null,
+    periods: p.regularOpeningHours?.periods?.map((period) => ({ open: period.open, close: period.close ?? null })) ?? null,
     businessStatus: p.businessStatus ?? null,
   };
 }
@@ -105,4 +118,26 @@ export function toSummary(place: PlaceRecord, center: LatLng, plannedJsDay: numb
     hoursOnPlannedDay: hoursForDay(place.weekdayHours, plannedJsDay),
     distanceFromCenterM: distanceMetres(center, place.location),
   };
+}
+
+const MINUTES_PER_DAY = 24 * 60;
+const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
+const CLOCK = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+
+/**
+ * Whether a place is open at a given weekday (0 = Sunday) and 24h time.
+ * Handles overnight opening (Fri 22:00 to Sat 04:00) and 24/7 places.
+ * Returns null when Google gave no periods or the time is not HH:MM.
+ */
+export function isOpenAt(periods: OpeningPeriod[] | null | undefined, jsDay: number, time: string): boolean | null {
+  const match = CLOCK.exec(time.trim());
+  if (!periods || periods.length === 0 || !match) return null;
+  const t = jsDay * MINUTES_PER_DAY + Number(match[1]) * 60 + Number(match[2]);
+  return periods.some(({ open, close }) => {
+    const start = open.day * MINUTES_PER_DAY + open.hour * 60 + open.minute;
+    if (!close) return true;
+    let end = close.day * MINUTES_PER_DAY + close.hour * 60 + close.minute;
+    if (end <= start) end += MINUTES_PER_WEEK;
+    return (t >= start && t < end) || (t + MINUTES_PER_WEEK >= start && t + MINUTES_PER_WEEK < end);
+  });
 }

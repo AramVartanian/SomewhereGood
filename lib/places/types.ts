@@ -18,6 +18,12 @@ export interface PhotoRef {
   authors: { name: string; uri: string | null }[];
 }
 
+/** Google's opening period. day: 0 = Sunday. A missing close means open around the clock. */
+export interface OpeningPeriod {
+  open: { day: number; hour: number; minute: number };
+  close: { day: number; hour: number; minute: number } | null;
+}
+
 /** Full record we keep server side. Everything here came from Google Places. */
 export interface PlaceRecord {
   id: string;
@@ -34,6 +40,8 @@ export interface PlaceRecord {
   photo: PhotoRef | null;
   /** Seven entries, Monday first, as Google formats them ("Monday: 9:00 AM – 5:00 PM"). */
   weekdayHours: string[] | null;
+  /** Optional: records cached before this field existed do not have it. */
+  periods?: OpeningPeriod[] | null;
   businessStatus: string | null;
 }
 

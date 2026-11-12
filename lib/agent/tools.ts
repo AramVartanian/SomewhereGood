@@ -12,6 +12,9 @@ export const TOOL_SEARCH = "search_places";
 export const TOOL_PRESENT = "present_plan";
 
 const MODEL_PRICE_LEVELS = ["FREE", "INEXPENSIVE", "MODERATE", "EXPENSIVE", "VERY_EXPENSIVE"] as const;
+export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+/** Strict tool schemas reject a nullable enum, so "no day given" is its own value. */
+const UNSPECIFIED_DAY = "unspecified";
 
 /*
  * Strict tool use only supports a subset of JSON Schema, so length and range
@@ -57,6 +60,29 @@ export const TOOL_DEFINITIONS: Anthropic.Beta.Messages.BetaTool[] = [
     input_schema: {
       type: "object",
       properties: {
+        reply: {
+          type: "string",
+          description:
+            "What you say back in the chat, 1 to 3 short sentences, like a friend who lives here. Answer any direct question first (for example which tram to take). Mention one concrete detail from the plan. Do not start with 'Here is'.",
+        },
+        followUps: {
+          type: "array",
+          description: "0 to 3 short questions that would make the plan better, each with 2 to 4 tappable answers of 1 to 3 words. Skip questions the user already answered.",
+          items: {
+            type: "object",
+            properties: {
+              question: { type: "string", description: "For example 'What music do you want?'" },
+              options: { type: "array", items: { type: "string" }, description: "For example ['House/Techno', 'Hip-hop', 'Charts']" },
+            },
+            required: ["question", "options"],
+            additionalProperties: false,
+          },
+        },
+        plannedDay: {
+          type: "string",
+          enum: [...WEEKDAY_NAMES, UNSPECIFIED_DAY],
+          description: `The weekday the plan happens on, if the user named one or it follows from the request. Use "${UNSPECIFIED_DAY}" when no day was given.`,
+        },
         title: { type: "string", description: "Warm heading, at most 8 words." },
         needs: { type: "array", items: { type: "string" } },
         timeline: {
@@ -98,7 +124,7 @@ export const TOOL_DEFINITIONS: Anthropic.Beta.Messages.BetaTool[] = [
           },
         },
       },
-      required: ["title", "needs", "timeline", "sections"],
+      required: ["reply", "followUps", "plannedDay", "title", "needs", "timeline", "sections"],
       additionalProperties: false,
     },
   },
@@ -118,7 +144,19 @@ export const searchInput = z.object({
 
 export type SearchInput = z.infer<typeof searchInput>;
 
+const MAX_FOLLOW_UPS = 3;
+const MAX_OPTIONS = 4;
+
 export const presentInput = z.object({
+  reply: z.string().trim().min(1).max(600),
+  followUps: z
+    .array(z.object({ question: z.string().trim().min(3).max(100), options: z.array(z.string().trim().min(1).max(40)).min(2).max(MAX_OPTIONS + 2) }))
+    .max(MAX_FOLLOW_UPS + 2)
+    .transform((list) => list.slice(0, MAX_FOLLOW_UPS).map((f) => ({ ...f, options: f.options.slice(0, MAX_OPTIONS) }))),
+  plannedDay: z
+    .enum([...WEEKDAY_NAMES, UNSPECIFIED_DAY])
+    .nullable()
+    .transform((d) => (d === UNSPECIFIED_DAY ? null : d)),
   title: z.string().trim().min(1).max(120),
   needs: z.array(z.string().max(40)).max(8),
   timeline: z.array(z.object({ time: z.string().max(10), placeId: z.string().max(200), label: z.string().max(60) })).max(8),

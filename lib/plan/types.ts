@@ -51,6 +51,19 @@ export interface PlanPlace {
   photo: PhotoInfo | null;
   why: string;
   highlight: string | null;
+  /** First place in a section is the main pick; the rest are alternatives. */
+  isMain: boolean;
+  /** What the map pin shows: "2" for a main pick, "2a" for its first alternative. */
+  pinLabel: string;
+  /** Time from the timeline, when this place is a stop on it. */
+  plannedTime: string | null;
+  /** Open at plannedTime on the planned day; null when unknown. */
+  openAtPlannedTime: boolean | null;
+}
+
+export interface FollowUp {
+  question: string;
+  options: string[];
 }
 
 export interface PlanSection {
@@ -74,6 +87,11 @@ export interface Plan {
   location: string;
   title: string;
   needs: string[];
+  /** What the planner says in the chat. */
+  reply: string;
+  followUps: FollowUp[];
+  /** Weekday the plan is for, e.g. "Saturday". Drives the opening hours shown. */
+  dayName: string;
   timeline: TimelineStop[];
   sections: PlanSection[];
 }

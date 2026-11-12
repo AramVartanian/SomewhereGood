@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { distanceMetres, walkingMinutes } from "@/lib/geo";
-import { hoursForDay, priceLabel, toPlaceRecord, toSummary } from "@/lib/places/mapping";
+import { hoursForDay, isOpenAt, priceLabel, toPlaceRecord, toSummary } from "@/lib/places/mapping";
 import { isValidPhotoName, photoUri, resolveLocation, searchPlaces } from "@/lib/places/client";
 import { PlacesError } from "@/lib/places/types";
 import { WEEK, rawPlace } from "./fixtures";
@@ -151,5 +151,31 @@ describe("places client", () => {
 
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ photoUri: "https://lh3.googleusercontent.com/x" })));
     expect(await photoUri("places/abc/photos/def", 800)).toBe("https://lh3.googleusercontent.com/x");
+  });
+});
+
+describe("isOpenAt", () => {
+  const FRI_NIGHT = [{ open: { day: 5, hour: 22, minute: 0 }, close: { day: 6, hour: 4, minute: 0 } }];
+  const SAT_TO_SUN = [{ open: { day: 6, hour: 18, minute: 0 }, close: { day: 0, hour: 2, minute: 0 } }];
+  const ALWAYS = [{ open: { day: 0, hour: 0, minute: 0 }, close: null }];
+
+  it("handles same-day, overnight and week-wrapping periods", () => {
+    expect(isOpenAt(FRI_NIGHT, 5, "23:00")).toBe(true);
+    expect(isOpenAt(FRI_NIGHT, 6, "03:30")).toBe(true);
+    expect(isOpenAt(FRI_NIGHT, 6, "04:00")).toBe(false);
+    expect(isOpenAt(FRI_NIGHT, 5, "21:59")).toBe(false);
+    expect(isOpenAt(SAT_TO_SUN, 0, "01:00")).toBe(true);
+    expect(isOpenAt(SAT_TO_SUN, 6, "17:00")).toBe(false);
+  });
+
+  it("treats a period without close as always open and unknown input as null", () => {
+    expect(isOpenAt(ALWAYS, 3, "12:00")).toBe(true);
+    expect(isOpenAt(null, 3, "12:00")).toBeNull();
+    expect(isOpenAt(FRI_NIGHT, 5, "late")).toBeNull();
+  });
+
+  it("parses periods from the Places response", () => {
+    const record = toPlaceRecord(rawPlace({ regularOpeningHours: { weekdayDescriptions: WEEK, periods: [{ open: { day: 2, hour: 18 }, close: { day: 2, hour: 23 } }] } }));
+    expect(record?.periods).toEqual([{ open: { day: 2, hour: 18, minute: 0 }, close: { day: 2, hour: 23, minute: 0 } }]);
   });
 });

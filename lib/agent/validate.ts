@@ -1,10 +1,14 @@
 import { walkingMinutes } from "@/lib/geo";
-import { hoursForDay, priceLabel } from "@/lib/places/mapping";
+import { hoursForDay, isOpenAt, priceLabel } from "@/lib/places/mapping";
 import type { PlaceRecord } from "@/lib/places/types";
-import type { Plan, PlanPlace, PlanSection, TimelineStop } from "@/lib/plan/types";
+import type { FollowUp, Plan, PlanPlace, PlanSection, TimelineStop } from "@/lib/plan/types";
+import { WEEKDAY_NAMES } from "./tools";
 
 /** What the model sends to present_plan, after schema validation. */
 export interface RawPlanInput {
+  reply?: string;
+  followUps?: FollowUp[];
+  plannedDay?: (typeof WEEKDAY_NAMES)[number] | null;
   title: string;
   needs: string[];
   timeline: { time: string; placeId: string; label: string }[];
@@ -19,6 +23,7 @@ export interface ValidateContext {
   /** Every place Google returned for this request (plus the previous set on refine). */
   allowed: ReadonlyMap<string, PlaceRecord>;
   pinnedPlaceIds: string[];
+  /** Fallback day (from the When filter) when the model does not name one. */
   plannedJsDay: number;
   searchId: string;
   request: string;
@@ -33,15 +38,21 @@ export class NoValidPlacesError extends Error {
 }
 
 const PINNED_WHY = "You pinned this one, so we kept it.";
+const FALLBACK_REPLY = "Here is a plan with real places from Google Maps.";
 
 export function stripEmDashes(text: string): string {
   return text.replace(/\s*—\s*/g, ", ");
 }
 
-function hydrate(record: PlaceRecord, why: string, highlight: string | null, plannedJsDay: number): Omit<PlanPlace, "number"> {
+type DraftPlace = Omit<PlanPlace, "number" | "pinLabel" | "isMain" | "plannedTime" | "openAtPlannedTime"> & { record: PlaceRecord };
+type DraftSection = Omit<PlanSection, "places"> & { places: DraftPlace[] };
+type DraftStop = Omit<TimelineStop, "number">;
+
+function hydrate(record: PlaceRecord, why: string, highlight: string | null, jsDay: number): DraftPlace {
   const cleanWhy = stripEmDashes(why.trim());
   const cleanHighlight = highlight ? stripEmDashes(highlight.trim()) : null;
   return {
+    record,
     id: record.id,
     name: record.name,
     address: record.address,
@@ -51,7 +62,7 @@ function hydrate(record: PlaceRecord, why: string, highlight: string | null, pla
     ratingCount: record.ratingCount,
     price: priceLabel(record.priceLevel),
     category: record.category,
-    hoursOnPlannedDay: hoursForDay(record.weekdayHours, plannedJsDay),
+    hoursOnPlannedDay: hoursForDay(record.weekdayHours, jsDay),
     googleMapsUri: record.googleMapsUri,
     websiteUri: record.websiteUri,
     photo: record.photo,
@@ -60,9 +71,7 @@ function hydrate(record: PlaceRecord, why: string, highlight: string | null, pla
   };
 }
 
-type DraftSection = Omit<PlanSection, "places"> & { places: Omit<PlanPlace, "number">[] };
-
-function buildSections(input: RawPlanInput, ctx: ValidateContext, dropped: string[]): DraftSection[] {
+function buildSections(input: RawPlanInput, ctx: ValidateContext, jsDay: number, dropped: string[]): DraftSection[] {
   const seen = new Set<string>();
   const sections = input.sections.map((section) => {
     const places = section.places.flatMap((p) => {
@@ -73,7 +82,7 @@ function buildSections(input: RawPlanInput, ctx: ValidateContext, dropped: strin
       }
       if (seen.has(record.id)) return [];
       seen.add(record.id);
-      return [hydrate(record, p.why, p.highlight, ctx.plannedJsDay)];
+      return [hydrate(record, p.why, p.highlight, jsDay)];
     });
     return { heading: stripEmDashes(section.heading.trim()), subtitle: stripEmDashes(section.subtitle.trim()), places };
   });
@@ -82,12 +91,12 @@ function buildSections(input: RawPlanInput, ctx: ValidateContext, dropped: strin
   const nonEmpty = sections.filter((s) => s.places.length > 0);
   if (missingPinned.length === 0 || nonEmpty.length === 0) return nonEmpty;
 
-  const pinned = missingPinned.map((id) => hydrate(ctx.allowed.get(id) as PlaceRecord, PINNED_WHY, null, ctx.plannedJsDay));
+  const pinned = missingPinned.map((id) => hydrate(ctx.allowed.get(id) as PlaceRecord, PINNED_WHY, null, jsDay));
   const [first, ...rest] = nonEmpty;
   return [{ ...first, places: [...first.places, ...pinned] }, ...rest];
 }
 
-function buildTimeline(input: RawPlanInput, ctx: ValidateContext, sectionIds: Set<string>, dropped: string[]) {
+function buildTimeline(input: RawPlanInput, ctx: ValidateContext, sectionIds: Set<string>, dropped: string[]): DraftStop[] {
   const stops = input.timeline.filter((stop) => {
     if (ctx.allowed.has(stop.placeId) && sectionIds.has(stop.placeId)) return true;
     if (!ctx.allowed.has(stop.placeId) && !dropped.includes(stop.placeId)) dropped.push(stop.placeId);
@@ -106,12 +115,35 @@ function buildTimeline(input: RawPlanInput, ctx: ValidateContext, sectionIds: Se
   });
 }
 
-/** Pins follow the timeline first, then the remaining places in section order. */
-function assignNumbers(sections: DraftSection[], timeline: Omit<TimelineStop, "number">[]) {
-  const numbers = new Map<string, number>();
-  const order = [...timeline.map((t) => t.placeId), ...sections.flatMap((s) => s.places.map((p) => p.id))];
-  for (const id of order) if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
-  return numbers;
+/** A place on the timeline is its section's main pick, so it moves to the front. */
+function promoteTimelinePlaces(sections: DraftSection[], timelineIds: Set<string>): DraftSection[] {
+  return sections.map((s) => {
+    const index = s.places.findIndex((p) => timelineIds.has(p.id));
+    if (index <= 0) return s;
+    return { ...s, places: [s.places[index], ...s.places.slice(0, index), ...s.places.slice(index + 1)] };
+  });
+}
+
+/** Main picks are numbered 1..n in timeline order, then section order; alternatives get 2a, 2b. */
+function assignPins(sections: DraftSection[], timeline: DraftStop[]): Map<string, { number: number; pinLabel: string; isMain: boolean }> {
+  const mainIds = sections.map((s) => s.places[0].id);
+  const order = [...timeline.map((t) => t.placeId).filter((id) => mainIds.includes(id)), ...mainIds];
+  const mainNumber = new Map<string, number>();
+  for (const id of order) if (!mainNumber.has(id)) mainNumber.set(id, mainNumber.size + 1);
+
+  const pins = new Map<string, { number: number; pinLabel: string; isMain: boolean }>();
+  for (const s of sections) {
+    const n = mainNumber.get(s.places[0].id) as number;
+    s.places.forEach((p, i) => {
+      pins.set(p.id, { number: n, pinLabel: i === 0 ? String(n) : `${n}${String.fromCharCode(96 + i)}`, isMain: i === 0 });
+    });
+  }
+  return pins;
+}
+
+function resolveDay(input: RawPlanInput, fallbackJsDay: number): number {
+  const index = input.plannedDay ? WEEKDAY_NAMES.indexOf(input.plannedDay) : -1;
+  return index >= 0 ? index : fallbackJsDay;
 }
 
 /**
@@ -120,12 +152,15 @@ function assignNumbers(sections: DraftSection[], timeline: Omit<TimelineStop, "n
  */
 export function validatePlan(input: RawPlanInput, ctx: ValidateContext): { plan: Plan; droppedIds: string[] } {
   const dropped: string[] = [];
-  const sections = buildSections(input, ctx, dropped);
-  if (sections.length === 0) throw new NoValidPlacesError(dropped);
+  const jsDay = resolveDay(input, ctx.plannedJsDay);
+  const built = buildSections(input, ctx, jsDay, dropped);
+  if (built.length === 0) throw new NoValidPlacesError(dropped);
 
-  const sectionIds = new Set(sections.flatMap((s) => s.places.map((p) => p.id)));
+  const sectionIds = new Set(built.flatMap((s) => s.places.map((p) => p.id)));
   const timeline = buildTimeline(input, ctx, sectionIds, dropped);
-  const numbers = assignNumbers(sections, timeline);
+  const sections = promoteTimelinePlaces(built, new Set(timeline.map((t) => t.placeId)));
+  const pins = assignPins(sections, timeline);
+  const timeById = new Map(timeline.map((t) => [t.placeId, t.time]));
 
   const plan: Plan = {
     searchId: ctx.searchId,
@@ -133,8 +168,22 @@ export function validatePlan(input: RawPlanInput, ctx: ValidateContext): { plan:
     location: ctx.location,
     title: stripEmDashes(input.title.trim()),
     needs: input.needs.map((n) => stripEmDashes(n.trim())).filter(Boolean),
-    timeline: timeline.map((t) => ({ ...t, number: numbers.get(t.placeId) as number })),
-    sections: sections.map((s) => ({ ...s, places: s.places.map((p) => ({ ...p, number: numbers.get(p.id) as number })) })),
+    reply: stripEmDashes(input.reply?.trim() || FALLBACK_REPLY),
+    followUps: (input.followUps ?? []).map((f) => ({ question: stripEmDashes(f.question), options: f.options.map(stripEmDashes) })),
+    dayName: WEEKDAY_NAMES[jsDay],
+    timeline: timeline.map((t) => ({ ...t, number: pins.get(t.placeId)?.number as number })),
+    sections: sections.map((s) => ({
+      ...s,
+      places: s.places.map(({ record, ...p }) => {
+        const plannedTime = timeById.get(p.id) ?? null;
+        return {
+          ...p,
+          ...(pins.get(p.id) as { number: number; pinLabel: string; isMain: boolean }),
+          plannedTime,
+          openAtPlannedTime: plannedTime ? isOpenAt(record.periods, jsDay, plannedTime) : null,
+        };
+      }),
+    })),
   };
   return { plan, droppedIds: dropped };
 }

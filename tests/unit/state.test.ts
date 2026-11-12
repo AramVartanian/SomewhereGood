@@ -8,6 +8,9 @@ const plan = (id: string, title: string): Plan => ({
   location: "Zurich",
   title,
   needs: ["Sushi"],
+  reply: "Sushi then drinks.",
+  followUps: [],
+  dayName: "Friday",
   timeline: [],
   sections: [{ heading: "Dinner", subtitle: "", places: [] }],
 });

@@ -9,10 +9,14 @@ import { ERROR_MESSAGES, type Plan, type PlanEvent, type PlanPlace } from "./typ
 
 const STEP_DELAY_MS = 120;
 
-function fixturePlace(n: number, id: string, name: string, lat: number, lng: number, category: string): PlanPlace {
+function fixturePlace(n: number, id: string, name: string, lat: number, lng: number, category: string, pin = String(n), time: string | null = null): PlanPlace {
   return {
     id,
     number: n,
+    pinLabel: pin,
+    isMain: pin === String(n),
+    plannedTime: time,
+    openAtPlannedTime: time ? true : null,
     name,
     address: "Zürich",
     lat,
@@ -31,20 +35,29 @@ function fixturePlace(n: number, id: string, name: string, lat: number, lng: num
 }
 
 function fixturePlan(req: ValidPlanRequest, searchId: string): Plan {
-  const dinner = fixturePlace(1, "fixture-dinner", "Fixture Sushi", 47.3726, 8.5389, "Japanese Restaurant");
-  const bar = fixturePlace(2, "fixture-bar", "Fixture Bar", 47.3745, 8.5402, "Cocktail Bar");
+  const refined = Boolean(req.previousSearchId);
+  const dinner = fixturePlace(1, "fixture-dinner", "Fixture Sushi", 47.3726, 8.5389, "Japanese Restaurant", "1", "19:30");
+  const dinnerAlt = fixturePlace(1, "fixture-dinner-alt", "Fixture Ramen", 47.3731, 8.5371, "Ramen Restaurant", "1a");
+  const bar = refined
+    ? fixturePlace(2, "fixture-rooftop", "Fixture Rooftop", 47.3752, 8.5411, "Cocktail Bar", "2", "22:00")
+    : fixturePlace(2, "fixture-bar", "Fixture Bar", 47.3745, 8.5402, "Cocktail Bar", "2", "22:00");
   return {
     searchId,
     request: req.request,
     location: req.location,
-    title: req.previousSearchId ? "A cheaper take on your night" : "A classy sushi dinner and drinks",
+    title: refined ? "A cheaper take on your night" : "A classy sushi dinner and drinks",
     needs: ["Sushi", "Cocktails", "3 people"],
+    reply: refined
+      ? "Swapped the bar for a rooftop two minutes away, the rest stays as it was."
+      : "Sushi at 19:30, then a four minute walk to proper cocktails.",
+    followUps: refined ? [] : [{ question: "What music do you want later?", options: ["House/Techno", "Hip-hop", "Charts"] }],
+    dayName: "Saturday",
     timeline: [
       { time: "19:30", label: "Dinner", placeId: dinner.id, placeName: dinner.name, number: 1, walkMinutesFromPrevious: null },
       { time: "22:00", label: "Drinks", placeId: bar.id, placeName: bar.name, number: 2, walkMinutesFromPrevious: 4 },
     ],
     sections: [
-      { heading: "Japanese dinner", subtitle: "Dressy start", places: [dinner] },
+      { heading: "Japanese dinner", subtitle: "Dressy start", places: [dinner, dinnerAlt] },
       { heading: "Cocktails", subtitle: "Proper drinks", places: [bar] },
     ],
   };

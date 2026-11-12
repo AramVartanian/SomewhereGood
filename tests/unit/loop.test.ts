@@ -18,6 +18,9 @@ const sushi = place("sushi", 47.3726, 8.5389, { name: "Sushi Ko" });
 const bar = place("bar", 47.3745, 8.5402, { name: "Kronenhalle Bar" });
 
 const PRESENT = {
+  reply: "Sushi first, then cocktails a short walk away.",
+  followUps: [{ question: "What vibe for drinks?", options: ["Classic", "Rooftop"] }],
+  plannedDay: null,
   title: "Sushi and cocktails",
   needs: ["Sushi", "Cocktails"],
   timeline: [
@@ -176,7 +179,7 @@ describe("runPlan", () => {
     const previous: StoredSearch = {
       request: "Sushi then cocktails",
       location: "Zurich",
-      plan: { searchId: "old", request: "x", location: "Zurich", title: "Old", needs: [], timeline: [], sections: [{ heading: "Dinner", subtitle: "", places: [] }] },
+      plan: { searchId: "old", request: "x", location: "Zurich", title: "Old", needs: [], reply: "", followUps: [], dayName: "Friday", timeline: [], sections: [{ heading: "Dinner", subtitle: "", places: [] }] },
       places: [sushi, bar] as PlaceRecord[],
     };
     const model = scripted([message([toolUse("p", "present_plan", { ...PRESENT, timeline: [], sections: [PRESENT.sections[1]] })])]);

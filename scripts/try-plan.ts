@@ -28,13 +28,18 @@ async function main() {
     AbortSignal.timeout(60_000),
   );
 
-  console.log(`\n${result.plan.title}  (${elapsed()}, ${result.toolCalls} tool calls, ${result.droppedIds.length} dropped)`);
+  console.log(`\n${result.plan.title}  (${elapsed()}, ${result.toolCalls} tool calls, ${result.droppedIds.length} dropped, ${result.plan.dayName})`);
+  console.log(`  reply: ${result.plan.reply}`);
+  for (const f of result.plan.followUps) console.log(`  ? ${f.question}  [${f.options.join(" | ")}]`);
   for (const stop of result.plan.timeline) {
     console.log(`  ${stop.time}  ${stop.placeName}${stop.walkMinutesFromPrevious ? `  (${stop.walkMinutesFromPrevious} min walk)` : ""}`);
   }
   for (const section of result.plan.sections) {
     console.log(`\n## ${section.heading}: ${section.subtitle}`);
-    for (const p of section.places) console.log(`  ${p.number}. ${p.name}  ${p.rating ?? "-"}★ ${p.price ?? ""}  ${p.googleMapsUri}\n     ${p.why}`);
+    for (const p of section.places) {
+      const open = p.openAtPlannedTime === null ? "" : p.openAtPlannedTime ? ` open at ${p.plannedTime}` : ` CLOSED at ${p.plannedTime}`;
+      console.log(`  ${p.pinLabel}. ${p.name}  ${p.rating ?? "-"}★ ${p.price ?? ""}  [${p.hoursOnPlannedDay ?? "?"}]${open}\n     ${p.why}`);
+    }
   }
 }
 
