@@ -11,7 +11,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["lib/**/*.ts"],
-      exclude: ["lib/db/**", "lib/redis.ts", "lib/ratelimit.ts"],
+      // Thin wrappers around external services and the e2e fixture replay.
+      exclude: ["lib/db/**", "lib/redis.ts", "lib/ratelimit.ts", "lib/agent/model.ts", "lib/plan/fixture.ts", "lib/searches.ts"],
       thresholds: { lines: 80, functions: 80, branches: 75, statements: 80 },
     },
   },

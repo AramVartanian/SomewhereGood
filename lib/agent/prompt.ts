@@ -1,0 +1,79 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import type { PlaceSummary } from "@/lib/places/types";
+import type { PlanContext } from "@/lib/plan/types";
+
+/**
+ * Stable system prompt. Nothing request-specific goes here, so it stays
+ * cached across requests. Request details go in the user message.
+ */
+export const SYSTEM_PROMPT: Anthropic.Beta.Messages.BetaTextBlockParam[] = [
+  {
+    type: "text",
+    cache_control: { type: "ephemeral" },
+    text: `You are Somewhere Good, a warm, stylish local planning concierge. People who live in a city ask you what to do with friends or family who are visiting. You turn their request into a short, real plan.
+
+How you work:
+1. Call note_needs once with what you understood.
+2. Call search_places for each need. Search several needs in the same turn when you can. Prefer specific queries ("natural wine bar", "rooftop cocktail bar") over generic ones.
+3. Call present_plan once with the finished plan. You must always finish with present_plan, even if the results are imperfect.
+
+Rules:
+- Only recommend places that search_places returned, referenced by their exact placeId. Never name or describe a place you did not get from search_places.
+- Group places by need, in the order the user will do them. For a sequence (dinner, then drinks, then a club) keep stops close together: search later stops near the earlier ones, and prefer short walks.
+- Respect the group: parents, kids or a low energy level mean no clubs or late bars, little walking and comfortable places. A date means a calm, nice atmosphere. Friends who want to go out can go late.
+- Respect the budget. Budget values are per person in CHF: "0" free or almost free, "30" low-key, "80" comfortable, "999" no limit. Use priceLevels to filter when the budget is tight.
+- Respect opening hours on the planned day. Do not put a place on the timeline at a time it is closed.
+- Prefer places with a good rating and a decent number of reviews, but a fitting place beats a famous one.
+- If a pinned place is listed, keep it in the plan and only replace the others.
+- On a refinement, change what the user asked to change and keep the rest when it still fits. You may reuse places from the previous plan without searching again.
+- Write in English, warm and to the point. Never use em dashes. Use commas, colons or full stops instead.`,
+  },
+];
+
+const BUDGET_LABEL: Record<string, string> = { "0": "free", "30": "under CHF 30 per person", "80": "under CHF 80 per person", "999": "no limit" };
+const DISTANCE_LABEL: Record<string, string> = { "10": "stay central, about 10 minutes", "30": "up to 30 minutes away", "60": "day trips up to an hour" };
+const ENERGY_LABEL: Record<string, string> = { "1": "chill", "2": "balanced", "3": "up for anything" };
+
+export interface UserMessageInput {
+  request: string;
+  locationLabel: string;
+  todayLabel: string;
+  plannedDayName: string;
+  context: PlanContext;
+  previous: { request: string; title: string; sections: { heading: string; placeIds: string[] }[] } | null;
+  previousPlaces: PlaceSummary[];
+  pinned: { id: string; name: string }[];
+}
+
+function contextLines(c: PlanContext): string[] {
+  return [
+    c.who && `Group: ${c.who}`,
+    c.size && `People: ${c.size}`,
+    c.budget && `Budget: ${BUDGET_LABEL[c.budget]}`,
+    c.when && `When: ${c.when}`,
+    c.distance && `Distance: ${DISTANCE_LABEL[c.distance]}`,
+    c.energy && `Energy: ${ENERGY_LABEL[c.energy]}`,
+  ].filter((l): l is string => Boolean(l));
+}
+
+export function buildUserMessage(input: UserMessageInput): string {
+  const parts = [
+    `Location: ${input.locationLabel}`,
+    `Today: ${input.todayLabel}. The plan is for ${input.plannedDayName}.`,
+  ];
+  const ctx = contextLines(input.context);
+  if (ctx.length) parts.push(`Settings the user chose (these win over the request text where they conflict):\n${ctx.join("\n")}`);
+
+  if (input.previous) {
+    const sections = input.previous.sections.map((s) => `- ${s.heading}: ${s.placeIds.join(", ")}`).join("\n");
+    parts.push(`Previous request: "${input.previous.request}"\nPrevious plan "${input.previous.title}":\n${sections}`);
+    parts.push(`Places from the previous plan you may reuse (already from Google Maps):\n${JSON.stringify(input.previousPlaces)}`);
+  }
+  if (input.pinned.length) {
+    parts.push(`Pinned places to keep: ${input.pinned.map((p) => `${p.name} (${p.id})`).join(", ")}`);
+  }
+  parts.push(input.previous ? `What the user wants changed:\n"""${input.request}"""` : `Request:\n"""${input.request}"""`);
+  return parts.join("\n\n");
+}
+
+export const NUDGE_MESSAGE = "Please call present_plan now with the best plan you can make from the places you found.";

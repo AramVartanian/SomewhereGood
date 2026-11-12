@@ -1,0 +1,89 @@
+import { encodeEvent } from "@/lib/sse";
+import type { ValidPlanRequest } from "./request";
+import { ERROR_MESSAGES, type Plan, type PlanEvent, type PlanPlace } from "./types";
+
+/*
+ * Test-only replay used by Playwright (PLAN_FIXTURES=1). It never runs on a
+ * Vercel production deployment, so these sample places can never reach users.
+ */
+
+const STEP_DELAY_MS = 120;
+
+function fixturePlace(n: number, id: string, name: string, lat: number, lng: number, category: string): PlanPlace {
+  return {
+    id,
+    number: n,
+    name,
+    address: "Zürich",
+    lat,
+    lng,
+    rating: 4.5,
+    ratingCount: 320,
+    price: "$$$",
+    category,
+    hoursOnPlannedDay: "6:00 PM – 1:00 AM",
+    googleMapsUri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`,
+    websiteUri: null,
+    photo: null,
+    why: `Fixture place for tests: a good fit for the evening`,
+    highlight: "a good fit",
+  };
+}
+
+function fixturePlan(req: ValidPlanRequest, searchId: string): Plan {
+  const dinner = fixturePlace(1, "fixture-dinner", "Fixture Sushi", 47.3726, 8.5389, "Japanese Restaurant");
+  const bar = fixturePlace(2, "fixture-bar", "Fixture Bar", 47.3745, 8.5402, "Cocktail Bar");
+  return {
+    searchId,
+    request: req.request,
+    location: req.location,
+    title: req.previousSearchId ? "A cheaper take on your night" : "A classy sushi dinner and drinks",
+    needs: ["Sushi", "Cocktails", "3 people"],
+    timeline: [
+      { time: "19:30", label: "Dinner", placeId: dinner.id, placeName: dinner.name, number: 1, walkMinutesFromPrevious: null },
+      { time: "22:00", label: "Drinks", placeId: bar.id, placeName: bar.name, number: 2, walkMinutesFromPrevious: 4 },
+    ],
+    sections: [
+      { heading: "Japanese dinner", subtitle: "Dressy start", places: [dinner] },
+      { heading: "Cocktails", subtitle: "Proper drinks", places: [bar] },
+    ],
+  };
+}
+
+function fixtureEvents(req: ValidPlanRequest): PlanEvent[] {
+  if (req.request.includes("fixture:error")) {
+    return [
+      { type: "step", id: "understand", text: "Understanding what you need", status: "active" },
+      { type: "error", code: "places_unavailable", message: ERROR_MESSAGES.places_unavailable },
+      { type: "done" },
+    ];
+  }
+  const searchId = req.previousSearchId ? "33333333-3333-4333-8333-333333333333" : "44444444-4444-4444-8444-444444444444";
+  return [
+    { type: "step", id: "understand", text: "Understanding what you need", status: "active" },
+    { type: "needs", needs: ["Sushi", "Cocktails", "3 people"] },
+    { type: "step", id: "understand", text: "Understanding what you need", status: "done" },
+    { type: "step", id: "search-1", text: "Searching Google Maps for sushi restaurant", status: "active" },
+    { type: "step", id: "search-1", text: "Searching Google Maps for sushi restaurant", status: "done" },
+    { type: "step", id: "compare", text: "Comparing 2 places on rating, price and distance", status: "done" },
+    { type: "step", id: "build", text: "Building your plan", status: "active" },
+    { type: "step", id: "build", text: "Building your plan", status: "done" },
+    { type: "plan", plan: fixturePlan(req, searchId) },
+    { type: "done" },
+  ];
+}
+
+export function replayFixture(req: ValidPlanRequest): ReadableStream<Uint8Array> {
+  if (process.env.VERCEL_ENV === "production") throw new Error("Fixture mode is disabled in production");
+  const encoder = new TextEncoder();
+  const events = fixtureEvents(req);
+  return new ReadableStream({
+    async start(controller) {
+      for (const event of events) {
+        controller.enqueue(encoder.encode(encodeEvent(event)));
+        await new Promise((r) => setTimeout(r, STEP_DELAY_MS));
+      }
+      controller.close();
+    },
+  });
+}

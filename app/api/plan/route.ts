@@ -1,0 +1,106 @@
+import { randomUUID } from "node:crypto";
+import { after, type NextRequest } from "next/server";
+import { anthropicTurn } from "@/lib/agent/model";
+import { PlanFailure, runPlan, type PlanResult } from "@/lib/agent/loop";
+import { isFixtureMode } from "@/lib/env";
+import { replayFixture } from "@/lib/plan/fixture";
+import { resolveLocation, searchPlaces } from "@/lib/places/client";
+import { allowPlan, clientIp } from "@/lib/ratelimit";
+import { planRequestSchema, type ValidPlanRequest } from "@/lib/plan/request";
+import { loadSearch, saveSearch } from "@/lib/plan/store";
+import { recordSearch } from "@/lib/searches";
+import { sessionIdFrom } from "@/lib/session";
+import { encodeEvent } from "@/lib/sse";
+import { ERROR_MESSAGES, type PlanErrorCode, type PlanEvent } from "@/lib/plan/types";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const PLAN_TIMEOUT_MS = 45_000;
+
+const SSE_HEADERS = {
+  "Content-Type": "text/event-stream; charset=utf-8",
+  "Cache-Control": "no-cache, no-transform",
+  Connection: "keep-alive",
+  "X-Accel-Buffering": "no",
+};
+
+function errorStream(code: PlanErrorCode, status: number): Response {
+  const body = encodeEvent({ type: "error", code, message: ERROR_MESSAGES[code] }) + encodeEvent({ type: "done" });
+  return new Response(body, { status, headers: SSE_HEADERS });
+}
+
+export async function POST(req: NextRequest) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return errorStream("bad_request", 400);
+  }
+  const parsed = planRequestSchema.safeParse(body);
+  if (!parsed.success) return errorStream("bad_request", 400);
+
+  if (isFixtureMode()) return new Response(replayFixture(parsed.data), { headers: SSE_HEADERS });
+
+  if (!(await allowPlan(clientIp(req.headers)))) return errorStream("rate_limited", 429);
+
+  const sessionId = sessionIdFrom(req);
+  const stream = new ReadableStream<Uint8Array>({
+    start: (controller) => streamPlan(parsed.data, controller, req.signal, sessionId),
+  });
+  return new Response(stream, { headers: SSE_HEADERS });
+}
+
+async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDefaultController<Uint8Array>, clientSignal: AbortSignal, sessionId: string | null) {
+  const encoder = new TextEncoder();
+  let closed = false;
+  const emit = (event: PlanEvent) => {
+    if (closed) return;
+    try {
+      controller.enqueue(encoder.encode(encodeEvent(event)));
+    } catch {
+      closed = true;
+    }
+  };
+
+  const started = Date.now();
+  const signal = AbortSignal.any([clientSignal, AbortSignal.timeout(PLAN_TIMEOUT_MS)]);
+  let result: PlanResult | null = null;
+  let errorCode: PlanErrorCode | null = null;
+
+  try {
+    result = await runPlan(
+      input,
+      emit,
+      { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: loadSearch, now: () => new Date(), newId: randomUUID },
+      signal,
+    );
+    await saveSearch(result.plan.searchId, { request: input.request, location: input.location, plan: result.plan, places: result.places });
+    emit({ type: "plan", plan: result.plan });
+  } catch (error: unknown) {
+    errorCode = error instanceof PlanFailure ? error.code : "internal";
+    console.error("plan failed", { code: errorCode, detail: error instanceof Error ? error.message : String(error) });
+    emit({ type: "error", code: errorCode, message: ERROR_MESSAGES[errorCode] });
+  } finally {
+    emit({ type: "done" });
+    closed = true;
+    controller.close();
+  }
+
+  const durationMs = Date.now() - started;
+  if (result?.droppedIds.length) console.warn("plan dropped invented place ids", { count: result.droppedIds.length });
+  after(() =>
+    recordSearch({
+      id: result?.plan.searchId ?? randomUUID(),
+      parentId: input.previousSearchId ?? null,
+      sessionId,
+      request: input.request,
+      location: input.location,
+      context: input.context,
+      plan: result?.plan ?? null,
+      toolCalls: result?.toolCalls ?? 0,
+      durationMs,
+      errorCode,
+    }),
+  );
+}

@@ -1,0 +1,40 @@
+import { getDb } from "@/lib/db/client";
+import { searches } from "@/lib/db/schema";
+import type { Plan, PlanContext, PlanErrorCode } from "@/lib/plan/types";
+
+export interface SearchLog {
+  id: string;
+  parentId: string | null;
+  sessionId: string | null;
+  request: string;
+  location: string;
+  context: PlanContext;
+  plan: Plan | null;
+  toolCalls: number;
+  durationMs: number;
+  errorCode: PlanErrorCode | null;
+}
+
+/** Best effort: a logging failure must never affect the user. */
+export async function recordSearch(log: SearchLog): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  try {
+    await db.insert(searches).values({
+      id: log.id,
+      parentSearchId: log.parentId,
+      sessionId: log.sessionId,
+      request: log.request,
+      location: log.location,
+      context: log.context,
+      plan: log.plan,
+      model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5",
+      toolCalls: log.toolCalls,
+      durationMs: log.durationMs,
+      status: log.errorCode ? "error" : "ok",
+      errorCode: log.errorCode,
+    });
+  } catch (error: unknown) {
+    console.error("recordSearch failed", { id: log.id, detail: error instanceof Error ? error.message : String(error) });
+  }
+}

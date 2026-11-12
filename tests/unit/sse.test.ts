@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { createEventDecoder, encodeEvent } from "@/lib/sse";
+import { localDay, plannedJsDay, planRequestSchema } from "@/lib/plan/request";
+import { buildUserMessage } from "@/lib/agent/prompt";
+import { searchStepText, toGooglePriceLevels } from "@/lib/agent/tools";
+
+describe("sse", () => {
+  it("round-trips events split across arbitrary chunks", () => {
+    const wire = encodeEvent({ type: "needs", needs: ["Sushi"] }) + encodeEvent({ type: "done" });
+    const decode = createEventDecoder();
+    const events = [...decode(wire.slice(0, 7)), ...decode(wire.slice(7, 30)), ...decode(wire.slice(30))];
+    expect(events).toEqual([{ type: "needs", needs: ["Sushi"] }, { type: "done" }]);
+  });
+
+  it("skips malformed frames", () => {
+    expect(createEventDecoder()("data: {nope\n\n" + encodeEvent({ type: "done" }))).toEqual([{ type: "done" }]);
+  });
+});
+
+describe("plan request", () => {
+  it("fills defaults and rejects bad input", () => {
+    const ok = planRequestSchema.parse({ request: "Coffee date on Sunday" });
+    expect(ok.location).toBe("Zurich");
+    expect(ok.context.who).toBeNull();
+    expect(planRequestSchema.safeParse({ request: "x" }).success).toBe(false);
+    expect(planRequestSchema.safeParse({ request: "valid request", context: { budget: "12" } }).success).toBe(false);
+  });
+
+  it("works out the planned weekday in Zurich time", () => {
+    const fridayEvening = new Date("2026-11-13T17:00:00Z");
+    expect(localDay(fridayEvening).jsDay).toBe(5);
+    expect(plannedJsDay("tomorrow", fridayEvening)).toBe(6);
+    expect(plannedJsDay("weekend", fridayEvening)).toBe(6);
+    expect(plannedJsDay("weekend", new Date("2026-11-15T10:00:00Z"))).toBe(0);
+    expect(plannedJsDay(null, fridayEvening)).toBe(5);
+  });
+});
+
+describe("prompt and tool helpers", () => {
+  const base = {
+    request: "Dinner for my parents",
+    locationLabel: "Zurich, Switzerland",
+    todayLabel: "Friday 13 November 2026",
+    plannedDayName: "Friday",
+    context: { who: "parents" as const, size: 3, budget: "80" as const, when: null, distance: null, energy: "1" as const },
+    previous: null,
+    previousPlaces: [],
+    pinned: [],
+  };
+
+  it("puts request details in the user message, not the system prompt", () => {
+    const text = buildUserMessage(base);
+    expect(text).toContain("Group: parents");
+    expect(text).toContain("Budget: under CHF 80 per person");
+    expect(text).toContain('Request:\n"""Dinner for my parents"""');
+  });
+
+  it("describes a refinement with the previous plan and pinned places", () => {
+    const text = buildUserMessage({
+      ...base,
+      request: "cheaper please",
+      previous: { request: "Dinner for my parents", title: "Old", sections: [{ heading: "Dinner", placeIds: ["a"] }] },
+      pinned: [{ id: "a", name: "Kronenhalle" }],
+    });
+    expect(text).toContain("Previous plan \"Old\"");
+    expect(text).toContain("Pinned places to keep: Kronenhalle (a)");
+    expect(text).toContain("What the user wants changed");
+  });
+
+  it("formats search steps and price filters", () => {
+    expect(searchStepText({ query: "sushi", near: "Kreis 1", priceLevels: null, openNow: null, maxResults: 5 })).toBe("Searching Google Maps for sushi near Kreis 1");
+    expect(toGooglePriceLevels(["MODERATE"])).toEqual(["PRICE_LEVEL_MODERATE"]);
+    expect(toGooglePriceLevels(null)).toBeNull();
+  });
+});

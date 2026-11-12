@@ -1,0 +1,44 @@
+/**
+ * Runs one plan against the real APIs and prints the event stream.
+ * Usage: npm run try-plan -- "Aperol, then Japanese food, then clubbing, 3 girls" Zurich
+ * Reads keys from .env.local.
+ */
+import { randomUUID } from "node:crypto";
+import { anthropicTurn } from "@/lib/agent/model";
+import { runPlan } from "@/lib/agent/loop";
+import { resolveLocation, searchPlaces } from "@/lib/places/client";
+import { planRequestSchema } from "@/lib/plan/request";
+
+async function main() {
+  const [request, location = "Zurich"] = process.argv.slice(2);
+  if (!request) {
+    console.error('Usage: npm run try-plan -- "<request>" [location]');
+    process.exit(1);
+  }
+  const started = Date.now();
+  const elapsed = () => `${((Date.now() - started) / 1000).toFixed(1)}s`;
+
+  const result = await runPlan(
+    planRequestSchema.parse({ request, location }),
+    (event) => {
+      if (event.type === "step") console.log(`[${elapsed()}] ${event.status === "done" ? "done  " : "start "} ${event.text}`);
+      if (event.type === "needs") console.log(`[${elapsed()}] needs  ${event.needs.join(" · ")}`);
+    },
+    { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: async () => null, now: () => new Date(), newId: randomUUID },
+    AbortSignal.timeout(60_000),
+  );
+
+  console.log(`\n${result.plan.title}  (${elapsed()}, ${result.toolCalls} tool calls, ${result.droppedIds.length} dropped)`);
+  for (const stop of result.plan.timeline) {
+    console.log(`  ${stop.time}  ${stop.placeName}${stop.walkMinutesFromPrevious ? `  (${stop.walkMinutesFromPrevious} min walk)` : ""}`);
+  }
+  for (const section of result.plan.sections) {
+    console.log(`\n## ${section.heading}: ${section.subtitle}`);
+    for (const p of section.places) console.log(`  ${p.number}. ${p.name}  ${p.rating ?? "-"}★ ${p.price ?? ""}  ${p.googleMapsUri}\n     ${p.why}`);
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});

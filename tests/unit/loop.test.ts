@@ -1,0 +1,164 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { describe, expect, it, vi } from "vitest";
+import { PlanFailure, runPlan, type ModelTurn, type PlannerDeps, type StoredSearch } from "@/lib/agent/loop";
+import { PlacesError, type PlaceRecord } from "@/lib/places/types";
+import { planRequestSchema } from "@/lib/plan/request";
+import type { PlanEvent } from "@/lib/plan/types";
+import { place } from "./fixtures";
+
+type Block = Record<string, unknown>;
+type Message = Anthropic.Beta.Messages.BetaMessage;
+
+function message(content: Block[], stopReason = "tool_use"): Message {
+  return { id: "msg", type: "message", role: "assistant", model: "test", content, stop_reason: stopReason, stop_sequence: null, usage: {} } as unknown as Message;
+}
+const toolUse = (id: string, name: string, input: unknown): Block => ({ type: "tool_use", id, name, input });
+
+const sushi = place("sushi", 47.3726, 8.5389, { name: "Sushi Ko" });
+const bar = place("bar", 47.3745, 8.5402, { name: "Kronenhalle Bar" });
+
+const PRESENT = {
+  title: "Sushi and cocktails",
+  needs: ["Sushi", "Cocktails"],
+  timeline: [
+    { time: "19:30", placeId: "sushi", label: "Dinner" },
+    { time: "22:00", placeId: "bar", label: "Drinks" },
+  ],
+  sections: [
+    { heading: "Dinner", subtitle: "Calm start", places: [{ placeId: "sushi", why: "Great fish", highlight: "Great fish" }] },
+    { heading: "Drinks", subtitle: "Classic", places: [{ placeId: "bar", why: "Art on the walls", highlight: null }] },
+  ],
+};
+
+/** Plays back a scripted conversation, firing the hooks like the real stream does. */
+function scripted(turns: Message[]): ModelTurn {
+  let call = 0;
+  return async (_messages, hooks) => {
+    const next = turns[call];
+    call += 1;
+    if (!next) throw new Error("script exhausted");
+    for (const block of next.content) {
+      if (block.type === "tool_use") {
+        hooks.onToolUseStart(block.name);
+        hooks.onToolUseComplete(block);
+      }
+    }
+    return next;
+  };
+}
+
+function deps(modelTurn: ModelTurn, overrides: Partial<PlannerDeps> = {}): PlannerDeps {
+  return {
+    modelTurn,
+    search: vi.fn(async ({ query }) => (query.includes("sushi") ? [sushi] : [bar])),
+    resolve: vi.fn(async (text: string) => ({ label: text, center: { lat: 47.3769, lng: 8.5417 }, radiusM: 4000 })),
+    loadPrevious: vi.fn(async () => null),
+    now: () => new Date("2026-11-13T17:00:00Z"),
+    newId: () => "11111111-1111-4111-8111-111111111111",
+    ...overrides,
+  };
+}
+
+const request = planRequestSchema.parse({ request: "Sushi then cocktails for 3", location: "Zurich" });
+const signal = new AbortController().signal;
+
+function collect(): { events: PlanEvent[]; emit: (e: PlanEvent) => void } {
+  const events: PlanEvent[] = [];
+  return { events, emit: (e) => events.push(e) };
+}
+
+describe("runPlan", () => {
+  it("streams real steps and returns a validated plan", async () => {
+    const model = scripted([
+      message([toolUse("t1", "note_needs", { needs: ["Sushi", "Cocktails", "3 people"] })]),
+      message([
+        toolUse("t2", "search_places", { query: "sushi restaurant", near: null, priceLevels: null, openNow: null, maxResults: 5 }),
+        toolUse("t3", "search_places", { query: "cocktail bar", near: "Bahnhofstrasse", priceLevels: ["EXPENSIVE"], openNow: null, maxResults: 5 }),
+      ]),
+      message([toolUse("t4", "present_plan", PRESENT)]),
+    ]);
+    const d = deps(model);
+    const { events, emit } = collect();
+
+    const result = await runPlan(request, emit, d, signal);
+
+    expect(result.plan.sections.map((s) => s.places[0].name)).toEqual(["Sushi Ko", "Kronenhalle Bar"]);
+    expect(result.toolCalls).toBe(4);
+    expect(events).toContainEqual({ type: "needs", needs: ["Sushi", "Cocktails", "3 people"] });
+    const stepTexts = events.filter((e) => e.type === "step").map((e) => (e as { text: string }).text);
+    expect(stepTexts[0]).toBe("Understanding what you need");
+    expect(stepTexts).toContain("Searching Google Maps for sushi restaurant");
+    expect(stepTexts).toContain("Searching Google Maps for cocktail bar near Bahnhofstrasse");
+    expect(stepTexts).toContain("Comparing 2 places on rating, price and distance");
+    expect(stepTexts.at(-1)).toBe("Building your plan");
+    expect(d.search).toHaveBeenCalledWith(expect.objectContaining({ priceLevels: ["PRICE_LEVEL_EXPENSIVE"], radiusM: 1500 }));
+  });
+
+  it("rejects a model that answers without using tools", async () => {
+    const model = scripted([message([{ type: "text", text: "Try Sushi Ko on Rennweg." }], "end_turn"), message([{ type: "text", text: "Really." }], "end_turn")]);
+    await expect(runPlan(request, () => {}, deps(model), signal)).rejects.toMatchObject({ code: "no_plan" });
+  });
+
+  it("rejects a plan made only of invented place ids", async () => {
+    const invented = { ...PRESENT, timeline: [], sections: [{ heading: "Dinner", subtitle: "", places: [{ placeId: "Sushi Ko Zurich", why: "x", highlight: null }] }] };
+    const turns = Array.from({ length: 6 }, (_, i) => message([toolUse(`p${i}`, "present_plan", invented)]));
+    await expect(runPlan(request, () => {}, deps(scripted(turns)), signal)).rejects.toMatchObject({ code: "no_valid_places" });
+  });
+
+  it("gives the model a second chance after an invented id", async () => {
+    const invented = { ...PRESENT, sections: [{ heading: "Dinner", subtitle: "", places: [{ placeId: "made-up", why: "x", highlight: null }] }] };
+    const model = scripted([
+      message([toolUse("s", "search_places", { query: "sushi", near: null, priceLevels: null, openNow: null, maxResults: 3 })]),
+      message([toolUse("p1", "present_plan", invented)]),
+      message([toolUse("p2", "present_plan", { ...PRESENT, timeline: [], sections: [PRESENT.sections[0]] })]),
+    ]);
+    const result = await runPlan(request, () => {}, deps(model), signal);
+    expect(result.plan.sections[0].places[0].id).toBe("sushi");
+  });
+
+  it("caps searches and reports Places outages", async () => {
+    const search = (n: number) => toolUse(`s${n}`, "search_places", { query: `sushi ${n}`, near: null, priceLevels: null, openNow: null, maxResults: 3 });
+    const model = scripted([message(Array.from({ length: 7 }, (_, i) => search(i))), message([], "end_turn"), message([], "end_turn")]);
+    const failing = vi.fn(async () => {
+      throw new PlacesError("down", 503);
+    });
+    await expect(runPlan(request, () => {}, deps(model, { search: failing }), signal)).rejects.toMatchObject({ code: "places_unavailable" });
+    expect(failing).toHaveBeenCalledTimes(6);
+  });
+
+  it("maps an unknown location and API errors to clear codes", async () => {
+    const notFound = vi.fn(async () => {
+      throw new PlacesError("not found", 404);
+    });
+    await expect(runPlan(request, () => {}, deps(scripted([]), { resolve: notFound }), signal)).rejects.toMatchObject({ code: "location_not_found" });
+
+    const overloaded: ModelTurn = async () => {
+      throw new Anthropic.APIError(529, undefined, "overloaded", new Headers());
+    };
+    await expect(runPlan(request, () => {}, deps(overloaded), signal)).rejects.toMatchObject({ code: "ai_unavailable" });
+  });
+
+  it("stops on a refusal", async () => {
+    const model = scripted([message([], "refusal")]);
+    const error = await runPlan(request, () => {}, deps(model), signal).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(PlanFailure);
+  });
+
+  it("reuses previous places and keeps pinned ones on refine", async () => {
+    const previous: StoredSearch = {
+      request: "Sushi then cocktails",
+      location: "Zurich",
+      plan: { searchId: "old", request: "x", location: "Zurich", title: "Old", needs: [], timeline: [], sections: [{ heading: "Dinner", subtitle: "", places: [] }] },
+      places: [sushi, bar] as PlaceRecord[],
+    };
+    const model = scripted([message([toolUse("p", "present_plan", { ...PRESENT, timeline: [], sections: [PRESENT.sections[1]] })])]);
+    const refine = planRequestSchema.parse({
+      request: "swap dinner for something cheaper",
+      location: "Zurich",
+      previousSearchId: "22222222-2222-4222-8222-222222222222",
+      pinnedPlaceIds: ["sushi"],
+    });
+    const result = await runPlan(refine, () => {}, deps(model, { loadPrevious: vi.fn(async () => previous) }), signal);
+    expect(result.plan.sections[0].places.map((p) => p.id)).toEqual(["bar", "sushi"]);
+  });
+});
