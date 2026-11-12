@@ -3,9 +3,18 @@ import { getRedis } from "@/lib/redis";
 
 type Bucket = "plan" | "paid" | "admin";
 
+const DEFAULT_PLANS_PER_HOUR = 10;
+const MAX_PLANS_PER_HOUR = 500;
+
+/** PLAN_RATE_LIMIT_PER_HOUR overrides the default, e.g. higher while the team is testing. */
+export function plansPerHour(raw: string | undefined): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= MAX_PLANS_PER_HOUR ? n : DEFAULT_PLANS_PER_HOUR;
+}
+
 /** Plans cost money (Claude + Places), so they get the tightest limit. */
 const LIMITS: Record<Bucket, { requests: number; window: `${number} ${"m" | "h"}` }> = {
-  plan: { requests: 10, window: "1 h" },
+  plan: { requests: plansPerHour(process.env.PLAN_RATE_LIMIT_PER_HOUR), window: "1 h" },
   paid: { requests: 5, window: "1 h" },
   admin: { requests: 10, window: "15 m" },
 };

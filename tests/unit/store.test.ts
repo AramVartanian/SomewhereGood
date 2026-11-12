@@ -31,6 +31,15 @@ describe("env", () => {
     expect(serverEnv().ANTHROPIC_MODEL).toBe("claude-sonnet-5-5");
   });
 
+  it("reads the plan rate limit with a safe default", async () => {
+    const { plansPerHour } = await import("@/lib/ratelimit");
+    expect(plansPerHour("60")).toBe(60);
+    expect(plansPerHour(undefined)).toBe(10);
+    expect(plansPerHour("0")).toBe(10);
+    expect(plansPerHour("abc")).toBe(10);
+    expect(plansPerHour("100000")).toBe(10);
+  });
+
   it("reads fixture mode", () => {
     vi.stubEnv("PLAN_FIXTURES", "1");
     expect(isFixtureMode()).toBe(true);
