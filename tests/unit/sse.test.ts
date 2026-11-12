@@ -12,6 +12,10 @@ describe("sse", () => {
     expect(events).toEqual([{ type: "needs", needs: ["Sushi"] }, { type: "done" }]);
   });
 
+  it("ignores heartbeat comment frames", () => {
+    expect(createEventDecoder()(": ping\n\n" + encodeEvent({ type: "done" }) + ": ping\n\n")).toEqual([{ type: "done" }]);
+  });
+
   it("skips malformed frames", () => {
     expect(createEventDecoder()("data: {nope\n\n" + encodeEvent({ type: "done" }))).toEqual([{ type: "done" }]);
   });

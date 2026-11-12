@@ -22,3 +22,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Photo unavailable" }, { status: status === 404 ? 404 : 502 });
   }
 }
+
+/** Close to Zurich users and to the Neon database. */
+export const preferredRegion = "fra1";

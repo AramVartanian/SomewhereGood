@@ -35,3 +35,6 @@ export async function POST(req: NextRequest) {
   }
   return new NextResponse(null, { status: 204 });
 }
+
+/** Close to Zurich users and to the Neon database. */
+export const preferredRegion = "fra1";

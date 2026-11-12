@@ -15,8 +15,13 @@ import { ERROR_MESSAGES, type PlanErrorCode, type PlanEvent } from "@/lib/plan/t
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+/** Close to Zurich users and to the Neon database. */
+export const preferredRegion = "fra1";
 
 const PLAN_TIMEOUT_MS = 45_000;
+/** Keeps quiet streams alive through proxies and mobile networks. */
+const HEARTBEAT_MS = 4_000;
+const HEARTBEAT = ": ping\n\n";
 
 const SSE_HEADERS = {
   "Content-Type": "text/event-stream; charset=utf-8",
@@ -63,6 +68,16 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
     }
   };
 
+  // SSE comment lines are ignored by the client decoder; they only keep the connection open.
+  const heartbeat = setInterval(() => {
+    if (closed) return;
+    try {
+      controller.enqueue(encoder.encode(HEARTBEAT));
+    } catch {
+      closed = true;
+    }
+  }, HEARTBEAT_MS);
+
   const started = Date.now();
   const signal = AbortSignal.any([clientSignal, AbortSignal.timeout(PLAN_TIMEOUT_MS)]);
   let result: PlanResult | null = null;
@@ -82,9 +97,14 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
     console.error("plan failed", { code: errorCode, detail: error instanceof Error ? error.message : String(error) });
     emit({ type: "error", code: errorCode, message: ERROR_MESSAGES[errorCode] });
   } finally {
+    clearInterval(heartbeat);
     emit({ type: "done" });
     closed = true;
-    controller.close();
+    try {
+      controller.close();
+    } catch {
+      // The client already went away; nothing left to close.
+    }
   }
 
   // A visitor who left the page did not get a failed plan; keep KPIs honest.
