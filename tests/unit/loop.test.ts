@@ -94,6 +94,34 @@ describe("runPlan", () => {
     expect(d.search).toHaveBeenCalledWith(expect.objectContaining({ priceLevels: ["PRICE_LEVEL_EXPENSIVE"], radiusM: 1500 }));
   });
 
+  it("shows the model short refs and maps them back to real Google ids", async () => {
+    let seen = "";
+    let call = 0;
+    const model: ModelTurn = async (messages) => {
+      call += 1;
+      if (call === 1) {
+        return message([toolUse("s", "search_places", { query: "sushi and bars", near: null, priceLevels: null, openNow: null, maxResults: 5 })]);
+      }
+      const last = messages.at(-1)?.content;
+      seen = Array.isArray(last) ? JSON.stringify(last) : "";
+      return message([
+        toolUse("p", "present_plan", {
+          ...PRESENT,
+          timeline: [{ time: "19:30", placeId: "p1", label: "Dinner" }],
+          sections: [{ heading: "Dinner", subtitle: "", places: [{ placeId: "P1", why: "x", highlight: null }, { placeId: "P9", why: "y", highlight: null }] }],
+        }),
+      ]);
+    };
+    const both = vi.fn(async () => [sushi, bar]);
+    const result = await runPlan(request, () => {}, deps(model, { search: both }), signal);
+
+    expect(seen).toContain('\\"id\\":\\"P1\\"');
+    expect(seen).not.toContain('\\"id\\":\\"sushi\\"');
+    expect(result.plan.sections[0].places.map((p) => p.id)).toEqual(["sushi"]);
+    expect(result.plan.timeline[0].placeId).toBe("sushi");
+    expect(result.droppedIds).toEqual(["P9"]);
+  });
+
   it("rejects a model that answers without using tools", async () => {
     const model = scripted([message([{ type: "text", text: "Try Sushi Ko on Rennweg." }], "end_turn"), message([{ type: "text", text: "Really." }], "end_turn")]);
     await expect(runPlan(request, () => {}, deps(model), signal)).rejects.toMatchObject({ code: "no_plan" });

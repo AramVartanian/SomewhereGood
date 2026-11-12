@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { SearchParams } from "@/lib/places/client";
 import { toSummary } from "@/lib/places/mapping";
-import { PlacesError, type LatLng, type PlaceRecord, type ResolvedLocation } from "@/lib/places/types";
+import { PlacesError, type LatLng, type PlaceRecord, type PlaceSummary, type ResolvedLocation } from "@/lib/places/types";
 import { localDay, plannedJsDay, weekdayName, type ValidPlanRequest } from "@/lib/plan/request";
 import type { Plan, PlanErrorCode, PlanEvent } from "@/lib/plan/types";
 import { buildUserMessage, NUDGE_MESSAGE } from "./prompt";
@@ -16,6 +16,7 @@ import {
   TOOL_PRESENT,
   TOOL_SEARCH,
 } from "./tools";
+import { PlaceRefs, resolvePlanRefs } from "./refs";
 import { NoValidPlacesError, validatePlan } from "./validate";
 
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
@@ -77,6 +78,13 @@ interface LoopState {
   toolCalls: number;
   understood: boolean;
   announced: Set<string>;
+  refs: PlaceRefs;
+}
+
+/** Adds a place to the allowed set and returns what the model sees, keyed by short ref. */
+function admit(state: LoopState, place: PlaceRecord, center: LatLng, jsDay: number): PlaceSummary {
+  state.allowed.set(place.id, place);
+  return { ...toSummary(place, center, jsDay), id: state.refs.refFor(place.id) };
 }
 
 function toolResult(id: string, content: string, isError = false): ToolResult {
@@ -127,10 +135,10 @@ async function runSearch(
       openNow: parsed.data.openNow,
       maxResults: parsed.data.maxResults,
     });
-    for (const p of places) state.allowed.set(p.id, p);
+    const summaries = places.map((p) => admit(state, p, center, ctx.jsDay));
     ctx.emit({ type: "step", id: `search-${block.id}`, text, status: "done" });
     if (places.length === 0) return toolResult(block.id, "No places found. Try a broader query or drop the filters.");
-    return toolResult(block.id, JSON.stringify(places.map((p) => toSummary(p, center, ctx.jsDay))));
+    return toolResult(block.id, JSON.stringify(summaries));
   } catch (error: unknown) {
     state.searchFailures += 1;
     ctx.emit({ type: "step", id: `search-${block.id}`, text, status: "done" });
@@ -170,8 +178,9 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
 
   const now = deps.now();
   const jsDay = plannedJsDay(req.context.when, now);
-  const state: LoopState = { allowed: new Map(), searches: 0, searchFailures: 0, toolCalls: 0, understood: false, announced: new Set() };
-  for (const p of previous?.places ?? []) state.allowed.set(p.id, p);
+  const state: LoopState = { allowed: new Map(), searches: 0, searchFailures: 0, toolCalls: 0, understood: false, announced: new Set(), refs: new PlaceRefs() };
+  const previousPlaces = (previous?.places ?? []).map((p) => admit(state, p, location.center, jsDay));
+  const ref = (id: string) => state.refs.refFor(id);
 
   const pinnedIds = (req.pinnedPlaceIds ?? []).filter((id) => state.allowed.has(id));
   const messages: MessageParam[] = [
@@ -184,10 +193,10 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
         plannedDayName: weekdayName(jsDay),
         context: req.context,
         previous: previous
-          ? { request: previous.request, title: previous.plan.title, sections: previous.plan.sections.map((s) => ({ heading: s.heading, placeIds: s.places.map((p) => p.id) })) }
+          ? { request: previous.request, title: previous.plan.title, sections: previous.plan.sections.map((s) => ({ heading: s.heading, placeIds: s.places.map((p) => ref(p.id)) })) }
           : null,
-        previousPlaces: (previous?.places ?? []).map((p) => toSummary(p, location.center, jsDay)),
-        pinned: pinnedIds.map((id) => ({ id, name: state.allowed.get(id)?.name ?? id })),
+        previousPlaces,
+        pinned: pinnedIds.map((id) => ({ id: ref(id), name: state.allowed.get(id)?.name ?? id })),
       }),
     },
   ];
@@ -246,7 +255,7 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
         results.push(toolResult(present.id, `Invalid plan: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`, true));
       } else {
         try {
-          const { plan, droppedIds } = validatePlan(parsed.data, {
+          const { plan, droppedIds } = validatePlan(resolvePlanRefs(parsed.data, state.refs), {
             allowed: state.allowed,
             pinnedPlaceIds: pinnedIds,
             plannedJsDay: jsDay,

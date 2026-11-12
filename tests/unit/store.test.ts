@@ -20,6 +20,17 @@ describe("search store", () => {
 describe("env", () => {
   afterEach(() => vi.unstubAllEnvs());
 
+  it("treats empty optional variables as unset", async () => {
+    vi.resetModules();
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("GOOGLE_MAPS_SERVER_KEY", "test-key");
+    vi.stubEnv("DATABASE_URL", "");
+    vi.stubEnv("ADMIN_PASSWORD", "  ");
+    const { serverEnv } = await import("@/lib/env");
+    expect(serverEnv().DATABASE_URL).toBeUndefined();
+    expect(serverEnv().ANTHROPIC_MODEL).toBe("claude-sonnet-5-5");
+  });
+
   it("reads fixture mode", () => {
     vi.stubEnv("PLAN_FIXTURES", "1");
     expect(isFixtureMode()).toBe(true);

@@ -34,7 +34,7 @@ export const TOOL_DEFINITIONS: Anthropic.Beta.Messages.BetaTool[] = [
   },
   {
     name: TOOL_SEARCH,
-    description: `Search Google Maps for real places. Use one call per need (for example one for dinner, one for bars). You may call it several times in one turn; calls run in parallel. At most ${MAX_SEARCHES} calls per plan. Write the query like a Google Maps search ("sushi restaurant", "cocktail bar", "techno club", "family friendly museum"). Use "near" for a neighbourhood or landmark the user mentioned or to keep stops close together (for example "Langstrasse" or the area of the previous stop). Returns places with id, rating, price, category, hours on the planned day, coordinates and distance in metres from the search center.`,
+    description: `Search Google Maps for real places. Use one call per need (for example one for dinner, one for bars). You may call it several times in one turn; calls run in parallel. At most ${MAX_SEARCHES} calls per plan. Write the query like a Google Maps search ("sushi restaurant", "cocktail bar", "techno club", "family friendly museum"). Use "near" for a neighbourhood or landmark the user mentioned or to keep stops close together (for example "Langstrasse" or the area of the previous stop). Returns places with a short id (P1, P2, ...), rating, price, category, hours on the planned day, coordinates and distance in metres from the search center.`,
     strict: true,
     input_schema: {
       type: "object",
@@ -51,7 +51,7 @@ export const TOOL_DEFINITIONS: Anthropic.Beta.Messages.BetaTool[] = [
   },
   {
     name: TOOL_PRESENT,
-    description: `Call this last, exactly once, with the finished plan. Use only placeId values returned by search_places in this conversation; any other id is discarded. 1 to ${MAX_SECTIONS} sections in the order the user will do things, each with 1 to ${MAX_PLACES_PER_SECTION} places, best fit first. Use a timeline (one stop per section, realistic times that respect opening hours) only when the request is a sequence such as dinner then drinks then club; otherwise send an empty timeline.`,
+    description: `Call this last, exactly once, with the finished plan. For placeId use the short id (P1, P2, ...) that search_places returned in this conversation; any other id is discarded. 1 to ${MAX_SECTIONS} sections in the order the user will do things, each with 1 to ${MAX_PLACES_PER_SECTION} places, best fit first. Use a timeline (one stop per section, realistic times that respect opening hours) only when the request is a sequence such as dinner then drinks then club; otherwise send an empty timeline.`,
     strict: true,
     cache_control: { type: "ephemeral" },
     input_schema: {
