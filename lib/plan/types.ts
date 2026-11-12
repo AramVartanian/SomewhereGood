@@ -1,3 +1,5 @@
+import type { RouteLeg } from "@/lib/routes/types";
+
 /** Types shared by the server stream and the client UI. No server imports here. */
 
 export const WHO = ["friends", "parents", "family", "kids", "partner", "solo"] as const;
@@ -78,7 +80,7 @@ export interface TimelineStop {
   placeId: string;
   placeName: string;
   number: number;
-  walkMinutesFromPrevious: number | null;
+  minutesFromPrevious: number | null;
 }
 
 export interface Plan {
@@ -94,6 +96,8 @@ export interface Plan {
   dayName: string;
   timeline: TimelineStop[];
   sections: PlanSection[];
+  /** How to get between consecutive timeline stops (walk or transit). */
+  legs: RouteLeg[];
 }
 
 export type PlanErrorCode =

@@ -110,7 +110,7 @@ function buildTimeline(input: RawPlanInput, ctx: ValidateContext, sectionIds: Se
       label: stripEmDashes(stop.label.trim()),
       placeId: record.id,
       placeName: record.name,
-      walkMinutesFromPrevious: prev ? walkingMinutes(prev.location, record.location) : null,
+      minutesFromPrevious: prev ? walkingMinutes(prev.location, record.location) : null,
     };
   });
 }
@@ -171,6 +171,7 @@ export function validatePlan(input: RawPlanInput, ctx: ValidateContext): { plan:
     reply: stripEmDashes(input.reply?.trim() || FALLBACK_REPLY),
     followUps: (input.followUps ?? []).map((f) => ({ question: stripEmDashes(f.question), options: f.options.map(stripEmDashes) })),
     dayName: WEEKDAY_NAMES[jsDay],
+    legs: [],
     timeline: timeline.map((t) => ({ ...t, number: pins.get(t.placeId)?.number as number })),
     sections: sections.map((s) => ({
       ...s,

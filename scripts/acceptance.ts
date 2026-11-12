@@ -68,7 +68,7 @@ async function main() {
   if (night.plan) {
     check("night out has three or more sections", night.plan.sections.length >= 3, night.plan.sections.map((s) => s.heading).join(" / "));
     check("night out has a timeline", night.plan.timeline.length >= 3);
-    check("walking minutes between stops", night.plan.timeline.slice(1).every((t) => t.walkMinutesFromPrevious !== null));
+    check("walking minutes between stops", night.plan.timeline.slice(1).every((t) => t.minutesFromPrevious !== null));
     const ids = night.plan.sections.flatMap((s) => s.places.map((p) => p.id));
     const exists = await Promise.all(ids.map(placeExists));
     check("every place exists in Google Places", exists.every(Boolean), `${exists.filter(Boolean).length}/${ids.length}`);

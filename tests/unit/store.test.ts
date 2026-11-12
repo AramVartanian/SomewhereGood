@@ -8,7 +8,7 @@ describe("search store", () => {
     const value = {
       request: "Sushi",
       location: "Zurich",
-      plan: { searchId: "a", request: "Sushi", location: "Zurich", title: "T", needs: [], reply: "", followUps: [], dayName: "Friday", timeline: [], sections: [] },
+      plan: { searchId: "a", request: "Sushi", location: "Zurich", title: "T", needs: [], reply: "", followUps: [], dayName: "Friday", legs: [], timeline: [], sections: [] },
       places: [place("p1", 47.37, 8.54)],
     };
     await saveSearch("a", value);

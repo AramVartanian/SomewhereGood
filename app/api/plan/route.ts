@@ -4,6 +4,8 @@ import { anthropicTurn } from "@/lib/agent/model";
 import { PlanFailure, runPlan, type PlanResult } from "@/lib/agent/loop";
 import { isFixtureMode } from "@/lib/env";
 import { replayFixture } from "@/lib/plan/fixture";
+import { addLegs } from "@/lib/plan/legs";
+import { computeLeg, departureFor } from "@/lib/routes/client";
 import { resolveLocation, searchPlaces } from "@/lib/places/client";
 import { allowPlan, clientIp } from "@/lib/ratelimit";
 import { planRequestSchema, type ValidPlanRequest } from "@/lib/plan/request";
@@ -90,6 +92,12 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
       { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: loadSearch, now: () => new Date(), newId: randomUUID },
       signal,
     );
+    if (result.plan.timeline.length > 1) {
+      emit({ type: "step", id: "route", text: "Working out how you get between stops", status: "active" });
+      const now = new Date();
+      result = { ...result, plan: await addLegs(result.plan, computeLeg, (day, time) => departureFor(day, time, now)) };
+      emit({ type: "step", id: "route", text: "Working out how you get between stops", status: "done" });
+    }
     await saveSearch(result.plan.searchId, { request: input.request, location: input.location, plan: result.plan, places: result.places });
     emit({ type: "plan", plan: result.plan });
   } catch (error: unknown) {

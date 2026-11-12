@@ -1,3 +1,4 @@
+import { encodePolyline } from "@/lib/routes/polyline";
 import { encodeEvent } from "@/lib/sse";
 import type { ValidPlanRequest } from "./request";
 import { ERROR_MESSAGES, type Plan, type PlanEvent, type PlanPlace } from "./types";
@@ -52,9 +53,21 @@ function fixturePlan(req: ValidPlanRequest, searchId: string): Plan {
       : "Sushi at 19:30, then a four minute walk to proper cocktails.",
     followUps: refined ? [] : [{ question: "What music do you want later?", options: ["House/Techno", "Hip-hop", "Charts"] }],
     dayName: "Saturday",
+    legs: [
+      {
+        fromPlaceId: dinner.id,
+        toPlaceId: bar.id,
+        mode: "walk",
+        minutes: 4,
+        estimated: false,
+        segments: [
+          { mode: "walk", minutes: 4, paths: [encodePolyline([{ lat: dinner.lat, lng: dinner.lng }, { lat: 47.3736, lng: 8.5396 }, { lat: bar.lat, lng: bar.lng }])], line: null, color: null, fromStop: null, toStop: null, stops: null },
+        ],
+      },
+    ],
     timeline: [
-      { time: "19:30", label: "Dinner", placeId: dinner.id, placeName: dinner.name, number: 1, walkMinutesFromPrevious: null },
-      { time: "22:00", label: "Drinks", placeId: bar.id, placeName: bar.name, number: 2, walkMinutesFromPrevious: 4 },
+      { time: "19:30", label: "Dinner", placeId: dinner.id, placeName: dinner.name, number: 1, minutesFromPrevious: null },
+      { time: "22:00", label: "Drinks", placeId: bar.id, placeName: bar.name, number: 2, minutesFromPrevious: 4 },
     ],
     sections: [
       { heading: "Japanese dinner", subtitle: "Dressy start", places: [dinner, dinnerAlt] },

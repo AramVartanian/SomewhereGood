@@ -8,6 +8,9 @@ import { anthropicTurn } from "@/lib/agent/model";
 import { runPlan } from "@/lib/agent/loop";
 import { resolveLocation, searchPlaces } from "@/lib/places/client";
 import { planRequestSchema } from "@/lib/plan/request";
+import { addLegs } from "@/lib/plan/legs";
+import { computeLeg, departureFor } from "@/lib/routes/client";
+import { describeLeg } from "@/lib/routes/describe";
 
 async function main() {
   const [request, location = "Zurich"] = process.argv.slice(2);
@@ -18,7 +21,7 @@ async function main() {
   const started = Date.now();
   const elapsed = () => `${((Date.now() - started) / 1000).toFixed(1)}s`;
 
-  const result = await runPlan(
+  const planned = await runPlan(
     planRequestSchema.parse({ request, location }),
     (event) => {
       if (event.type === "step") console.log(`[${elapsed()}] ${event.status === "done" ? "done  " : "start "} ${event.text}`);
@@ -27,12 +30,15 @@ async function main() {
     { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: async () => null, now: () => new Date(), newId: randomUUID },
     AbortSignal.timeout(60_000),
   );
+  const now = new Date();
+  const result = { ...planned, plan: await addLegs(planned.plan, computeLeg, (day, time) => departureFor(day, time, now)) };
+  for (const leg of result.plan.legs) console.log(`  route: ${describeLeg(leg)}${leg.estimated ? " [estimate]" : ""}`);
 
   console.log(`\n${result.plan.title}  (${elapsed()}, ${result.toolCalls} tool calls, ${result.droppedIds.length} dropped, ${result.plan.dayName})`);
   console.log(`  reply: ${result.plan.reply}`);
   for (const f of result.plan.followUps) console.log(`  ? ${f.question}  [${f.options.join(" | ")}]`);
   for (const stop of result.plan.timeline) {
-    console.log(`  ${stop.time}  ${stop.placeName}${stop.walkMinutesFromPrevious ? `  (${stop.walkMinutesFromPrevious} min walk)` : ""}`);
+    console.log(`  ${stop.time}  ${stop.placeName}${stop.minutesFromPrevious ? `  (${stop.minutesFromPrevious} min walk)` : ""}`);
   }
   for (const section of result.plan.sections) {
     console.log(`\n## ${section.heading}: ${section.subtitle}`);

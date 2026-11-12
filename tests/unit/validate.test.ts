@@ -76,8 +76,8 @@ describe("validatePlan", () => {
   it("adds walking minutes between timeline stops and numbers pins in timeline order", () => {
     const { plan } = validatePlan(input(), ctx());
     expect(plan.timeline.map((t) => t.number)).toEqual([1, 2, 3]);
-    expect(plan.timeline[0].walkMinutesFromPrevious).toBeNull();
-    expect(plan.timeline[1].walkMinutesFromPrevious).toBeGreaterThan(0);
+    expect(plan.timeline[0].minutesFromPrevious).toBeNull();
+    expect(plan.timeline[1].minutesFromPrevious).toBeGreaterThan(0);
     expect(plan.timeline[1].placeName).toBe("Kronenhalle Bar");
   });
 

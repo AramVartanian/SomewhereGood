@@ -32,7 +32,7 @@ export function Timeline({ stops }: { stops: TimelineStop[] }) {
 function Stop({ stop }: { stop: TimelineStop }) {
   return (
     <>
-      {stop.walkMinutesFromPrevious !== null && <Transfer minutes={stop.walkMinutesFromPrevious} />}
+      {stop.minutesFromPrevious !== null && <Transfer minutes={stop.minutesFromPrevious} />}
       <li className="relative flex gap-4 py-2.5 pl-5">
         <span className="absolute -left-[7px] top-4 size-3 rounded-full bg-red" aria-hidden="true" />
         <span className="min-w-[62px] font-serif text-xl text-red">{stop.time}</span>

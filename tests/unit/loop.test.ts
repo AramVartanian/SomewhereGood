@@ -179,7 +179,7 @@ describe("runPlan", () => {
     const previous: StoredSearch = {
       request: "Sushi then cocktails",
       location: "Zurich",
-      plan: { searchId: "old", request: "x", location: "Zurich", title: "Old", needs: [], reply: "", followUps: [], dayName: "Friday", timeline: [], sections: [{ heading: "Dinner", subtitle: "", places: [] }] },
+      plan: { searchId: "old", request: "x", location: "Zurich", title: "Old", needs: [], reply: "", followUps: [], dayName: "Friday", legs: [], timeline: [], sections: [{ heading: "Dinner", subtitle: "", places: [] }] },
       places: [sushi, bar] as PlaceRecord[],
     };
     const model = scripted([message([toolUse("p", "present_plan", { ...PRESENT, timeline: [], sections: [PRESENT.sections[1]] })])]);
