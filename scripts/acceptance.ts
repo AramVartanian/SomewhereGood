@@ -56,7 +56,7 @@ function check(name: string, ok: boolean, detail = ""): void {
 }
 
 async function main() {
-  const baseUrl = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
+  const baseUrl = (process.argv[2] ?? "http://localhost:4747").replace(/\/$/, "");
   console.log(`Acceptance checks against ${baseUrl}\n`);
 
   const night = await runPlan(baseUrl, {

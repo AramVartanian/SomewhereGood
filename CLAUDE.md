@@ -24,6 +24,8 @@ Next.js App Router, TypeScript, Tailwind, Anthropic SDK (tool use), Google Place
 
 Keep `.env.example` up to date. Never commit real keys.
 
+Local dev runs on a fixed port, **4747** (`npm run dev`), so it does not clash with other projects. The Google browser key allows `http://localhost:4747/*`; do not change the port without updating the key.
+
 ## Rules
 - Never show a place the model invented. Only places returned by Google Places in the current request; the server validates every placeId before rendering.
 - Thinking steps shown to users must reflect real backend work (tool calls), not fake timers.
