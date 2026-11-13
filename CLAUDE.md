@@ -42,3 +42,8 @@ Local dev runs on a fixed port, **4747** (`npm run dev`), so it does not clash w
 - Start in plan mode for each phase, confirm the plan, then build.
 - Work in small commits per feature.
 - Run lint, typecheck and the acceptance checks in `docs/PRD.md` before calling a phase done.
+
+## Skills and code map
+- Project skills live in `.claude/skills/`: emil-design-eng (UI polish, motion), product-lens, brainstorming, and the marketing set (copywriting, copy-editing, marketing-psychology, social, launch, content-strategy, customer-research, analytics, community-marketing). Use the design skills for any UI work and the marketing set for landing copy, Instagram content and launch planning.
+- Plugins installed at user level (in ~/.claude) load automatically in this project too.
+- If `graphify-out/GRAPH_REPORT.md` exists, read it before exploring the codebase, and run `graphify update .` after larger code changes.
