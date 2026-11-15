@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db/client";
 import { searches } from "@/lib/db/schema";
 import type { Plan, PlanContext, PlanErrorCode } from "@/lib/plan/types";
+import { appVariant } from "@/lib/variant";
 
 export interface SearchLog {
   id: string;
@@ -33,6 +34,7 @@ export async function recordSearch(log: SearchLog): Promise<void> {
       durationMs: log.durationMs,
       status: log.errorCode ? "error" : "ok",
       errorCode: log.errorCode,
+      variant: appVariant(),
     });
   } catch (error: unknown) {
     console.error("recordSearch failed", { id: log.id, detail: error instanceof Error ? error.message : String(error) });

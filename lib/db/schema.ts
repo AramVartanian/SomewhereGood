@@ -20,8 +20,10 @@ export const searches = pgTable(
     status: searchStatus("status").notNull(),
     errorCode: text("error_code"),
     utm: jsonb("utm"),
+    /** Product version that served the search (Git branch), for A/B comparison. */
+    variant: text("variant"),
   },
-  (t) => [index("searches_created_at_idx").on(t.createdAt), index("searches_session_idx").on(t.sessionId)],
+  (t) => [index("searches_created_at_idx").on(t.createdAt), index("searches_session_idx").on(t.sessionId), index("searches_variant_idx").on(t.variant)],
 );
 
 export const paidRequests = pgTable(
@@ -48,6 +50,7 @@ export const events = pgTable(
     sessionId: text("session_id"),
     name: text("name").notNull(),
     props: jsonb("props"),
+    variant: text("variant"),
   },
   (t) => [index("events_created_at_idx").on(t.createdAt), index("events_name_idx").on(t.name)],
 );

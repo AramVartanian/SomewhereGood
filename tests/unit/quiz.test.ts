@@ -46,3 +46,12 @@ describe("custom answers", () => {
     expect(text).toBe("Parents, 2 people. Time: an evening.");
   });
 });
+
+describe("when question", () => {
+  it("adds the day to the request and the plan settings", () => {
+    const a = { ...EMPTY_ANSWERS, who: "partner" as const, when: "tonight" as const };
+    expect(answersToRequest(a)).toBe("A date / partner, 2 people. When: Tonight.");
+    expect(answersToContext(a).when).toBe("tonight");
+    expect(answersToRequest({ ...EMPTY_ANSWERS, custom: { when: "Saturday afternoon" } })).toBe("Friends, 2 people. When: Saturday afternoon.");
+  });
+});

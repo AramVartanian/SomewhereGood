@@ -5,18 +5,20 @@ import {
   ENERGY_OPTIONS,
   labelOf,
   VIBE_OPTIONS,
+  WHEN_OPTIONS,
   WHO_OPTIONS,
   type Duration,
   type Vibe,
 } from "./options";
-import type { Budget, Distance, Energy, PlanContext, Who } from "./types";
+import type { Budget, Distance, Energy, PlanContext, When, Who } from "./types";
 
 /** Questions that offer tiles plus a free-text answer of your own. */
-export type CustomKey = "who" | "budget" | "duration" | "distance" | "vibes" | "energy";
+export type CustomKey = "who" | "when" | "budget" | "duration" | "distance" | "vibes" | "energy";
 
 export interface QuizAnswers {
   who: Who | null;
   size: number;
+  when: When | null;
   budget: Budget | null;
   duration: Duration | null;
   distance: Distance | null;
@@ -30,6 +32,7 @@ export interface QuizAnswers {
 export const EMPTY_ANSWERS: QuizAnswers = {
   who: null,
   size: 2,
+  when: null,
   budget: null,
   duration: null,
   distance: null,
@@ -54,6 +57,7 @@ function answer(label: string | null, custom: string | null): string | null {
 /** Same wording as the prototype, so the planner gets a natural request. */
 export function answersToRequest(a: QuizAnswers): string {
   const who = answer(labelOf(WHO_OPTIONS, a.who), own(a, "who")) ?? "Friends";
+  const when = answer(labelOf(WHEN_OPTIONS, a.when), own(a, "when"));
   const budget = answer(labelOf(BUDGET_OPTIONS, a.budget), own(a, "budget"));
   const time = answer(labelOf(DURATION_OPTIONS, a.duration), own(a, "duration"));
   const travel = answer(labelOf(DISTANCE_OPTIONS, a.distance), own(a, "distance"));
@@ -61,6 +65,7 @@ export function answersToRequest(a: QuizAnswers): string {
   const energy = answer(labelOf(ENERGY_OPTIONS, a.energy), own(a, "energy"));
   const parts = [
     `${who}, ${a.size} ${a.size === 1 ? "person" : "people"}.`,
+    when && `When: ${when}.`,
     budget && `Budget per person: ${budget}.`,
     time && `Time: ${time}.`,
     travel && `Max travel: ${travel}.`,
@@ -76,7 +81,7 @@ export function answersToContext(a: QuizAnswers): PlanContext {
     who: a.who,
     size: a.size,
     budget: a.budget,
-    when: a.duration === "16" ? "weekend" : null,
+    when: a.when ?? (a.duration === "16" ? "weekend" : null),
     distance: a.distance,
     energy: a.energy,
   };

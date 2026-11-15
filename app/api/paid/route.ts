@@ -5,6 +5,7 @@ import { events, paidRequests } from "@/lib/db/schema";
 import { loadSearch } from "@/lib/plan/store";
 import { allow, clientIp } from "@/lib/ratelimit";
 import { sessionIdFrom } from "@/lib/session";
+import { appVariant } from "@/lib/variant";
 
 const paidSchema = z.object({
   searchId: z.string().uuid().nullable(),
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
       notes: [request && `Request: ${request}`, notes].filter(Boolean).join("\n\n") || null,
       planSnapshot: stored?.plan ?? null,
     });
-    await db.insert(events).values({ name: "paid_submitted", props: { searchId }, sessionId: sessionIdFrom(req) });
+    await db.insert(events).values({ name: "paid_submitted", props: { searchId }, sessionId: sessionIdFrom(req), variant: appVariant() });
   } catch (error: unknown) {
     console.error("paid insert failed", { detail: error instanceof Error ? error.message : String(error) });
     return NextResponse.json({ success: false, error: "We could not save your request. Please try again." }, { status: 500 });

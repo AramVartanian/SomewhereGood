@@ -4,6 +4,7 @@ import { EVENT_NAMES } from "@/lib/analytics";
 import { getDb } from "@/lib/db/client";
 import { events } from "@/lib/db/schema";
 import { sessionIdFrom } from "@/lib/session";
+import { appVariant } from "@/lib/variant";
 
 const MAX_BODY_BYTES = 2_048;
 
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
   const db = getDb();
   if (db) {
     try {
-      await db.insert(events).values({ name: parsed.data.name, props: parsed.data.props ?? null, sessionId: sessionIdFrom(req) });
+      await db.insert(events).values({ name: parsed.data.name, props: parsed.data.props ?? null, sessionId: sessionIdFrom(req), variant: appVariant() });
     } catch (error: unknown) {
       console.error("event insert failed", { name: parsed.data.name, detail: error instanceof Error ? error.message : String(error) });
     }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { track } from "@/lib/analytics";
-import { BUDGET_OPTIONS, DISTANCE_OPTIONS, DURATION_OPTIONS, ENERGY_OPTIONS, VIBE_OPTIONS, WHO_OPTIONS, type Option } from "@/lib/plan/options";
+import { BUDGET_OPTIONS, DISTANCE_OPTIONS, DURATION_OPTIONS, ENERGY_OPTIONS, VIBE_OPTIONS, WHEN_OPTIONS, WHO_OPTIONS, type Option } from "@/lib/plan/options";
 import { answersToContext, answersToRequest, EMPTY_ANSWERS, type CustomKey, type QuizAnswers } from "@/lib/plan/quiz";
 import { browserStorage, startPlan } from "@/lib/plan/url";
 
@@ -13,15 +13,16 @@ const AUTO_ADVANCE_MS = 220;
 const MIN_SIZE = 1;
 const MAX_SIZE = 20;
 
-type SingleKey = "who" | "budget" | "duration" | "distance" | "energy";
+type SingleKey = "who" | "when" | "budget" | "duration" | "distance" | "energy";
 
-type Question =
+export type Question =
   | { kind: "one"; key: SingleKey; title: string; hint: string; options: Option<string>[]; placeholder: string }
   | { kind: "size"; title: string; hint: string }
   | { kind: "multi"; title: string; hint: string; placeholder: string }
   | { kind: "text"; title: string; hint: string };
 
-const QUESTIONS: Question[] = [
+/** The classic questionnaire behind "Answer a few quick questions". */
+export const DEFAULT_QUESTIONS: Question[] = [
   { kind: "one", key: "who", title: "Who are you with?", hint: "Pick the group you're planning for.", options: WHO_OPTIONS, placeholder: "e.g. my cousins from Berlin" },
   { kind: "size", title: "How many people?", hint: "Including you." },
   { kind: "one", key: "budget", title: "Budget per person?", hint: "For the whole activity, roughly.", options: BUDGET_OPTIONS, placeholder: "e.g. around CHF 50" },
@@ -85,7 +86,26 @@ function CustomField({ value, placeholder, onChange, onSubmit }: { value: string
   );
 }
 
-export function Quiz() {
+/** Reusable question for "when", used by the click-through flow. */
+export const WHEN_QUESTION: Question = {
+  kind: "one",
+  key: "when",
+  title: "When is it happening?",
+  hint: "So opening hours fit.",
+  options: WHEN_OPTIONS,
+  placeholder: "e.g. Saturday afternoon",
+};
+
+
+interface QuizProps {
+  questions?: Question[];
+  /** Analytics source, e.g. "quiz" or "flow". */
+  source?: string;
+  finishLabel?: string;
+}
+
+export function Quiz({ questions = DEFAULT_QUESTIONS, source = "quiz", finishLabel = "Show my plan" }: QuizProps) {
+  const QUESTIONS = questions;
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswers>(EMPTY_ANSWERS);
@@ -95,7 +115,7 @@ export function Quiz() {
   const customText = key ? (answers.custom[key] ?? "") : "";
 
   const finish = (final: QuizAnswers) => {
-    track("search_started", { source: "quiz" });
+    track("search_started", { source });
     router.push(startPlan(answersToRequest(final), "Zurich", answersToContext(final), browserStorage()));
   };
   const next = (current: QuizAnswers = answers) => {
@@ -189,7 +209,7 @@ export function Quiz() {
             disabled={!answered(q, answers)}
             className="inline-flex items-center gap-2 rounded-full bg-red px-7 py-3.5 font-semibold text-white hover:bg-red-dark disabled:opacity-40"
           >
-            {isLast ? "Show my plan" : "Next"} <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
+            {isLast ? finishLabel : "Next"} <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
       </div>

@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack -p 4747",
     "build": "next build --turbopack",
     "start": "next start -p 4747",
-    "lint": "eslint",
+    "lint": "eslint app components lib tests scripts middleware.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
