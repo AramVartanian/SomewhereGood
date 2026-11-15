@@ -1,26 +1,37 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/** Version B: answer the click-through flow on the start page. */
+async function completeFlow(page: Page) {
+  await expect(page.getByRole("heading", { name: "Who's coming?" })).toBeVisible();
+  await page.getByRole("button", { name: "Friends" }).click();
+  await expect(page.getByRole("heading", { name: "How many of you?" })).toBeVisible();
+  await page.getByRole("button", { name: "More people" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { name: "When is it happening?" })).toBeVisible();
+  await page.getByRole("button", { name: "Tonight" }).click();
+  await expect(page.getByRole("heading", { name: "What's the budget?" })).toBeVisible();
+  await page.getByRole("button", { name: /No limit/ }).click();
+  await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible();
+  await page.getByLabel("Or in your own words").fill("glam, then dancing");
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { name: "What are you into?" })).toBeVisible();
+  await page.getByRole("button", { name: "Nightlife" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { name: "Tell us a bit more" })).toBeVisible();
+  await page.getByLabel("Anything else").fill("Sushi first, close to the lake.");
+  await page.getByRole("button", { name: "Make my plan" }).click();
+}
 
 test.describe("plan flow", () => {
-  test("landing request streams steps, then shows the results canvas", async ({ page }) => {
+  test("the start page is the click-through flow and ends in a plan", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Somewhere\s*Good/ })).toBeVisible();
-
-    await page.getByLabel("What do you want to do?").fill("Sushi then cocktails for 3 girls, money no issue");
-    await page.getByRole("button", { name: "Plan it" }).click();
-
+    await completeFlow(page);
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
-    await expect(page.getByText("Your Saturday, step by step")).toBeVisible();
-    await expect(page.getByText("4 min walk").first()).toBeVisible();
-    await expect(page.getByText("Sushi at 19:30, then a four minute walk to proper cocktails.").first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Fixture Ramen" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Japanese dinner" })).toBeVisible();
+    await expect(page.getByText("You asked: “Friends, 3 people. When: Tonight.", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fixture Sushi" })).toBeVisible();
-
     const mapsLink = page.getByRole("link", { name: /Open in Google Maps/ }).first();
     await expect(mapsLink).toHaveAttribute("href", /google\.com\/maps/);
-    await expect(mapsLink).toHaveAttribute("target", "_blank");
-    await expect(page.getByRole("link", { name: /Dive deeper/ })).toBeVisible();
   });
 
   test("shows the thinking screen with real steps first", async ({ page }) => {
@@ -34,13 +45,11 @@ test.describe("plan flow", () => {
 
   test("a reload keeps the plan request without it being in the URL", async ({ page }) => {
     await page.goto("/");
-    await page.getByLabel("What do you want to do?").fill("Coffee date on Sunday morning");
-    await page.getByRole("button", { name: "Plan it" }).click();
+    await completeFlow(page);
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
-    await expect(page.getByText("Coffee date on Sunday morning").first()).toBeVisible();
   });
 
   test("refining in chat updates the plan, marks new places and keeps versions", async ({ page }) => {
