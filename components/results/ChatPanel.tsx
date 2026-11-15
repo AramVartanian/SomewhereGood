@@ -165,7 +165,11 @@ export function ChatPanel(props: ChatPanelProps) {
 
   if (variant === "sidebar") {
     return (
-      <aside className="sticky top-4 flex h-[calc(100dvh-2rem)] flex-col rounded-[20px] border border-line bg-paper" aria-label="Chat with your planner">
+      <aside className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col rounded-[20px] border border-line bg-paper" aria-label="Chat with your planner">
+        <div className="border-b border-line px-4 py-3">
+          <h2 className="font-serif text-xl text-red">Your planner</h2>
+          <p className="text-xs text-muted">Ask anything or tap an answer to change the plan.</p>
+        </div>
         <div className="flex-1 overflow-y-auto p-4">
           <Thread {...props} />
         </div>

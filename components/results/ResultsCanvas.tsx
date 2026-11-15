@@ -11,6 +11,7 @@ import { ChatPanel, type SendFn } from "./ChatPanel";
 import { DiveDeeper } from "./DiveDeeper";
 import { AltCard, PlaceCard } from "./PlaceCard";
 import { MapLegend, mapsConfigured, PlaceMap } from "./PlaceMap";
+import { PAGE_CONTAINER } from "@/components/SiteHeader";
 import { Timeline } from "./Timeline";
 
 /** Tailwind's xl breakpoint, where the chat moves into a sidebar. */
@@ -82,11 +83,11 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
 
   return (
     <>
-      <div className="mx-auto max-w-[1680px] gap-6 px-4 sm:px-5 lg:grid lg:grid-cols-2 xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className={`${PAGE_CONTAINER} gap-6 pt-6 lg:grid lg:grid-cols-2 lg:items-start xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,0.9fr)]`}>
         {isWide && <ChatPanel variant="sidebar" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} />}
 
         <main className={`min-w-0 pb-56 xl:pb-10 ${busy ? "opacity-60 transition-opacity" : ""}`} aria-busy={busy}>
-          <div className="pt-4">
+          <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wide text-red">
                 <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {plan.dayName} · {cityOf(plan.location)}
@@ -144,10 +145,20 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         </main>
 
         {hasMap && (
-          <div className="sticky top-4 hidden h-[calc(100dvh-2rem)] overflow-hidden rounded-[20px] border border-line lg:block">
-            {map}
-            <MapLegend />
-          </div>
+          <section className="sticky top-20 hidden overflow-hidden rounded-[20px] border border-line bg-paper lg:block" aria-labelledby="map-heading">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
+              <div>
+                <h2 id="map-heading" className="font-serif text-xl text-red">
+                  Map and route
+                </h2>
+                <p className="text-xs text-muted">
+                  {plan.legs.length > 0 ? "Tap a line or a step to see that part of the way." : "Numbers match the cards."}
+                </p>
+              </div>
+              <MapLegend inline />
+            </div>
+            <div className="h-[min(62vh,620px)]">{map}</div>
+          </section>
         )}
       </div>
 
@@ -161,7 +172,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         </button>
       )}
       {mapOpen && (
-        <div className="fixed inset-0 z-40 bg-cream lg:hidden" role="dialog" aria-modal="true" aria-label="Map of your plan">
+        <div className="fixed inset-0 z-50 bg-cream lg:hidden" role="dialog" aria-modal="true" aria-label="Map of your plan">
           <button
             type="button"
             onClick={() => setMapOpen(false)}
