@@ -6,6 +6,7 @@ import { track } from "@/lib/analytics";
 import type { PlanContext, PlanRequestBody } from "@/lib/plan/types";
 import { browserStorage, readPlanRequest } from "@/lib/plan/url";
 import { usePlanStream } from "@/lib/plan/usePlanStream";
+import { useIsClient } from "@/lib/useIsClient";
 import { ThinkingScreen } from "@/components/thinking/ThinkingScreen";
 import { ErrorState } from "./ErrorState";
 import { ResultsCanvas } from "./ResultsCanvas";
@@ -16,7 +17,7 @@ const RETRYABLE = new Set(["places_unavailable", "ai_unavailable", "timeout", "i
 export function PlanView() {
   const router = useRouter();
   const params = useSearchParams();
-  // useSearchParams makes this render on the client only, so sessionStorage is available here.
+  // The request lives in sessionStorage, which only exists in the browser; see the isClient gate below.
   const handoff = useRef(readPlanRequest(params, browserStorage()));
   const initial = useRef<PlanRequestBody | null>(handoff.current.body);
   const { state, run, select, feedback } = usePlanStream();
@@ -68,7 +69,9 @@ export function PlanView() {
     });
   }, []);
 
-  if (!initial.current || !context) return null;
+  const isClient = useIsClient();
+  // Server render and hydration show nothing, so they match; the browser then renders the plan.
+  if (!isClient || !initial.current || !context) return null;
   const request = initial.current.request;
 
   if (state.phase === "error" && state.error) {

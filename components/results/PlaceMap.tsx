@@ -262,21 +262,24 @@ export function PlaceMap(props: PlaceMapProps) {
   );
 }
 
-export function MapLegend() {
-  return (
-    <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col gap-1 rounded-xl bg-white/95 px-3 py-2 text-[11px] text-ink shadow">
-      <span className="flex items-center gap-2">
+/** Legend: in the map card's heading on desktop, floating on the full-screen mobile map. */
+export function MapLegend({ inline = false }: { inline?: boolean }) {
+  const items = (
+    <>
+      <span className="flex items-center gap-1.5">
         <span className="grid size-4 place-items-center rounded-full bg-red text-[9px] font-bold text-white">1</span> Main pick
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex items-center gap-1.5">
         <span className="grid h-4 min-w-4 place-items-center rounded-full border-2 border-red bg-white px-0.5 text-[8px] font-bold text-red">1a</span> Alternative
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex items-center gap-1.5">
         <span className="w-4 border-t-[3px] border-dotted border-red" /> Walk
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex items-center gap-1.5">
         <span className="w-4 border-t-[3px] border-ink" /> Tram, bus, train
       </span>
-    </div>
+    </>
   );
+  if (inline) return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">{items}</div>;
+  return <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col gap-1 rounded-xl bg-white/95 px-3 py-2 text-[11px] text-ink shadow">{items}</div>;
 }

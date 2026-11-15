@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import { SiteHeader } from "@/components/SiteHeader";
 import { Inter, Playfair_Display } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -44,14 +44,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
       <body className="min-h-dvh bg-cream text-ink">
-        <header className="mx-auto flex max-w-[1100px] items-center justify-between px-5 py-4">
-          <Link href="/" className="font-serif text-[22px] font-bold tracking-tight text-red">
-            Somewhere <i className="font-medium">Good</i>
-          </Link>
-          <Link href="/personal" className="text-sm text-muted hover:text-red">
-            Personal plans
-          </Link>
-        </header>
+        <SiteHeader />
         {children}
         <footer className="px-5 pb-10 pt-5 text-center text-xs text-muted">
           Somewhere Good · Zurich · Place data from Google Maps. Opening times can change, check before you go.
