@@ -94,10 +94,10 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
       signal,
     );
     if (result.plan.timeline.length > 1) {
-      emit({ type: "step", id: "route", text: "Working out how you get between stops", status: "active" });
+      emit({ type: "step", id: "route", text: "Working out the walk and tram in between", status: "active" });
       const now = new Date();
       result = { ...result, plan: await addLegs(result.plan, computeLeg, (day, time) => departureFor(day, time, now)) };
-      emit({ type: "step", id: "route", text: "Working out how you get between stops", status: "done" });
+      emit({ type: "step", id: "route", text: "Working out the walk and tram in between", status: "done" });
     }
     await saveSearch(result.plan.searchId, { request: input.request, location: input.location, plan: result.plan, places: result.places });
     emit({ type: "plan", plan: result.plan });

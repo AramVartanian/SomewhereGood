@@ -26,18 +26,18 @@ export const TOOL_DEFINITIONS: Anthropic.Beta.Messages.BetaTool[] = [
   {
     name: TOOL_NOTE_NEEDS,
     description:
-      "Call this first, once. Record what the user needs as 2 to 6 short chips (2 or 3 words each, for example 'Sushi dinner', 'Clubbing after', 'No budget limit', '3 people'). These are shown to the user while you search.",
+      "Call this first, once. Record what the user needs as 2 to 6 short chips (2 or 3 words each, for example 'Sushi dinner', 'Clubbing after', 'No budget limit', '3 people'). These are shown to the user while you search. vibe is one playful line, 4 to 9 words, about the plan you are about to make, in the spirit of the request, shown as the first step (for example 'Cooking up the chicest girls' night in town', 'Planning a cosy Sunday your parents will love', 'Finding the swaggiest afternoon in Zurich'). Write a fresh line for this exact request; never reuse these examples. No emojis, no em dashes, no place names.",
     strict: true,
     input_schema: {
       type: "object",
-      properties: { needs: { type: "array", items: { type: "string" } } },
-      required: ["needs"],
+      properties: { needs: { type: "array", items: { type: "string" } }, vibe: { type: "string" } },
+      required: ["needs", "vibe"],
       additionalProperties: false,
     },
   },
   {
     name: TOOL_SEARCH,
-    description: `Search Google Maps for real places. Use one call per need (for example one for dinner, one for bars). You may call it several times in one turn; calls run in parallel. At most ${MAX_SEARCHES} calls per plan. Write the query like a Google Maps search ("sushi restaurant", "cocktail bar", "techno club", "family friendly museum"). Use "near" for a neighbourhood or landmark the user mentioned or to keep stops close together (for example "Langstrasse" or the area of the previous stop). Returns places with a short id (P1, P2, ...), rating, price, category, hours on the planned day, coordinates and distance in metres from the search center.`,
+    description: `Search Google Maps for real places. Use one call per need (for example one for dinner, one for bars). You may call it several times in one turn; calls run in parallel. At most ${MAX_SEARCHES} calls per plan. Write the query like a Google Maps search ("sushi restaurant", "cocktail bar", "techno club", "family friendly museum"). Use "near" for a neighbourhood or landmark the user mentioned or to keep stops close together (for example "Langstrasse" or the area of the previous stop). status is one playful line, 4 to 9 words, shown to the user while this search runs: what you are hunting for, in the spirit of their request (for example 'Sniping the chicest sushi counter in town', 'Hunting down cake worth the walk', 'Scouting a terrace with a lake view'). Write a fresh line for this exact search, never these examples, and vary it per search. No emojis, no em dashes, no place names. Returns places with a short id (P1, P2, ...), rating, price, category, hours on the planned day, coordinates and distance in metres from the search center.`,
     strict: true,
     input_schema: {
       type: "object",
@@ -47,8 +47,9 @@ export const TOOL_DEFINITIONS: Anthropic.Beta.Messages.BetaTool[] = [
         priceLevels: { type: ["array", "null"], items: { type: "string", enum: [...MODEL_PRICE_LEVELS] } },
         openNow: { type: ["boolean", "null"] },
         maxResults: { type: "integer" },
+        status: { type: "string" },
       },
-      required: ["query", "near", "priceLevels", "openNow", "maxResults"],
+      required: ["query", "near", "priceLevels", "openNow", "maxResults", "status"],
       additionalProperties: false,
     },
   },
@@ -132,6 +133,7 @@ export const TOOL_DEFINITIONS: Anthropic.Beta.Messages.BetaTool[] = [
 
 export const noteNeedsInput = z.object({
   needs: z.array(z.string().trim().min(1).max(40)).min(1).max(8),
+  vibe: z.string().max(200).optional(),
 });
 
 export const searchInput = z.object({
@@ -140,6 +142,7 @@ export const searchInput = z.object({
   priceLevels: z.array(z.enum(MODEL_PRICE_LEVELS)).nullable(),
   openNow: z.boolean().nullable(),
   maxResults: z.number().int().transform((n) => Math.min(Math.max(n, 1), MAX_RESULTS_PER_SEARCH)),
+  status: z.string().max(200).optional(),
 });
 
 export type SearchInput = z.infer<typeof searchInput>;
@@ -179,6 +182,29 @@ export function toGooglePriceLevels(levels: SearchInput["priceLevels"]): PriceLe
   return levels ? levels.map((l) => `PRICE_LEVEL_${l}` as PriceLevel) : null;
 }
 
+/** Longest playful line we show; longer ones are cut at a word. */
+const MAX_LINE_CHARS = 70;
+
+/**
+ * Cleans a line the model wrote for the thinking steps: no emojis, no em or en
+ * dashes, one short line. Null when nothing usable is left.
+ */
+export function playfulLine(text: string | undefined): string | null {
+  const clean = (text ?? "")
+    .replace(/\p{Extended_Pictographic}|\uFE0F/gu, "")
+    .replace(/\s*[\u2013\u2014]\s*/g, ", ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.,;:]+$/, "");
+  if (clean.length < 3) return null;
+  if (clean.length <= MAX_LINE_CHARS) return clean;
+  const cut = clean.slice(0, MAX_LINE_CHARS);
+  return cut.slice(0, cut.lastIndexOf(" ") > 20 ? cut.lastIndexOf(" ") : MAX_LINE_CHARS).replace(/[,;:]$/, "");
+}
+
+/** The model's playful line for this search, or a plain fallback. Either way it is one real search. */
 export function searchStepText(input: SearchInput): string {
-  return input.near ? `Searching Google Maps for ${input.query} near ${input.near}` : `Searching Google Maps for ${input.query}`;
+  const line = playfulLine(input.status);
+  if (line) return line;
+  return input.near ? `Scouting Google Maps for ${input.query} near ${input.near}` : `Scouting Google Maps for ${input.query}`;
 }

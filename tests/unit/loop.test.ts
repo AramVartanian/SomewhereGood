@@ -90,11 +90,11 @@ describe("runPlan", () => {
     expect(result.toolCalls).toBe(4);
     expect(events).toContainEqual({ type: "needs", needs: ["Sushi", "Cocktails", "3 people"] });
     const stepTexts = events.filter((e) => e.type === "step").map((e) => (e as { text: string }).text);
-    expect(stepTexts[0]).toBe("Understanding what you need");
-    expect(stepTexts).toContain("Searching Google Maps for sushi restaurant");
-    expect(stepTexts).toContain("Searching Google Maps for cocktail bar near Bahnhofstrasse");
-    expect(stepTexts).toContain("Comparing 2 places on rating, price and distance");
-    expect(stepTexts.at(-1)).toBe("Building your plan");
+    expect(stepTexts[0]).toBe("Reading the vibe");
+    expect(stepTexts).toContain("Scouting Google Maps for sushi restaurant");
+    expect(stepTexts).toContain("Scouting Google Maps for cocktail bar near Bahnhofstrasse");
+    expect(stepTexts).toContain("Weighing up 2 spots on rating, price and distance");
+    expect(stepTexts.at(-1)).toBe("Putting the finishing touches on your plan");
     expect(d.search).toHaveBeenCalledWith(expect.objectContaining({ priceLevels: ["PRICE_LEVEL_EXPENSIVE"], radiusM: 1500 }));
   });
 
@@ -120,7 +120,7 @@ describe("runPlan", () => {
     const result = await runPlan(request, emit, deps(model, { forecast: vi.fn(async () => week) }), signal);
 
     // Assert
-    expect(events).toContainEqual({ type: "step", id: "weather", text: "Checking the weather", status: "done" });
+    expect(events).toContainEqual({ type: "step", id: "weather", text: "Checking if you need an umbrella", status: "done" });
     expect(firstMessage).toContain("Weather forecast from Google for the coming days:");
     expect(firstMessage).toContain("daytime Light rain 0 (60% chance of rain)");
     expect(result.plan.weather).toMatchObject({ dayName: result.plan.dayName, kind: expect.any(String), minC: 3, maxC: 8 });
@@ -137,6 +137,24 @@ describe("runPlan", () => {
     // Assert
     expect(result.plan.weather).toBeNull();
     expect(events).toContainEqual({ type: "step", id: "weather", text: "No forecast right now, planning without it", status: "done" });
+  });
+
+  it("shows the model's playful lines for the vibe and each real search", async () => {
+    // Arrange
+    const model = scripted([
+      message([toolUse("t1", "note_needs", { needs: ["Sushi", "Cocktails"], vibe: "Cooking up the chicest girls' night in town" })]),
+      message([toolUse("t2", "search_places", { query: "sushi restaurant", near: null, priceLevels: null, openNow: null, maxResults: 5, status: "Sniping the nicest sushi counter \u2014 obviously" })]),
+      message([toolUse("t4", "present_plan", PRESENT)]),
+    ]);
+    const { events, emit } = collect();
+
+    // Act
+    await runPlan(request, emit, deps(model), signal);
+
+    // Assert
+    const done = events.filter((e) => e.type === "step" && e.status === "done").map((e) => (e as { id: string; text: string }));
+    expect(done.filter((e) => e.id === "understand").at(-1)?.text).toBe("Cooking up the chicest girls' night in town");
+    expect(done.find((e) => e.id === "search-t2")?.text).toBe("Sniping the nicest sushi counter, obviously");
   });
 
   it("shows the model short refs and maps them back to real Google ids", async () => {

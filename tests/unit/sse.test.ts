@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createEventDecoder, encodeEvent } from "@/lib/sse";
 import { localDay, plannedJsDay, planRequestSchema } from "@/lib/plan/request";
 import { buildUserMessage } from "@/lib/agent/prompt";
-import { searchStepText, toGooglePriceLevels } from "@/lib/agent/tools";
+import { playfulLine, searchStepText, toGooglePriceLevels } from "@/lib/agent/tools";
 
 describe("sse", () => {
   it("round-trips events split across arbitrary chunks", () => {
@@ -79,7 +79,7 @@ describe("prompt and tool helpers", () => {
   });
 
   it("formats search steps and price filters", () => {
-    expect(searchStepText({ query: "sushi", near: "Kreis 1", priceLevels: null, openNow: null, maxResults: 5 })).toBe("Searching Google Maps for sushi near Kreis 1");
+    expect(searchStepText({ query: "sushi", near: "Kreis 1", priceLevels: null, openNow: null, maxResults: 5 })).toBe("Scouting Google Maps for sushi near Kreis 1");
     expect(toGooglePriceLevels(["MODERATE"])).toEqual(["PRICE_LEVEL_MODERATE"]);
     expect(toGooglePriceLevels(null)).toBeNull();
   });
@@ -106,5 +106,21 @@ describe("plan day in the user message", () => {
   it("states the day when the user picked one", () => {
     const text = buildUserMessage({ ...base, plannedDayName: "Saturday", context: { who: null, size: null, budget: null, when: "weekend", distance: null, energy: null } });
     expect(text).toContain("The settings put the plan on Saturday; set plannedDay to Saturday.");
+  });
+});
+
+describe("playful step lines", () => {
+  it("uses the model's line for a search and falls back to a plain one", () => {
+    const base = { query: "sushi", near: null, priceLevels: null, openNow: null, maxResults: 5 };
+    expect(searchStepText({ ...base, status: "Sniping the chicest sushi counter in town" })).toBe("Sniping the chicest sushi counter in town");
+    expect(searchStepText({ ...base, status: "  " })).toBe("Scouting Google Maps for sushi");
+  });
+
+  it("strips emojis, dashes and trailing dots, and keeps lines short", () => {
+    expect(playfulLine("Hunting cake \u{1F370} \u2013 worth the walk.")).toBe("Hunting cake, worth the walk");
+    const long = playfulLine("Finding the most wonderfully cosy and absolutely charming little cafe for a slow Sunday with your parents");
+    expect(long?.length).toBeLessThanOrEqual(70);
+    expect(long?.endsWith(" ")).toBe(false);
+    expect(playfulLine(undefined)).toBeNull();
   });
 });
