@@ -8,6 +8,7 @@ import { buildUserMessage, NUDGE_MESSAGE } from "./prompt";
 import {
   MAX_SEARCHES,
   noteNeedsInput,
+  playfulLine,
   presentInput,
   searchInput,
   searchStepText,
@@ -98,7 +99,19 @@ function toolResult(id: string, content: string, isError = false): ToolResult {
 function markUnderstood(state: LoopState, emit: Emit): void {
   if (state.understood) return;
   state.understood = true;
-  emit({ type: "step", id: "understand", text: "Understanding what you need", status: "done" });
+  emit({ type: "step", id: "understand", text: STEP.understand, status: "done" });
+}
+
+/** Shows the needs chips and the model's vibe line as soon as note_needs is complete. */
+function announceNeeds(block: ToolUseBlock, state: LoopState, emit: Emit): void {
+  if (block.name !== TOOL_NOTE_NEEDS || state.announced.has(block.id)) return;
+  const parsed = noteNeedsInput.safeParse(block.input);
+  if (!parsed.success) return;
+  state.announced.add(block.id);
+  emit({ type: "needs", needs: parsed.data.needs });
+  markUnderstood(state, emit);
+  const vibe = playfulLine(parsed.data.vibe);
+  if (vibe) emit({ type: "step", id: "understand", text: vibe, status: "done" });
 }
 
 /** Announces a search as soon as its input is complete, before the turn ends. */
@@ -160,13 +173,20 @@ function mapError(error: unknown): PlanFailure {
   return new PlanFailure("internal", error instanceof Error ? error.message : "Unknown error");
 }
 
-const WEATHER_STEP = "Checking the weather";
+/** Fixed step lines. Each one still stands for real work in this file. */
+export const STEP = {
+  understand: "Reading the vibe",
+  weather: "Checking if you need an umbrella",
+  noWeather: "No forecast right now, planning without it",
+  build: "Putting the finishing touches on your plan",
+  compare: (count: number) => `Weighing up ${count} spots on rating, price and distance`,
+} as const;
 
 /** One real forecast lookup, shown as its own step. Never fails the plan. */
 async function checkWeather(center: LatLng, deps: PlannerDeps, emit: Emit): Promise<DayForecast[]> {
-  emit({ type: "step", id: "weather", text: WEATHER_STEP, status: "active" });
+  emit({ type: "step", id: "weather", text: STEP.weather, status: "active" });
   const days = await deps.forecast(center).catch(() => []);
-  emit({ type: "step", id: "weather", text: days.length > 0 ? WEATHER_STEP : "No forecast right now, planning without it", status: "done" });
+  emit({ type: "step", id: "weather", text: days.length > 0 ? STEP.weather : STEP.noWeather, status: "done" });
   return days;
 }
 
@@ -183,7 +203,7 @@ export async function runPlan(req: ValidPlanRequest, emit: Emit, deps: PlannerDe
 }
 
 async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps, signal: AbortSignal): Promise<PlanResult> {
-  emit({ type: "step", id: "understand", text: "Understanding what you need", status: "active" });
+  emit({ type: "step", id: "understand", text: STEP.understand, status: "active" });
 
   const [location, previous] = await Promise.all([
     deps.resolve(req.location),
@@ -224,10 +244,13 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
     onToolUseStart: (name) => {
       if (name !== TOOL_PRESENT) return;
       markUnderstood(state, emit);
-      emit({ type: "step", id: "compare", text: `Comparing ${state.allowed.size} places on rating, price and distance`, status: "done" });
-      emit({ type: "step", id: "build", text: "Building your plan", status: "active" });
+      emit({ type: "step", id: "compare", text: STEP.compare(state.allowed.size), status: "done" });
+      emit({ type: "step", id: "build", text: STEP.build, status: "active" });
     },
-    onToolUseComplete: (block) => announceSearch(block, state, emit),
+    onToolUseComplete: (block) => {
+      announceNeeds(block, state, emit);
+      announceSearch(block, state, emit);
+    },
   };
 
   for (let turn = 0; turn < MAX_TURNS; turn += 1) {
@@ -253,8 +276,7 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
     const settled = await Promise.all(
       toolUses.map(async (block): Promise<ToolResult> => {
         if (block.name === TOOL_NOTE_NEEDS) {
-          const parsed = noteNeedsInput.safeParse(block.input);
-          if (parsed.success) emit({ type: "needs", needs: parsed.data.needs });
+          announceNeeds(block, state, emit);
           markUnderstood(state, emit);
           return toolResult(block.id, "Noted.");
         }
@@ -290,13 +312,13 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
     }
 
     if (finished) {
-      emit({ type: "step", id: "build", text: "Building your plan", status: "done" });
+      emit({ type: "step", id: "build", text: STEP.build, status: "done" });
       return finished;
     }
 
     const searched = toolUses.some((b) => b.name === TOOL_SEARCH);
     if (searched && state.allowed.size > 0) {
-      emit({ type: "step", id: "compare", text: `Comparing ${state.allowed.size} places on rating, price and distance`, status: "active" });
+      emit({ type: "step", id: "compare", text: STEP.compare(state.allowed.size), status: "active" });
     }
     messages.push({ role: "user", content: results });
   }

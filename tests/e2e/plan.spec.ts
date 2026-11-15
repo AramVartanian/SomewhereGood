@@ -27,7 +27,7 @@ test.describe("plan flow", () => {
   test("shows the thinking screen with real steps first", async ({ page }) => {
     await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
     await expect(page.getByRole("heading", { name: "Finding somewhere good" })).toBeVisible();
-    await expect(page.getByText("Understanding what you need")).toBeVisible();
+    await expect(page.getByText(/Reading the vibe|Cooking up the chicest girls' night in town/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
     // Old links with the request in the URL still work, and the address bar gets tidied.
     await expect(page).toHaveURL(/\/plan$/);

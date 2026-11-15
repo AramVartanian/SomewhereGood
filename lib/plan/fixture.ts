@@ -82,21 +82,21 @@ function fixturePlan(req: ValidPlanRequest, searchId: string): Plan {
 function fixtureEvents(req: ValidPlanRequest): PlanEvent[] {
   if (req.request.includes("fixture:error")) {
     return [
-      { type: "step", id: "understand", text: "Understanding what you need", status: "active" },
+      { type: "step", id: "understand", text: "Reading the vibe", status: "active" },
       { type: "error", code: "places_unavailable", message: ERROR_MESSAGES.places_unavailable },
       { type: "done" },
     ];
   }
   const searchId = req.previousSearchId ? "33333333-3333-4333-8333-333333333333" : "44444444-4444-4444-8444-444444444444";
   return [
-    { type: "step", id: "understand", text: "Understanding what you need", status: "active" },
+    { type: "step", id: "understand", text: "Reading the vibe", status: "active" },
     { type: "needs", needs: ["Sushi", "Cocktails", "3 people"] },
-    { type: "step", id: "understand", text: "Understanding what you need", status: "done" },
-    { type: "step", id: "search-1", text: "Searching Google Maps for sushi restaurant", status: "active" },
-    { type: "step", id: "search-1", text: "Searching Google Maps for sushi restaurant", status: "done" },
-    { type: "step", id: "compare", text: "Comparing 2 places on rating, price and distance", status: "done" },
-    { type: "step", id: "build", text: "Building your plan", status: "active" },
-    { type: "step", id: "build", text: "Building your plan", status: "done" },
+    { type: "step", id: "understand", text: "Cooking up the chicest girls' night in town", status: "done" },
+    { type: "step", id: "search-1", text: "Sniping the nicest sushi counter in town", status: "active" },
+    { type: "step", id: "search-1", text: "Sniping the nicest sushi counter in town", status: "done" },
+    { type: "step", id: "compare", text: "Weighing up 2 spots on rating, price and distance", status: "done" },
+    { type: "step", id: "build", text: "Putting the finishing touches on your plan", status: "active" },
+    { type: "step", id: "build", text: "Putting the finishing touches on your plan", status: "done" },
     { type: "plan", plan: fixturePlan(req, searchId) },
     { type: "done" },
   ];
