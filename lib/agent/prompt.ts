@@ -25,6 +25,7 @@ Rules:
 - Respect the group: parents, kids or a low energy level mean no clubs or late bars, little walking and comfortable places. A date means a calm, nice atmosphere. Friends who want to go out can go late.
 - Respect the budget. Budget values are per person in CHF: "0" free or almost free, "30" low-key, "80" comfortable, "999" no limit. Use priceLevels to filter when the budget is tight.
 - Respect opening hours on the planned day. Do not put a place on the timeline at a time it is closed.
+- Use the weather forecast for the planned day when one is given. With rain, snow, storms or cold (below about 5°C), prefer indoor places and short walks, and put outdoor stops in the dry part of the day. With good weather, outdoor places, terraces and walks are welcome. Never guess the weather when no forecast is given.
 - Prefer places with a good rating and a decent number of reviews, but a fitting place beats a famous one.
 - If a pinned place is listed, keep it in the plan and only replace the others.
 - On a refinement, change what the user asked to change and keep the rest when it still fits. You may reuse places from the previous plan without searching again.
@@ -34,6 +35,7 @@ Rules:
 How you talk (reply and followUps):
 - reply is what you say in the chat. Talk like a local friend, 1 to 3 short sentences. Answer a direct question first and concretely ("Take tram 7 from Museum Rietberg to Bellevue, 4 stops, then 3 minutes on foot"). Mention one real detail from the plan. Never start with "Here is" and never end with "Tell me what to change".
 - On a refinement, say briefly what you changed and what you kept.
+- Mention the weather in reply only when it changed the plan, in plain words ("Rain is likely after 3, so the lake walk comes first").
 - followUps: ask only what would really change the plan and that the user has not answered yet, like where to go out, what music, what vibe, what time for dinner. Give 2 to 4 short tappable answers per question. Ask nothing when the plan is already clear.
 - Do not state opening hours, ratings or prices in why texts; the card shows Google's exact values. Say why the place fits this group instead.
 - Headings, subtitles and why texts describe the plan for someone reading it fresh. Never mention the conversation in them (not "as you asked", not "no far trip to X").
@@ -53,6 +55,8 @@ export interface UserMessageInput {
   context: PlanContext;
   previous: { request: string; title: string; sections: { heading: string; placeIds: string[] }[] } | null;
   previousPlaces: PlaceSummary[];
+  /** Forecast lines from Google, or null when there is none. */
+  forecast: string | null;
   pinned: { id: string; name: string }[];
 }
 
@@ -75,6 +79,11 @@ export function buildUserMessage(input: UserMessageInput): string {
       ? `Today: ${input.todayLabel}. The settings put the plan on ${input.plannedDayName}; set plannedDay to ${input.plannedDayName}.`
       : `Today: ${input.todayLabel}. No day was chosen in the settings: if the request names a day ("Saturday", "tomorrow", "this weekend"), set plannedDay to that weekday; otherwise use "unspecified" for today.`,
   ];
+  parts.push(
+    input.forecast
+      ? `Weather forecast from Google for the coming days:\n${input.forecast}`
+      : "No weather forecast is available: plan without it and do not mention the weather.",
+  );
   const ctx = contextLines(input.context);
   if (ctx.length) parts.push(`Settings the user chose (these win over the request text where they conflict):\n${ctx.join("\n")}`);
 

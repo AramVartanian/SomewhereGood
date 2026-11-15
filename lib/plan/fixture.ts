@@ -55,6 +55,7 @@ function fixturePlan(req: ValidPlanRequest, searchId: string): Plan {
       : "Sushi at 19:30, then a four minute walk to proper cocktails.",
     followUps: refined ? [] : [{ question: "What music do you want later?", options: ["House/Techno", "Hip-hop", "Charts"] }],
     dayName: "Saturday",
+    weather: { dayName: "Saturday", part: "evening", condition: "Light rain", kind: "rain", rainPercent: 60, minC: 4, maxC: 9 },
     legs: [
       {
         fromPlaceId: dinner.id,

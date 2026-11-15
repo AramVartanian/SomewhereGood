@@ -11,6 +11,7 @@ test.describe("plan flow", () => {
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
     await expect(page.getByText("Your Saturday, step by step")).toBeVisible();
+    await expect(page.getByTestId("plan-weather")).toContainText("4–9° · Evening: Light rain, 60%");
     await expect(page.getByText("4 min walk").first()).toBeVisible();
     await expect(page.getByText("Sushi at 19:30, then a four minute walk to proper cocktails.").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fixture Ramen" })).toBeVisible();

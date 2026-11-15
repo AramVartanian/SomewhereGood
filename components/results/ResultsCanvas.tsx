@@ -13,6 +13,7 @@ import { AltCard, PlaceCard } from "./PlaceCard";
 import { MapLegend, mapsConfigured, PlaceMap } from "./PlaceMap";
 import { PAGE_CONTAINER } from "@/components/SiteHeader";
 import { Timeline } from "./Timeline";
+import { WeatherLine } from "./WeatherLine";
 
 /** Tailwind's xl breakpoint, where the chat moves into a sidebar. */
 const WIDE_QUERY = "(min-width: 1280px)";
@@ -89,8 +90,11 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         <main className={`min-w-0 pb-56 xl:pb-10 ${busy ? "opacity-60 transition-opacity" : ""}`} aria-busy={busy}>
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wide text-red">
-                <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {plan.dayName} · {cityOf(plan.location)}
+              <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold uppercase tracking-wide text-red">
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {plan.dayName} · {cityOf(plan.location)}
+                </span>
+                {plan.weather && <WeatherLine weather={plan.weather} />}
               </span>
               <VersionPager index={state.index} total={state.sets.length} onSelect={onSelectSet} />
             </div>

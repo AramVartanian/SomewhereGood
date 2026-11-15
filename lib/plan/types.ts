@@ -87,6 +87,20 @@ export interface TimelineStop {
   minutesFromPrevious: number | null;
 }
 
+export type WeatherKind = "clear" | "partly" | "cloudy" | "rain" | "snow" | "storm" | "wind";
+
+/** Google's forecast for the plan's day, for the part of the day the plan starts in. */
+export interface PlanWeather {
+  dayName: string;
+  part: "day" | "evening";
+  /** Google's wording, e.g. "Light rain". */
+  condition: string;
+  kind: WeatherKind;
+  rainPercent: number | null;
+  minC: number | null;
+  maxC: number | null;
+}
+
 export interface Plan {
   searchId: string;
   request: string;
@@ -102,6 +116,8 @@ export interface Plan {
   sections: PlanSection[];
   /** How to get between consecutive timeline stops (walk or transit). */
   legs: RouteLeg[];
+  /** Forecast for the plan's day; missing on older plans or when unavailable. */
+  weather?: PlanWeather | null;
 }
 
 export type PlanErrorCode =
