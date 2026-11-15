@@ -30,6 +30,7 @@ test.describe("plan flow", () => {
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
     await expect(page.getByText("You asked: “Friends, 3 people. When: Tonight.", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fixture Sushi" })).toBeVisible();
+    await expect(page.getByTestId("plan-weather")).toContainText("4–9° · Evening: Light rain, 60%");
     const mapsLink = page.getByRole("link", { name: /Open in Google Maps/ }).first();
     await expect(mapsLink).toHaveAttribute("href", /google\.com\/maps/);
   });

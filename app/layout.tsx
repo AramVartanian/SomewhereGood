@@ -47,7 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteHeader />
         {children}
         <footer className="px-5 pb-10 pt-5 text-center text-xs text-muted">
-          Somewhere Good · Zurich · Place data from Google Maps. Opening times can change, check before you go.
+          Somewhere Good · Zurich · Place data from Google Maps, weather from Google. Opening times can change, check before you go.
         </footer>
         <Analytics />
       </body>

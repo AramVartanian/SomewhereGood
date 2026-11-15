@@ -18,6 +18,8 @@ import {
 } from "./tools";
 import { PlaceRefs, resolvePlanRefs } from "./refs";
 import { NoValidPlacesError, validatePlan } from "./validate";
+import { forecastForPrompt, weatherForPlan } from "@/lib/weather/forecast";
+import type { DayForecast } from "@/lib/weather/types";
 
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
 type ToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
@@ -47,6 +49,8 @@ export interface PlannerDeps {
   search: (params: SearchParams) => Promise<PlaceRecord[]>;
   resolve: (text: string) => Promise<ResolvedLocation>;
   loadPrevious: (searchId: string) => Promise<StoredSearch | null>;
+  /** Daily forecast for the coming week; an empty list when unavailable. */
+  forecast: (center: LatLng) => Promise<DayForecast[]>;
   now: () => Date;
   newId: () => string;
 }
@@ -156,6 +160,16 @@ function mapError(error: unknown): PlanFailure {
   return new PlanFailure("internal", error instanceof Error ? error.message : "Unknown error");
 }
 
+const WEATHER_STEP = "Checking the weather";
+
+/** One real forecast lookup, shown as its own step. Never fails the plan. */
+async function checkWeather(center: LatLng, deps: PlannerDeps, emit: Emit): Promise<DayForecast[]> {
+  emit({ type: "step", id: "weather", text: WEATHER_STEP, status: "active" });
+  const days = await deps.forecast(center).catch(() => []);
+  emit({ type: "step", id: "weather", text: days.length > 0 ? WEATHER_STEP : "No forecast right now, planning without it", status: "done" });
+  return days;
+}
+
 /**
  * Runs the planner: resolve location, let the model search Google Places and
  * present a plan, then validate it so only real places reach the user.
@@ -176,6 +190,7 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
     req.previousSearchId ? deps.loadPrevious(req.previousSearchId) : Promise.resolve(null),
   ]);
 
+  const forecast = await checkWeather(location.center, deps, emit);
   const now = deps.now();
   const jsDay = plannedJsDay(req.context.when, now);
   const state: LoopState = { allowed: new Map(), searches: 0, searchFailures: 0, toolCalls: 0, understood: false, announced: new Set(), refs: new PlaceRefs() };
@@ -191,6 +206,7 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
         locationLabel: location.label,
         todayLabel: localDay(now).label,
         plannedDayName: weekdayName(jsDay),
+        forecast: forecastForPrompt(forecast),
         context: req.context,
         previous: previous
           ? { request: previous.request, title: previous.plan.title, sections: previous.plan.sections.map((s) => ({ heading: s.heading, placeIds: s.places.map((p) => ref(p.id)) })) }
@@ -263,7 +279,8 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
             request: req.request,
             location: location.label,
           });
-          finished = { plan, places: [...state.allowed.values()], toolCalls: state.toolCalls, droppedIds };
+          const weather = weatherForPlan(forecast, plan.dayName, plan.timeline[0]?.time ?? null);
+          finished = { plan: { ...plan, weather }, places: [...state.allowed.values()], toolCalls: state.toolCalls, droppedIds };
         } catch (error: unknown) {
           if (!(error instanceof NoValidPlacesError)) throw error;
           lastDropped = error.droppedIds;

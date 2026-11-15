@@ -56,6 +56,7 @@ function deps(modelTurn: ModelTurn, overrides: Partial<PlannerDeps> = {}): Plann
     search: vi.fn(async ({ query }) => (query.includes("sushi") ? [sushi] : [bar])),
     resolve: vi.fn(async (text: string) => ({ label: text, center: { lat: 47.3769, lng: 8.5417 }, radiusM: 4000 })),
     loadPrevious: vi.fn(async () => null),
+    forecast: vi.fn(async () => []),
     now: () => new Date("2026-11-13T17:00:00Z"),
     newId: () => "11111111-1111-4111-8111-111111111111",
     ...overrides,
@@ -95,6 +96,47 @@ describe("runPlan", () => {
     expect(stepTexts).toContain("Comparing 2 places on rating, price and distance");
     expect(stepTexts.at(-1)).toBe("Building your plan");
     expect(d.search).toHaveBeenCalledWith(expect.objectContaining({ priceLevels: ["PRICE_LEVEL_EXPENSIVE"], radiusM: 1500 }));
+  });
+
+  it("checks the weather as a real step, tells the model and attaches the plan day's forecast", async () => {
+    // Arrange: one forecast day per weekday, so whichever day the plan lands on is covered.
+    const week = Array.from({ length: 7 }, (_, jsDay) => ({
+      date: `2026-11-${String(15 + jsDay).padStart(2, "0")}`,
+      jsDay,
+      day: { condition: `Light rain ${jsDay}`, kind: "rain" as const, rainPercent: 60 },
+      evening: { condition: `Cloudy ${jsDay}`, kind: "cloudy" as const, rainPercent: 10 },
+      minC: 3,
+      maxC: 8,
+    }));
+    let firstMessage = "";
+    const inner = scripted([message([toolUse("t2", "search_places", { query: "sushi restaurant", near: null, priceLevels: null, openNow: null, maxResults: 5 })]), message([toolUse("t4", "present_plan", PRESENT)])]);
+    const model: ModelTurn = async (messages, hooks, s) => {
+      if (!firstMessage) firstMessage = String(messages[0].content);
+      return inner(messages, hooks, s);
+    };
+    const { events, emit } = collect();
+
+    // Act
+    const result = await runPlan(request, emit, deps(model, { forecast: vi.fn(async () => week) }), signal);
+
+    // Assert
+    expect(events).toContainEqual({ type: "step", id: "weather", text: "Checking the weather", status: "done" });
+    expect(firstMessage).toContain("Weather forecast from Google for the coming days:");
+    expect(firstMessage).toContain("daytime Light rain 0 (60% chance of rain)");
+    expect(result.plan.weather).toMatchObject({ dayName: result.plan.dayName, kind: expect.any(String), minC: 3, maxC: 8 });
+  });
+
+  it("plans without weather when the forecast fails", async () => {
+    // Arrange
+    const model = scripted([message([toolUse("t2", "search_places", { query: "sushi restaurant", near: null, priceLevels: null, openNow: null, maxResults: 5 })]), message([toolUse("t4", "present_plan", PRESENT)])]);
+    const { events, emit } = collect();
+
+    // Act
+    const result = await runPlan(request, emit, deps(model, { forecast: vi.fn(async () => Promise.reject(new Error("503"))) }), signal);
+
+    // Assert
+    expect(result.plan.weather).toBeNull();
+    expect(events).toContainEqual({ type: "step", id: "weather", text: "No forecast right now, planning without it", status: "done" });
   });
 
   it("shows the model short refs and maps them back to real Google ids", async () => {

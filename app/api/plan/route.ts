@@ -6,6 +6,7 @@ import { isFixtureMode } from "@/lib/env";
 import { replayFixture } from "@/lib/plan/fixture";
 import { addLegs } from "@/lib/plan/legs";
 import { computeLeg, departureFor } from "@/lib/routes/client";
+import { fetchForecast } from "@/lib/weather/client";
 import { resolveLocation, searchPlaces } from "@/lib/places/client";
 import { allowPlan, clientIp } from "@/lib/ratelimit";
 import { planRequestSchema, type ValidPlanRequest } from "@/lib/plan/request";
@@ -89,7 +90,7 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
     result = await runPlan(
       input,
       emit,
-      { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: loadSearch, now: () => new Date(), newId: randomUUID },
+      { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: loadSearch, forecast: fetchForecast, now: () => new Date(), newId: randomUUID },
       signal,
     );
     if (result.plan.timeline.length > 1) {

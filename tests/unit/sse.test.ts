@@ -49,8 +49,15 @@ describe("prompt and tool helpers", () => {
     context: { who: "parents" as const, size: 3, budget: "80" as const, when: null, distance: null, energy: "1" as const },
     previous: null,
     previousPlaces: [],
+    forecast: null,
     pinned: [],
   };
+
+  it("gives the model the forecast, or tells it not to guess the weather", () => {
+    const withForecast = buildUserMessage({ ...base, forecast: "- Friday 13 Nov: daytime Light rain (60% chance of rain)" });
+    expect(withForecast).toContain("Weather forecast from Google for the coming days:\n- Friday 13 Nov: daytime Light rain");
+    expect(buildUserMessage(base)).toContain("No weather forecast is available");
+  });
 
   it("puts request details in the user message, not the system prompt", () => {
     const text = buildUserMessage(base);
@@ -86,6 +93,7 @@ describe("plan day in the user message", () => {
     plannedDayName: "Friday",
     previous: null,
     previousPlaces: [],
+    forecast: null,
     pinned: [],
   };
 

@@ -11,6 +11,7 @@ import { planRequestSchema } from "@/lib/plan/request";
 import { addLegs } from "@/lib/plan/legs";
 import { computeLeg, departureFor } from "@/lib/routes/client";
 import { describeLeg } from "@/lib/routes/describe";
+import { fetchForecast } from "@/lib/weather/client";
 
 async function main() {
   const [request, location = "Zurich"] = process.argv.slice(2);
@@ -27,7 +28,7 @@ async function main() {
       if (event.type === "step") console.log(`[${elapsed()}] ${event.status === "done" ? "done  " : "start "} ${event.text}`);
       if (event.type === "needs") console.log(`[${elapsed()}] needs  ${event.needs.join(" · ")}`);
     },
-    { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: async () => null, now: () => new Date(), newId: randomUUID },
+    { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: async () => null, forecast: fetchForecast, now: () => new Date(), newId: randomUUID },
     AbortSignal.timeout(60_000),
   );
   const now = new Date();
