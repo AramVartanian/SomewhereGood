@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { events, paidRequests } from "@/lib/db/schema";
 import { loadSearch } from "@/lib/plan/store";
-import { allow, clientIp } from "@/lib/ratelimit";
+import { check, clientIp } from "@/lib/ratelimit";
 import { sessionIdFrom } from "@/lib/session";
 import { appVariant } from "@/lib/variant";
 
@@ -20,8 +20,12 @@ const paidSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  if (!(await allow("paid", clientIp(req.headers)))) {
-    return NextResponse.json({ success: false, error: "Too many requests. Try again later." }, { status: 429 });
+  const limit = await check("paid", clientIp(req.headers));
+  if (!limit.ok) {
+    return NextResponse.json(
+      { success: false, error: "Too many requests. Try again later." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterS) } },
+    );
   }
 
   let json: unknown;

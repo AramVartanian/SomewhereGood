@@ -8,7 +8,7 @@ import { addLegs } from "@/lib/plan/legs";
 import { computeLeg, departureFor } from "@/lib/routes/client";
 import { fetchForecast } from "@/lib/weather/client";
 import { resolveLocation, searchPlaces } from "@/lib/places/client";
-import { allowPlan, clientIp } from "@/lib/ratelimit";
+import { aiEnabled, checkPlan, clientIp } from "@/lib/ratelimit";
 import { planRequestSchema, type ValidPlanRequest } from "@/lib/plan/request";
 import { loadSearch, saveSearch } from "@/lib/plan/store";
 import { recordSearch } from "@/lib/searches";
@@ -33,9 +33,10 @@ const SSE_HEADERS = {
   "X-Accel-Buffering": "no",
 };
 
-function errorStream(code: PlanErrorCode, status: number): Response {
+function errorStream(code: PlanErrorCode, status: number, retryAfterS = 0): Response {
   const body = encodeEvent({ type: "error", code, message: ERROR_MESSAGES[code] }) + encodeEvent({ type: "done" });
-  return new Response(body, { status, headers: SSE_HEADERS });
+  const headers = retryAfterS > 0 ? { ...SSE_HEADERS, "Retry-After": String(retryAfterS) } : SSE_HEADERS;
+  return new Response(body, { status, headers });
 }
 
 export async function POST(req: NextRequest) {
@@ -50,7 +51,11 @@ export async function POST(req: NextRequest) {
 
   if (isFixtureMode()) return new Response(replayFixture(parsed.data), { headers: SSE_HEADERS });
 
-  if (!(await allowPlan(clientIp(req.headers)))) return errorStream("rate_limited", 429);
+  // Kill switch: AI_ENABLED=false turns planning off without a deploy.
+  if (!aiEnabled(process.env.AI_ENABLED)) return errorStream("ai_unavailable", 503);
+
+  const limit = await checkPlan(clientIp(req.headers));
+  if (!limit.ok) return errorStream("rate_limited", 429, limit.retryAfterS);
 
   const sessionId = sessionIdFrom(req);
   const stream = new ReadableStream<Uint8Array>({

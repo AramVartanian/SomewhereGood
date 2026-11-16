@@ -1,3 +1,4 @@
+import "server-only";
 import { getDb } from "@/lib/db/client";
 import { searches } from "@/lib/db/schema";
 import type { Plan, PlanContext, PlanErrorCode } from "@/lib/plan/types";

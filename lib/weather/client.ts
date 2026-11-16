@@ -1,3 +1,4 @@
+import "server-only";
 import { serverEnv } from "@/lib/env";
 import type { LatLng } from "@/lib/places/types";
 import { kv } from "@/lib/redis";
