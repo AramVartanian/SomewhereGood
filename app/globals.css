@@ -68,6 +68,14 @@ button {
   cursor: pointer;
 }
 
+/* One visible keyboard focus style everywhere; fields that show their own focus state opt out. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+  }
+}
+
 /* Leather grain over the whole page, turning the cream into soft sand-coloured hide. */
 body {
   position: relative;
@@ -148,6 +156,36 @@ body::before {
   animation-delay: var(--delay, 0ms);
 }
 
+/* A new question slides in a few pixels from the side it came from (--step-from). */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--step-from, 12px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-step {
+  animation: step-in 200ms var(--ease-out) both;
+}
+
+/* A card that opens in place fades up a few pixels. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-reveal {
+  animation: reveal 220ms var(--ease-out) both;
+}
+
 /* Popovers grow from their trigger. */
 @keyframes popover-in {
   from {
@@ -167,7 +205,9 @@ body::before {
   .animate-pop,
   .animate-breathe,
   .animate-fade-up,
-  .animate-popover {
+  .animate-popover,
+  .animate-step,
+  .animate-reveal {
     animation: none;
     opacity: 1;
   }

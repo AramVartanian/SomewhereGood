@@ -1,217 +1,188 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
-import { Icon } from "@/components/Icon";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
-import { BUDGET_OPTIONS, DISTANCE_OPTIONS, DURATION_OPTIONS, ENERGY_OPTIONS, VIBE_OPTIONS, WHEN_OPTIONS, WHO_OPTIONS, type Option } from "@/lib/plan/options";
-import { answersToContext, answersToRequest, EMPTY_ANSWERS, type CustomKey, type QuizAnswers } from "@/lib/plan/quiz";
+import { VIBE_OPTIONS } from "@/lib/plan/options";
+import { answersToContext, answersToRequest, DEFAULT_SIZE, EMPTY_ANSWERS, skipAnswer, type QuizAnswers } from "@/lib/plan/quiz";
 import { browserStorage, startPlan } from "@/lib/plan/url";
+import { CustomField, OptionButton, OptionGrid, SizeStepper } from "./QuestionFields";
+import { customKey, isAnswered, skipKey, type Question, type SingleKey } from "./questions";
 
 const AUTO_ADVANCE_MS = 220;
-const MIN_SIZE = 1;
-const MAX_SIZE = 20;
-
-type SingleKey = "who" | "when" | "budget" | "duration" | "distance" | "energy";
-
-export type Question =
-  | { kind: "one"; key: SingleKey; title: string; hint: string; options: Option<string>[]; placeholder: string }
-  | { kind: "size"; title: string; hint: string }
-  | { kind: "multi"; title: string; hint: string; placeholder: string }
-  | { kind: "text"; title: string; hint: string };
-
-/** The classic questionnaire behind "Answer a few quick questions". */
-export const DEFAULT_QUESTIONS: Question[] = [
-  { kind: "one", key: "who", title: "Who are you with?", hint: "Pick the group you're planning for.", options: WHO_OPTIONS, placeholder: "e.g. my cousins from Berlin" },
-  { kind: "size", title: "How many people?", hint: "Including you." },
-  { kind: "one", key: "budget", title: "Budget per person?", hint: "For the whole activity, roughly.", options: BUDGET_OPTIONS, placeholder: "e.g. around CHF 50" },
-  { kind: "one", key: "duration", title: "How much time do you have?", hint: "We'll fit the suggestions to it.", options: DURATION_OPTIONS, placeholder: "e.g. Friday evening and Saturday morning" },
-  { kind: "one", key: "distance", title: "How far are you willing to go?", hint: "Travel time from the centre.", options: DISTANCE_OPTIONS, placeholder: "e.g. anywhere with a direct train" },
-  { kind: "multi", title: "What are they into?", hint: "Pick as many as you like.", placeholder: "e.g. street art, vintage shops" },
-  { kind: "one", key: "energy", title: "What's the energy level?", hint: "Be honest about jet lag.", options: ENERGY_OPTIONS, placeholder: "e.g. slow morning, big night out" },
-  { kind: "text", title: "Anything else?", hint: "Optional. Allergies, weather, a birthday, someone who hates walking..." },
-];
-
-function customKey(q: Question): CustomKey | null {
-  if (q.kind === "one") return q.key;
-  if (q.kind === "multi") return "vibes";
-  return null;
-}
-
-function answered(q: Question, a: QuizAnswers): boolean {
-  const key = customKey(q);
-  const hasCustom = key ? Boolean(a.custom[key]?.trim()) : false;
-  if (q.kind === "one") return a[q.key] !== null || hasCustom;
-  if (q.kind === "multi") return a.vibes.length > 0 || hasCustom;
-  return true;
-}
-
-function OptionButton({ option, selected, onClick }: { option: Option<string>; selected: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={`rounded-2xl border-[1.5px] p-4 text-left text-base transition ${selected ? "border-red bg-red-soft" : "border-line bg-paper hover:border-[#D4B8B2]"}`}
-    >
-      <Icon name={option.icon} size={26} className="mb-2 text-red" />
-      {option.label}
-      {option.hint && <small className="mt-0.5 block text-sm text-muted">{option.hint}</small>}
-    </button>
-  );
-}
-
-function CustomField({ value, placeholder, onChange, onSubmit }: { value: string; placeholder: string; onChange: (v: string) => void; onSubmit: () => void }) {
-  return (
-    <div className="mt-4">
-      <label htmlFor="quiz-custom" className="mb-1.5 block text-sm font-medium text-muted">
-        Or in your own words
-      </label>
-      <input
-        id="quiz-custom"
-        value={value}
-        maxLength={120}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            onSubmit();
-          }
-        }}
-        placeholder={placeholder}
-        className="w-full rounded-2xl border-[1.5px] border-line bg-paper px-4 py-3.5 text-base focus:border-red focus:outline-none"
-      />
-    </div>
-  );
-}
-
-/** Reusable question for "when", used by the click-through flow. */
-export const WHEN_QUESTION: Question = {
-  kind: "one",
-  key: "when",
-  title: "When is it happening?",
-  hint: "So opening hours fit.",
-  options: WHEN_OPTIONS,
-  placeholder: "e.g. Saturday afternoon",
-};
-
+const SLIDE_PX = 12;
 
 interface QuizProps {
-  questions?: Question[];
-  /** Analytics source, e.g. "quiz" or "flow". */
-  source?: string;
-  finishLabel?: string;
+  questions: Question[];
+  /** Analytics source for search_started. */
+  source: string;
+  finishLabel: string;
 }
 
-export function Quiz({ questions = DEFAULT_QUESTIONS, source = "quiz", finishLabel = "Show my plan" }: QuizProps) {
-  const QUESTIONS = questions;
+const QUIET_BUTTON = "press inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted transition-colors hover:text-ink";
+
+export function Quiz({ questions, source, finishLabel }: QuizProps) {
   const router = useRouter();
   const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [answers, setAnswers] = useState<QuizAnswers>(EMPTY_ANSWERS);
-  const q = QUESTIONS[step];
-  const isLast = step === QUESTIONS.length - 1;
+  const topRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const isFirstRender = useRef(true);
+  const isFinishing = useRef(false);
+
+  const q = questions[step];
+  const total = questions.length;
+  const isLast = step === total - 1;
   const key = customKey(q);
   const customText = key ? (answers.custom[key] ?? "") : "";
+  const skippable = skipKey(q);
+
+  // A new question takes focus and sits at the top of the screen, so nobody has to hunt for it.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
+    topRef.current?.scrollIntoView({ block: "start" });
+  }, [step]);
 
   const finish = (final: QuizAnswers) => {
+    if (isFinishing.current) return;
+    isFinishing.current = true;
     track("search_started", { source });
     router.push(startPlan(answersToRequest(final), "Zurich", answersToContext(final), browserStorage()));
   };
-  const next = (current: QuizAnswers = answers) => {
-    if (!answered(q, current)) return;
+  const goTo = (target: number) => {
+    setDirection(target > step ? 1 : -1);
+    setStep(target);
+  };
+  const advance = (current: QuizAnswers) => {
     if (isLast) finish(current);
-    else setStep((s) => s + 1);
+    else goTo(step + 1);
+  };
+  const next = () => {
+    if (!isAnswered(q, answers)) return;
+    // The people question shows a default; moving on confirms it.
+    advance(q.kind === "size" && answers.size === null ? { ...answers, size: DEFAULT_SIZE } : answers);
+  };
+  const skip = () => {
+    const skipped = skippable ? skipAnswer(answers, skippable) : answers;
+    setAnswers(skipped);
+    advance(skipped);
   };
   /** Picking a tile on a single-choice question moves on by itself. */
   const pickOne = (k: SingleKey, value: string) => {
     setAnswers((a) => ({ ...a, [k]: value, custom: { ...a.custom, [k]: "" } }));
-    setTimeout(() => setStep((s) => (s === step && !isLast ? s + 1 : s)), AUTO_ADVANCE_MS);
+    if (isLast) return;
+    setTimeout(() => {
+      setDirection(1);
+      setStep((s) => (s === step ? s + 1 : s));
+    }, AUTO_ADVANCE_MS);
   };
   const setCustom = (text: string) => {
     if (!key) return;
     // Own words replace a tile on single-choice questions; on multi-choice they add to the picks.
     setAnswers((a) => ({ ...a, ...(q.kind === "one" && text.trim() ? { [q.key]: null } : {}), custom: { ...a.custom, [key]: text } }));
   };
+  const toggleVibe = (value: (typeof VIBE_OPTIONS)[number]["value"]) =>
+    setAnswers((a) => ({ ...a, vibes: a.vibes.includes(value) ? a.vibes.filter((v) => v !== value) : [...a.vibes, value] }));
 
   // Single-choice questions advance on tap; Next only appears once the user types their own answer.
   const showNext = q.kind !== "one" || customText.trim().length > 0;
+  const stepFrom = { "--step-from": `${direction * SLIDE_PX}px` } as CSSProperties;
 
   return (
-    <main className="mx-auto max-w-[880px] px-5">
-      <div className="mb-9 mt-6 h-1 overflow-hidden rounded bg-line" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={QUESTIONS.length}>
-        <i className="block h-full bg-red transition-all" style={{ width: `${(step / QUESTIONS.length) * 100}%` }} />
+    <main className="mx-auto max-w-[880px] px-5 pb-16">
+      <div ref={topRef} className="scroll-mt-20 pt-6">
+        <div className="flex items-center gap-3">
+          <div
+            className="h-1 flex-1 overflow-hidden rounded bg-line"
+            role="progressbar"
+            aria-label="Progress"
+            aria-valuenow={step + 1}
+            aria-valuemin={1}
+            aria-valuemax={total}
+            aria-valuetext={`Step ${step + 1} of ${total}`}
+          >
+            <i className="block h-full origin-left bg-red transition-transform duration-200 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${(step + 1) / total})` }} />
+          </div>
+          <p className="text-sm font-medium tabular-nums text-muted" aria-hidden="true">
+            Step {step + 1} of {total}
+          </p>
+        </div>
       </div>
 
-      <h1 className="t-title">{q.title}</h1>
-      <p className="mb-6 mt-1.5 text-muted">{q.hint}</p>
+      <div key={step} className="animate-step mt-8" style={stepFrom}>
+        <h1 ref={headingRef} tabIndex={-1} className="t-title scroll-mt-24 focus:outline-none">
+          {q.title}
+        </h1>
+        <p className="mb-6 mt-1.5 text-base text-muted">{q.hint}</p>
 
-      {q.kind === "one" && (
-        <>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2.5">
-            {q.options.map((o) => (
-              <OptionButton key={o.value} option={o} selected={answers[q.key] === o.value} onClick={() => pickOne(q.key, o.value)} />
-            ))}
-          </div>
-          <CustomField value={customText} placeholder={q.placeholder} onChange={setCustom} onSubmit={() => next()} />
-        </>
-      )}
-      {q.kind === "multi" && (
-        <>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2.5">
-            {VIBE_OPTIONS.map((o) => {
-              const selected = answers.vibes.includes(o.value);
-              return (
-                <OptionButton
-                  key={o.value}
-                  option={o}
-                  selected={selected}
-                  onClick={() => setAnswers((a) => ({ ...a, vibes: selected ? a.vibes.filter((v) => v !== o.value) : [...a.vibes, o.value] }))}
-                />
-              );
-            })}
-          </div>
-          <CustomField value={customText} placeholder={q.placeholder} onChange={setCustom} onSubmit={() => next()} />
-        </>
-      )}
-      {q.kind === "size" && (
-        <div className="flex items-center gap-5">
-          <button type="button" aria-label="Fewer people" onClick={() => setAnswers((a) => ({ ...a, size: Math.max(MIN_SIZE, a.size - 1) }))} className="grid size-12 place-items-center rounded-full border-[1.5px] border-red text-red">
-            <Minus size={22} strokeWidth={1.5} aria-hidden="true" />
-          </button>
-          <output className="min-w-[60px] text-center text-lg font-semibold text-ink" aria-live="polite">
-            {answers.size}
-          </output>
-          <button type="button" aria-label="More people" onClick={() => setAnswers((a) => ({ ...a, size: Math.min(MAX_SIZE, a.size + 1) }))} className="grid size-12 place-items-center rounded-full border-[1.5px] border-red text-red">
-            <Plus size={22} strokeWidth={1.5} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-      {q.kind === "text" && (
-        <textarea
-          value={answers.extra}
-          maxLength={300}
-          onChange={(e) => setAnswers((a) => ({ ...a, extra: e.target.value }))}
-          placeholder="e.g. My mum can't walk far, it'll probably rain, my friend is vegan."
-          aria-label="Anything else"
-          className="min-h-[110px] w-full rounded-2xl border-[1.5px] border-line bg-paper p-3.5 focus:border-red focus:outline-none"
-        />
-      )}
+        {q.kind === "one" && (
+          <>
+            <OptionGrid>
+              {q.options.map((o) => (
+                <OptionButton key={o.value} option={o} selected={answers[q.key] === o.value} onClick={() => pickOne(q.key, o.value)} />
+              ))}
+            </OptionGrid>
+            <CustomField value={customText} placeholder={q.placeholder} onChange={setCustom} onSubmit={next} />
+          </>
+        )}
+        {q.kind === "multi" && (
+          <>
+            <OptionGrid>
+              {VIBE_OPTIONS.map((o) => (
+                <OptionButton key={o.value} option={o} selected={answers.vibes.includes(o.value)} onClick={() => toggleVibe(o.value)} />
+              ))}
+            </OptionGrid>
+            <CustomField value={customText} placeholder={q.placeholder} onChange={setCustom} onSubmit={next} />
+          </>
+        )}
+        {q.kind === "size" && <SizeStepper value={answers.size ?? DEFAULT_SIZE} onChange={(size) => setAnswers((a) => ({ ...a, size }))} />}
+        {q.kind === "text" && (
+          <textarea
+            value={answers.extra}
+            maxLength={300}
+            onChange={(e) => setAnswers((a) => ({ ...a, extra: e.target.value }))}
+            placeholder="e.g. My mum can't walk far, it'll probably rain, my friend is vegan."
+            aria-label="Anything else"
+            className="min-h-[110px] w-full rounded-2xl border-[1.5px] border-line bg-paper p-3.5 text-base focus:border-red focus:outline-none"
+          />
+        )}
+      </div>
 
-      <div className="mb-16 mt-9 flex min-h-[52px] items-center justify-between">
-        <button type="button" onClick={() => setStep((s) => s - 1)} className={`inline-flex items-center gap-1.5 text-muted ${step === 0 ? "invisible" : ""}`}>
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Back
-        </button>
-        {showNext && (
-          <button
-            type="button"
-            onClick={() => next()}
-            disabled={!answered(q, answers)}
-            className="inline-flex items-center gap-2 rounded-full bg-red px-7 py-3.5 font-semibold text-white hover:bg-red-dark disabled:opacity-40"
-          >
-            {isLast ? finishLabel : "Next"} <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
+      <div className="mt-9 flex min-h-12 items-center justify-between gap-2">
+        {step === 0 ? (
+          <Link href="/" className={`${QUIET_BUTTON} -ml-3`}>
+            <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Back
+          </Link>
+        ) : (
+          <button type="button" onClick={() => goTo(step - 1)} className={`${QUIET_BUTTON} -ml-3`}>
+            <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Back
           </button>
         )}
+        <div className="flex items-center gap-1">
+          {skippable && (
+            <button type="button" onClick={skip} className={QUIET_BUTTON}>
+              Skip
+            </button>
+          )}
+          {showNext && (
+            <button
+              type="button"
+              onClick={next}
+              disabled={!isAnswered(q, answers)}
+              className="press inline-flex min-h-12 items-center gap-2 rounded-full bg-red px-7 text-base font-semibold text-white transition-colors hover:bg-red-dark disabled:opacity-40"
+            >
+              {isLast ? finishLabel : "Next"} <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
     </main>
   );

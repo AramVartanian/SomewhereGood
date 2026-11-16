@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { Quiz } from "@/components/quiz/Quiz";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "A few quick questions · Somewhere Good" };
-
+/** The old questionnaire is now the guided start. */
 export default function QuizPage() {
-  return <Quiz />;
+  redirect("/start");
 }
