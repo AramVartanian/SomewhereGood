@@ -48,7 +48,7 @@ function SizeStepper({ value, onChange }: { value: number | null; onChange: (v: 
         <button type="button" aria-label="Fewer people" onClick={() => onChange(Math.max(1, n - 1))} className="grid size-11 place-items-center rounded-full border-[1.5px] border-red text-red">
           <Minus size={20} strokeWidth={1.5} aria-hidden="true" />
         </button>
-        <output className="min-w-12 text-center font-serif text-4xl text-red" aria-live="polite">
+        <output className="min-w-12 text-center text-lg font-semibold text-ink" aria-live="polite">
           {value ?? "–"}
         </output>
         <button type="button" aria-label="More people" onClick={() => onChange(Math.min(MAX_SIZE, n + 1))} className="grid size-11 place-items-center rounded-full border-[1.5px] border-red text-red">

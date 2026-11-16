@@ -20,7 +20,7 @@ export function Spinner({ size = 18 }: { size?: number }) {
 
 export function StepList({ steps }: { steps: StepView[] }) {
   return (
-    <ul className="inline-block text-left" aria-live="polite">
+    <ul className="inline-block text-left text-base" aria-live="polite">
       {steps.map((step) => (
         <li key={step.id} className={`flex items-center gap-3 py-2 transition-colors ${step.status === "active" ? "font-medium text-ink" : "text-muted"}`}>
           <span className={`grid size-[22px] flex-none place-items-center rounded-full ${step.status === "done" ? "bg-red text-white" : ""}`}>
@@ -42,8 +42,8 @@ export function ThinkingScreen({ request, steps, needs }: ThinkingScreenProps) {
       <div className="mx-auto grid size-[74px] place-items-center rounded-full bg-red-soft animate-breathe">
         <span className="size-[30px] rounded-full bg-red" />
       </div>
-      <h1 className="mt-6 font-serif text-[clamp(34px,6vw,48px)] font-semibold text-red">Finding somewhere good</h1>
-      <p className="mx-auto mt-2.5 line-clamp-2 max-w-[680px] italic text-muted">&ldquo;{request}&rdquo;</p>
+      <h1 className="mt-6 t-title">Finding somewhere good</h1>
+      <p className="mx-auto mt-3 line-clamp-2 max-w-[680px] text-base text-muted">&ldquo;{request}&rdquo;</p>
       <div className="mt-8">
         <StepList steps={steps} />
       </div>

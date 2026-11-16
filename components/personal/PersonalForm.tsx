@@ -62,7 +62,7 @@ export function PersonalForm() {
   if (status === "done") {
     return (
       <main className="mx-auto max-w-[620px] px-5 py-16 text-center">
-        <h1 className="font-serif text-[44px] text-red">Got it.</h1>
+        <h1 className="t-title">Got it.</h1>
         <p className="mx-auto mb-7 mt-2 max-w-[460px] text-muted">Thanks! Our team will look at your answers and get back to you with your personal plan.</p>
         <Link href="/" className="rounded-full border-[1.5px] border-red px-7 py-3.5 font-semibold text-red hover:bg-red-soft">
           Back to start
@@ -73,8 +73,8 @@ export function PersonalForm() {
 
   return (
     <main className="mx-auto max-w-[620px] px-5 pb-16 pt-8">
-      <span className="inline-block rounded-full border border-line bg-paper px-3 py-1 text-[13px] text-muted">Personal plan · concept</span>
-      <h1 className="mt-3.5 font-serif text-[clamp(34px,6vw,50px)] font-semibold leading-[1.05] text-red">A plan made by people who live here.</h1>
+      <span className="inline-block rounded-full border border-line bg-paper px-3 py-1 text-xs font-medium text-muted">Personal plan · concept</span>
+      <h1 className="mt-3.5 t-title">A plan made by people who live here.</h1>
       <p className="mt-2.5 text-muted">You tell us about your visitors. A real person from our team adapts a plan to your group, budget and timing.</p>
       <ul className="my-5">
         {FEATURES.map((f) => (
@@ -118,7 +118,7 @@ export function PersonalForm() {
         <button type="submit" disabled={status === "sending"} className="rounded-full bg-red px-7 py-3.5 font-semibold text-white hover:bg-red-dark disabled:opacity-50">
           {status === "sending" ? "Sending..." : "Request my personal plan"}
         </button>
-        <p className="text-[13px] text-muted">Pricing and delivery are still being tested. No payment is taken.</p>
+        <p className="text-xs text-muted">Pricing and delivery are still being tested. No payment is taken.</p>
       </form>
     </main>
   );

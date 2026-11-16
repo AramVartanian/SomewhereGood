@@ -25,6 +25,24 @@
   --radius-card: 20px;
 }
 
+/* Shared heading styles: Playfair, weight 600, red. Everything else is Inter. */
+@utility t-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(30px, 5vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--red);
+}
+
+@utility t-heading {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.25;
+  color: var(--red);
+}
+
 html,
 body {
   background: var(--cream);

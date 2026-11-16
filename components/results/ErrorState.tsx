@@ -12,7 +12,7 @@ interface ErrorStateProps {
 export function ErrorState({ message, request, canRetry, onRetry }: ErrorStateProps) {
   return (
     <main className="mx-auto max-w-[620px] px-5 pt-16 text-center animate-fade-up">
-      <h1 className="font-serif text-[clamp(30px,5vw,44px)] font-semibold text-red">That did not work</h1>
+      <h1 className="t-title">That did not work</h1>
       <p className="mx-auto mt-3 max-w-[460px] text-muted" role="alert">
         {message}
       </p>
