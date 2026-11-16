@@ -23,6 +23,17 @@ export function Spinner({ size = 18 }: { size?: number }) {
 }
 
 export function StepList({ steps }: { steps: StepView[] }) {
+  // Before the first real step arrives there is nothing to name yet, so only the spinner shows (no invented step).
+  if (steps.length === 0) {
+    return (
+      <div className="flex items-center gap-3 py-2" role="status">
+        <span className="grid size-[22px] flex-none place-items-center">
+          <Spinner />
+        </span>
+        <span className="sr-only">Working on it</span>
+      </div>
+    );
+  }
   return (
     <ul className="text-left text-base" aria-live="polite">
       {steps.map((step) => (
@@ -64,7 +75,7 @@ export function ThinkingScreen({ request, ownWords, context, steps, needs }: Thi
       <div className="card-panel animate-fade-up mx-auto w-full max-w-[640px] p-6 sm:p-10">
         <h1 className="t-title">Finding somewhere good</h1>
         <PlanningFor request={request} ownWords={ownWords} chips={planningChips(context, needs)} />
-        <div className="mt-6 min-h-[200px] border-t border-line pt-4">
+        <div className="mt-6 min-h-[176px] border-t border-line pt-4">
           <StepList steps={steps} />
         </div>
       </div>
