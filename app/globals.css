@@ -9,6 +9,9 @@
   --ink: #2a1c1c;
   --muted: #7a6a66;
   --line: #e9dfd3;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px -24px rgba(92, 16, 24, 0.28);
+  --shadow-pop: 0 24px 48px -16px rgba(42, 28, 28, 0.28);
 }
 
 @theme inline {
@@ -25,7 +28,17 @@
   --radius-card: 20px;
 }
 
-/* Shared heading styles: Playfair, weight 600, red. Everything else is Inter. */
+/*
+ * Type system, used everywhere:
+ * - Playfair Display, weight 600, in red, only for:
+ *   the landing lockup and tagline, page titles (t-title) and section headings (t-heading).
+ *   Italic only in the signature "Good" (header) and "&".
+ * - Inter for everything else, at four sizes only:
+ *   text-xs 12 (captions, chips), text-sm 14 (UI, cards), text-base 16 (body, chat), text-lg 18 (place names).
+ *   Weights 400 (text), 500 (labels, buttons) and 600 (names, main actions). Never bold, italic or spaced capitals.
+ * - Map pins are graphics and may use smaller numerals.
+ */
+
 @utility t-title {
   font-family: var(--font-serif);
   font-weight: 600;
@@ -53,6 +66,29 @@ body {
 
 button {
   cursor: pointer;
+}
+
+/* Leather grain over the whole page, turning the cream into soft sand-coloured hide. */
+body {
+  position: relative;
+  isolation: isolate;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/textures/leather.svg") 0 0 / 260px 260px;
+  opacity: 0.38;
+  mix-blend-mode: multiply;
+}
+
+.press {
+  transition: transform 160ms var(--ease-out);
+}
+.press:active {
+  transform: scale(0.97);
 }
 
 @keyframes pop {
@@ -96,11 +132,53 @@ button {
   animation: fade-up 0.35s ease both;
 }
 
+/* Landing entrance: a slow, calm rise, staggered with --delay. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-rise {
+  animation: rise 0.7s var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Popovers grow from their trigger. */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-popover {
+  animation: popover-in 180ms var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-pop,
   .animate-breathe,
-  .animate-fade-up {
+  .animate-fade-up,
+  .animate-popover {
     animation: none;
     opacity: 1;
+  }
+  .animate-rise {
+    animation: fade 0.3s ease both;
+    animation-delay: 0ms;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
   }
 }
