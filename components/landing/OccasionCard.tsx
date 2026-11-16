@@ -91,7 +91,7 @@ export function OccasionCard() {
     const request = text.trim();
     if (request.length < MIN_REQUEST_LENGTH) return;
     track("search_started", { source: "landing", location: city, example: isExampleText(request) });
-    router.push(startPlan(request, city, context, browserStorage()));
+    router.push(startPlan(request, city, context, browserStorage(), true));
   };
 
   return (
