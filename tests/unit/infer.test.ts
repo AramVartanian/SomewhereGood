@@ -1,0 +1,205 @@
+import { describe, expect, it } from "vitest";
+import { OCCASION_EXAMPLES } from "@/lib/plan/examples";
+import { inferContext, mergeInferred } from "@/lib/plan/infer";
+import { EMPTY_CONTEXT } from "@/lib/plan/url";
+
+describe("inferContext: who", () => {
+  it.each([
+    ["My parents are visiting", "parents"],
+    ["Dinner with mum and dad", "parents"],
+    ["Showing my in-laws around", "parents"],
+    ["Eltern kommen zu Besuch", "parents"],
+    ["Playground then lunch with the kids", "kids"],
+    ["Ein Tag mit den Kindern", "kids"],
+    ["Sunday with the family", "family"],
+    ["Date night somewhere nice", "partner"],
+    ["Anniversary dinner with my wife", "partner"],
+    ["Drinks with friends", "friends"],
+    ["Girls' night out", "friends"],
+    ["Abend mit Freunden", "friends"],
+    ["A quiet day by myself", "solo"],
+    ["Solo trip to the lake", "solo"],
+    ["Just me and a good book", "solo"],
+  ])("reads %j as %s", (text, who) => {
+    expect(inferContext(text).who).toBe(who);
+  });
+
+  it("prefers kids when the family has kids", () => {
+    expect(inferContext("The whole family with the kids").who).toBe("kids");
+  });
+
+  it("infers nothing when two groups conflict", () => {
+    expect(inferContext("Dinner with my parents and some friends").who).toBeUndefined();
+  });
+
+  it("matches whole words only", () => {
+    expect(inferContext("Update the calendar").who).toBeUndefined();
+    expect(inferContext("A solomon pastry").who).toBeUndefined();
+  });
+
+  it("is not case sensitive", () => {
+    expect(inferContext("MY PARENTS are here").who).toBe("parents");
+  });
+});
+
+describe("inferContext: size", () => {
+  it.each([
+    ["Date night", 2],
+    ["A day by myself", 1],
+    ["Drinks with 3 friends", 4],
+    ["Drinks with three friends", 4],
+    ["We are 4 of us", 4],
+    ["Table for 4", 4],
+    ["Something for 6 people", 6],
+    ["Dinner for 2", 2],
+  ])("reads %j as %i", (text, size) => {
+    expect(inferContext(text).size).toBe(size);
+  });
+
+  it("lets an explicit number beat the group default", () => {
+    expect(inferContext("Date night for 4").size).toBe(4);
+  });
+
+  it("clamps to 1 through 20", () => {
+    expect(inferContext("A party for 50 people").size).toBe(20);
+    expect(inferContext("for 0 people").size).toBe(1);
+    expect(inferContext("with 30 friends").size).toBe(20);
+  });
+
+  it("does not read durations as group sizes", () => {
+    expect(inferContext("Something for 3 hours").size).toBeUndefined();
+    expect(inferContext("A trip for 2 days").size).toBeUndefined();
+  });
+});
+
+describe("inferContext: when", () => {
+  it.each([
+    ["Dinner tonight", "tonight"],
+    ["Something this evening", "tonight"],
+    ["Heute Abend essen gehen", "tonight"],
+    ["Lunch today", "now"],
+    ["Something to do right now", "now"],
+    ["Coffee this afternoon", "now"],
+    ["Brunch tomorrow", "tomorrow"],
+    ["Morgen Mittag", "tomorrow"],
+    ["This weekend with the family", "weekend"],
+    ["Saturday plans", "weekend"],
+    ["Ein Wochenende in Zürich", "weekend"],
+  ])("reads %j as %s", (text, when) => {
+    expect(inferContext(text).when).toBe(when);
+  });
+
+  it("prefers tonight over today", () => {
+    expect(inferContext("Today is my birthday, dinner tonight").when).toBe("tonight");
+  });
+
+  it("infers nothing when two days conflict", () => {
+    expect(inferContext("Tomorrow or Saturday").when).toBeUndefined();
+  });
+
+  it("infers nothing from a bare time of day", () => {
+    expect(inferContext("A night out").when).toBeUndefined();
+    expect(inferContext("A lazy afternoon").when).toBeUndefined();
+  });
+});
+
+describe("inferContext: budget", () => {
+  it.each([
+    ["Things to do for free", "0"],
+    ["Free activities for kids", "0"],
+    ["Kostenlos oder gratis", "0"],
+    ["Something cheap", "30"],
+    ["A low-key dinner", "30"],
+    ["Budget of CHF 25", "30"],
+    ["Dinner, around 60 francs each", "80"],
+    ["Up to 80 CHF", "80"],
+    ["CHF 200 per person", "999"],
+    ["Something fancy", "999"],
+    ["Time to splurge", "999"],
+    ["A special occasion", "999"],
+  ])("reads %j as %s", (text, budget) => {
+    expect(inferContext(text).budget).toBe(budget);
+  });
+
+  it("does not read free time as a free budget", () => {
+    expect(inferContext("A free afternoon alone").budget).toBeUndefined();
+    expect(inferContext("Free time on Sunday").budget).toBeUndefined();
+    expect(inferContext("Feel free to surprise me").budget).toBeUndefined();
+  });
+
+  it("lets an amount beat a keyword", () => {
+    expect(inferContext("Something cheap, max CHF 90").budget).toBe("999");
+  });
+
+  it("infers nothing when keywords conflict", () => {
+    expect(inferContext("Cheap but fancy").budget).toBeUndefined();
+  });
+});
+
+describe("inferContext: what it never guesses", () => {
+  it("leaves distance and energy alone", () => {
+    const inferred = inferContext("A relaxed, energetic day trip far away, tonight with friends");
+    expect(inferred.distance).toBeUndefined();
+    expect(inferred.energy).toBeUndefined();
+  });
+
+  it("returns an empty object for ambiguous or empty text", () => {
+    expect(inferContext("")).toEqual({});
+    expect(inferContext("   ")).toEqual({});
+    expect(inferContext("Somewhere nice to go")).toEqual({});
+  });
+});
+
+describe("mergeInferred", () => {
+  const base = { ...EMPTY_CONTEXT };
+
+  it("fills the keys the person has not touched", () => {
+    const merged = mergeInferred(base, { who: "parents", when: "weekend" }, new Set());
+    expect(merged.who).toBe("parents");
+    expect(merged.when).toBe("weekend");
+    expect(merged.budget).toBeNull();
+  });
+
+  it("never overwrites a touched key, not even a cleared one", () => {
+    const chosen = { ...base, who: "friends" as const };
+    const cleared = { ...base, when: null };
+    const inferred = { who: "parents" as const, when: "weekend" as const };
+    expect(mergeInferred(chosen, inferred, new Set(["who"] as const)).who).toBe("friends");
+    expect(mergeInferred(cleared, inferred, new Set(["when"] as const)).when).toBeNull();
+  });
+
+  it("drops an inferred value once the text stops implying it", () => {
+    const manual = { ...base };
+    const first = mergeInferred(manual, inferContext("My parents"), new Set());
+    const second = mergeInferred(manual, inferContext("My"), new Set());
+    expect(first.who).toBe("parents");
+    expect(second.who).toBeNull();
+  });
+
+  it("returns a new object and leaves its inputs alone", () => {
+    const manual = Object.freeze({ ...base });
+    const inferred = Object.freeze({ who: "kids" as const });
+    const merged = mergeInferred(manual, inferred, new Set());
+    expect(merged).not.toBe(manual);
+    expect(manual.who).toBeNull();
+  });
+});
+
+describe("occasion examples", () => {
+  it("has 4 or 5 examples with unique ids and no em dashes", () => {
+    expect(OCCASION_EXAMPLES.length).toBeGreaterThanOrEqual(4);
+    expect(OCCASION_EXAMPLES.length).toBeLessThanOrEqual(5);
+    expect(new Set(OCCASION_EXAMPLES.map((e) => e.id)).size).toBe(OCCASION_EXAMPLES.length);
+    for (const e of OCCASION_EXAMPLES) expect(e.sentence).not.toMatch(/—/);
+  });
+
+  it("reads every example sentence through inferContext", () => {
+    const byId = Object.fromEntries(OCCASION_EXAMPLES.map((e) => [e.id, inferContext(e.sentence)]));
+    expect(byId.parents).toMatchObject({ who: "parents", when: "weekend" });
+    expect(byId.date).toMatchObject({ who: "partner", size: 2 });
+    expect(byId.friends).toMatchObject({ who: "friends", size: 4, when: "tonight" });
+    expect(byId.kids).toMatchObject({ who: "kids", when: "weekend" });
+    expect(byId.alone).toMatchObject({ who: "solo", size: 1 });
+    expect(byId.alone.budget).toBeUndefined();
+  });
+});
