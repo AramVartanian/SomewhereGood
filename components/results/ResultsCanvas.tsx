@@ -90,7 +90,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         <main className={`min-w-0 pb-56 xl:pb-10 ${busy ? "opacity-60 transition-opacity" : ""}`} aria-busy={busy}>
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold uppercase tracking-wide text-red">
+              <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-red">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {plan.dayName} · {cityOf(plan.location)}
                 </span>
@@ -98,8 +98,8 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
               </span>
               <VersionPager index={state.index} total={state.sets.length} onSelect={onSelectSet} />
             </div>
-            <h1 className="mt-2 font-serif text-[clamp(32px,5vw,52px)] font-semibold leading-[1.05] text-red">{plan.title}</h1>
-            <p className="mt-3 line-clamp-2 max-w-[680px] italic text-muted">You asked: &ldquo;{request}&rdquo;</p>
+            <h1 className="mt-2 t-title">{plan.title}</h1>
+            <p className="mt-3 line-clamp-2 max-w-[680px] text-base text-muted">You asked: &ldquo;{request}&rdquo;</p>
             <NeedsChips needs={plan.needs} className="mt-4" />
             <div className="mt-4">
               <ContextBar context={context} disabled={busy} applyLabel="Update plan" emptyLabel="Add who, when and budget" onApply={onContextChange} />
@@ -112,7 +112,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
             const [main, ...alternatives] = section.places;
             return (
               <section key={`${section.heading}-${si}`} className="mt-10" aria-labelledby={`section-${si}`}>
-                <h2 id={`section-${si}`} className="font-serif text-2xl text-red">
+                <h2 id={`section-${si}`} className="t-heading">
                   {section.heading}
                 </h2>
                 {section.subtitle && <p className="mt-0.5 text-sm text-muted">{section.subtitle}</p>}
@@ -132,7 +132,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
                 </div>
                 {alternatives.length > 0 && (
                   <div className="mt-3 pl-3 sm:pl-6">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Or try</p>
+                    <p className="mb-2 text-sm font-medium text-muted">Or try</p>
                     <div className="grid gap-2">
                       {alternatives.map((alt) => (
                         <AltCard key={alt.id} place={alt} main={main} isNew={isNew.has(alt.id)} busy={busy} onFocus={setActiveId} onAction={onSend} />
@@ -152,7 +152,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
           <section className="sticky top-20 hidden overflow-hidden rounded-[20px] border border-line bg-paper lg:block" aria-labelledby="map-heading">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
               <div>
-                <h2 id="map-heading" className="font-serif text-xl text-red">
+                <h2 id="map-heading" className="t-heading">
                   Map and route
                 </h2>
                 <p className="text-xs text-muted">

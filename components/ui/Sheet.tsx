@@ -45,7 +45,7 @@ export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
         className="relative flex max-h-[88dvh] w-full flex-col rounded-t-[26px] bg-cream shadow-2xl outline-none animate-fade-up sm:max-w-[640px] sm:rounded-[26px]"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="font-serif text-2xl text-red">{title}</h2>
+          <h2 className="t-heading">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full hover:bg-red-soft">
             <X size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>

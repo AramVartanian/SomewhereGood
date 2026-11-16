@@ -53,11 +53,11 @@ function OptionButton({ option, selected, onClick }: { option: Option<string>; s
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`rounded-2xl border-[1.5px] p-4 text-left text-[15px] transition ${selected ? "border-red bg-red-soft" : "border-line bg-paper hover:border-[#D4B8B2]"}`}
+      className={`rounded-2xl border-[1.5px] p-4 text-left text-base transition ${selected ? "border-red bg-red-soft" : "border-line bg-paper hover:border-[#D4B8B2]"}`}
     >
       <Icon name={option.icon} size={26} className="mb-2 text-red" />
       {option.label}
-      {option.hint && <small className="mt-0.5 block text-[13px] text-muted">{option.hint}</small>}
+      {option.hint && <small className="mt-0.5 block text-sm text-muted">{option.hint}</small>}
     </button>
   );
 }
@@ -80,7 +80,7 @@ function CustomField({ value, placeholder, onChange, onSubmit }: { value: string
           }
         }}
         placeholder={placeholder}
-        className="w-full rounded-2xl border-[1.5px] border-line bg-paper px-4 py-3.5 text-[15px] focus:border-red focus:outline-none"
+        className="w-full rounded-2xl border-[1.5px] border-line bg-paper px-4 py-3.5 text-base focus:border-red focus:outline-none"
       />
     </div>
   );
@@ -143,7 +143,7 @@ export function Quiz({ questions = DEFAULT_QUESTIONS, source = "quiz", finishLab
         <i className="block h-full bg-red transition-all" style={{ width: `${(step / QUESTIONS.length) * 100}%` }} />
       </div>
 
-      <h1 className="font-serif text-[clamp(30px,5vw,44px)] font-semibold leading-tight text-red">{q.title}</h1>
+      <h1 className="t-title">{q.title}</h1>
       <p className="mb-6 mt-1.5 text-muted">{q.hint}</p>
 
       {q.kind === "one" && (
@@ -179,7 +179,7 @@ export function Quiz({ questions = DEFAULT_QUESTIONS, source = "quiz", finishLab
           <button type="button" aria-label="Fewer people" onClick={() => setAnswers((a) => ({ ...a, size: Math.max(MIN_SIZE, a.size - 1) }))} className="grid size-12 place-items-center rounded-full border-[1.5px] border-red text-red">
             <Minus size={22} strokeWidth={1.5} aria-hidden="true" />
           </button>
-          <output className="min-w-[60px] text-center font-serif text-5xl text-red" aria-live="polite">
+          <output className="min-w-[60px] text-center text-lg font-semibold text-ink" aria-live="polite">
             {answers.size}
           </output>
           <button type="button" aria-label="More people" onClick={() => setAnswers((a) => ({ ...a, size: Math.min(MAX_SIZE, a.size + 1) }))} className="grid size-12 place-items-center rounded-full border-[1.5px] border-red text-red">

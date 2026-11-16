@@ -159,7 +159,7 @@ function RouteLines({ segments, activeLegTo, onSelectLeg }: RouteLinesProps) {
           return (
             <AdvancedMarker key={`${s.key}-label`} position={s.labelAt} zIndex={active ? 30 : 5} onClick={() => onSelectLeg(s.legTo)}>
               <span
-                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold shadow transition ${
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold shadow transition ${
                   active ? "scale-110 bg-red text-white" : activeLegTo ? "bg-white/70 text-muted" : "bg-white text-ink"
                 }`}
               >
@@ -191,7 +191,7 @@ function Pin({ place, active }: { place: PlanPlace; active: boolean }) {
   if (place.isMain) {
     return (
       <span
-        className={`grid size-9 place-items-center rounded-full border-[2.5px] border-white text-sm font-bold text-white shadow-lg transition-transform ${active ? "scale-125 bg-red-dark" : "bg-red"}`}
+        className={`grid size-9 place-items-center rounded-full border-[2.5px] border-white text-sm font-semibold text-white shadow-lg transition-transform ${active ? "scale-125 bg-red-dark" : "bg-red"}`}
       >
         {place.pinLabel}
       </span>
@@ -199,7 +199,7 @@ function Pin({ place, active }: { place: PlanPlace; active: boolean }) {
   }
   return (
     <span
-      className={`grid h-6 min-w-6 place-items-center rounded-full border-2 border-red bg-white px-1 text-[10px] font-bold text-red shadow transition-transform ${active ? "scale-125" : "opacity-90"}`}
+      className={`grid h-6 min-w-6 place-items-center rounded-full border-2 border-red bg-white px-1 text-[10px] font-semibold text-red shadow transition-transform ${active ? "scale-125" : "opacity-90"}`}
     >
       {place.pinLabel}
     </span>
@@ -267,10 +267,10 @@ export function MapLegend({ inline = false }: { inline?: boolean }) {
   const items = (
     <>
       <span className="flex items-center gap-1.5">
-        <span className="grid size-4 place-items-center rounded-full bg-red text-[9px] font-bold text-white">1</span> Main pick
+        <span className="grid size-4 place-items-center rounded-full bg-red text-[9px] font-semibold text-white">1</span> Main pick
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="grid h-4 min-w-4 place-items-center rounded-full border-2 border-red bg-white px-0.5 text-[8px] font-bold text-red">1a</span> Alternative
+        <span className="grid h-4 min-w-4 place-items-center rounded-full border-2 border-red bg-white px-0.5 text-[8px] font-semibold text-red">1a</span> Alternative
       </span>
       <span className="flex items-center gap-1.5">
         <span className="w-4 border-t-[3px] border-dotted border-red" /> Walk
@@ -280,6 +280,6 @@ export function MapLegend({ inline = false }: { inline?: boolean }) {
       </span>
     </>
   );
-  if (inline) return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">{items}</div>;
-  return <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col gap-1 rounded-xl bg-white/95 px-3 py-2 text-[11px] text-ink shadow">{items}</div>;
+  if (inline) return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">{items}</div>;
+  return <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col gap-1 rounded-xl bg-white/95 px-3 py-2 text-xs text-ink shadow">{items}</div>;
 }

@@ -17,7 +17,7 @@ export function WeatherLine({ weather }: { weather: PlanWeather }) {
   const Icon = ICONS[weather.kind];
   const text = weatherText(weather);
   return (
-    <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-ink" title={`Forecast for ${weather.dayName} from Google`} data-testid="plan-weather">
+    <span className="inline-flex items-center gap-1.5 text-ink" title={`Forecast for ${weather.dayName} from Google`} data-testid="plan-weather">
       <Icon size={15} strokeWidth={1.5} className="text-red" aria-hidden="true" />
       <span className="sr-only">Weather on {weather.dayName}: </span>
       {text}

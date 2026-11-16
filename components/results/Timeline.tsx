@@ -37,7 +37,7 @@ function Transfer({ leg, minutes, toPlaceId, active, onSelect }: TransferProps) 
         type="button"
         onClick={() => onSelect(toPlaceId)}
         aria-pressed={active}
-        className={`group flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] transition ${
+        className={`group flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm transition ${
           active ? "bg-red-soft font-semibold text-red" : "text-muted hover:bg-paper hover:text-ink"
         }`}
       >
@@ -64,7 +64,7 @@ export function Timeline({ stops, legs, dayName, activeLegTo, onSelectLeg }: Tim
   const legTo = new Map(legs.map((l) => [l.toPlaceId, l]));
   return (
     <section aria-labelledby="timeline-heading">
-      <h2 id="timeline-heading" className="mt-8 font-serif text-2xl text-red">
+      <h2 id="timeline-heading" className="mt-8 t-heading">
         Your {dayName}, step by step
       </h2>
       <ol className="ml-2 mt-4 border-l-2 border-red-soft">
@@ -82,7 +82,7 @@ function Stop({ stop, leg, active, onSelectLeg }: { stop: TimelineStop; leg: Rou
       {stop.minutesFromPrevious !== null && <Transfer leg={leg} minutes={stop.minutesFromPrevious} toPlaceId={stop.placeId} active={active} onSelect={onSelectLeg} />}
       <li className="relative flex gap-4 py-2.5 pl-5">
         <span className="absolute -left-[7px] top-4 size-3 rounded-full bg-red" aria-hidden="true" />
-        <span className="min-w-[62px] font-serif text-xl text-red">{stop.time}</span>
+        <span className="min-w-[62px] text-base font-semibold text-red">{stop.time}</span>
         <div>
           <b className="block">
             {stop.number}. {stop.placeName}

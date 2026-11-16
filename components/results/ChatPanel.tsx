@@ -56,7 +56,7 @@ function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
           }
         }}
         placeholder="Ask anything, or say what to change"
-        className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] outline-none"
+        className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-base outline-none"
       />
       <button type="submit" disabled={busy || text.trim().length < 3} aria-label="Send" className="grid size-9 flex-none place-items-center rounded-full bg-red text-white disabled:opacity-40">
         <ArrowUp size={18} strokeWidth={1.5} aria-hidden="true" />
@@ -93,7 +93,7 @@ function FollowUps({ followUps, busy, onSend }: { followUps: FollowUp[]; busy: b
 function Routes({ routes }: { routes: string[] }) {
   return (
     <div className="mt-3 rounded-xl bg-white px-3 py-2.5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">Getting there</p>
+      <p className="text-xs font-medium text-muted">Getting there</p>
       {routes.map((r) => (
         <p key={r} className="mt-1 flex items-start gap-2 text-sm text-ink">
           <TramFront size={15} strokeWidth={1.5} className="mt-0.5 flex-none text-red" aria-hidden="true" /> {r}
@@ -120,7 +120,7 @@ function Feedback({ value, onPick }: { value: ChatMessage["feedback"]; onPick: (
 
 function AssistantMessage({ message, index, isLatest, busy, onSend, onFeedback }: { message: ChatMessage; index: number; isLatest: boolean } & Pick<ChatPanelProps, "busy" | "onSend" | "onFeedback">) {
   return (
-    <div className="text-[15px] leading-relaxed text-ink">
+    <div className="text-base leading-relaxed text-ink">
       <p className={message.isError ? "text-red" : undefined}>{message.text}</p>
       {message.routes && message.routes.length > 0 && <Routes routes={message.routes} />}
       {isLatest && message.followUps && message.followUps.length > 0 && <FollowUps followUps={message.followUps} busy={busy} onSend={onSend} />}
@@ -142,7 +142,7 @@ function Thread({ messages, steps, busy, onSend, onFeedback }: Omit<ChatPanelPro
     <div className="space-y-4">
       {messages.map((m, i) =>
         m.role === "user" ? (
-          <p key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl bg-red-soft px-3.5 py-2 text-[15px] text-ink">
+          <p key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl bg-red-soft px-3.5 py-2 text-base text-ink">
             {m.text}
           </p>
         ) : (
@@ -167,7 +167,7 @@ export function ChatPanel(props: ChatPanelProps) {
     return (
       <aside className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col rounded-[20px] border border-line bg-paper" aria-label="Chat with your planner">
         <div className="border-b border-line px-4 py-3">
-          <h2 className="font-serif text-xl text-red">Your planner</h2>
+          <h2 className="t-heading">Your planner</h2>
           <p className="text-xs text-muted">Ask anything or tap an answer to change the plan.</p>
         </div>
         <div className="flex-1 overflow-y-auto p-4">

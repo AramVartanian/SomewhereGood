@@ -30,7 +30,7 @@ export function DiveDeeper({ plan, request }: { plan: Plan | null; request: stri
 
   return (
     <section className="my-10 rounded-[26px] bg-red px-7 py-9 text-center text-white">
-      <h2 className="font-serif text-[clamp(28px,5vw,40px)] font-semibold">Want something more detailed?</h2>
+      <h2 className="t-heading">Want something more detailed?</h2>
       <p className="mx-auto mb-6 mt-2 max-w-[520px] opacity-90">
         Our team reviews your request and hand-curates a personal plan: bookings, timings, the hidden spots and a backup if plans change.
       </p>
