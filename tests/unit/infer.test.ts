@@ -150,6 +150,60 @@ describe("inferContext: what it never guesses", () => {
   });
 });
 
+describe("inferContext: traps that must not guess wrong", () => {
+  it.each([
+    ["nothing fancy"],
+    ["nothing fancy, just a beer with my brother"],
+    ["I don't want anything fancy"],
+    ["no splurge please"],
+    ["without anything special occasion"],
+    ["nicht teuer, kein luxury"],
+    ["no budget, go all out"],
+    ["any budget, we just want good food"],
+    ["gluten free dinner for my mum"],
+    ["sugar-free bakery and a walk"],
+    ["child-free night"],
+  ])("infers no budget from %j", (text) => {
+    expect(inferContext(text).budget).toBeUndefined();
+  });
+
+  it("still reads budget phrases", () => {
+    expect(inferContext("we are on a budget").budget).toBe("30");
+    expect(inferContext("something budget-friendly").budget).toBe("30");
+    expect(inferContext("free entry museums").budget).toBe("0");
+  });
+
+  it("does not read prices or head counts as group size", () => {
+    expect(inferContext("lunch for 20 francs").size).toBeUndefined();
+    expect(inferContext("lunch for 20 CHF").size).toBeUndefined();
+    expect(inferContext("dinner for 30 each").size).toBeUndefined();
+    expect(inferContext("for 3 adults and 2 kids").size).toBeUndefined();
+    expect(inferContext("lunch for 20 francs").budget).toBe("30");
+  });
+
+  it("does not read a German greeting as tomorrow", () => {
+    expect(inferContext("Guten Morgen! Wir suchen was mit den Kindern").when).toBeUndefined();
+    expect(inferContext("Morgen Mittag").when).toBe("tomorrow");
+  });
+
+  it("does not make someone else's partner the group", () => {
+    expect(inferContext("my sister and her boyfriend are in town")).toEqual({});
+    expect(inferContext("dinner with his girlfriend").who).toBeUndefined();
+    expect(inferContext("dinner with my girlfriend").who).toBe("partner");
+  });
+
+  it("does not read a negated day", () => {
+    expect(inferContext("not tonight, tomorrow").when).toBe("tomorrow");
+    expect(inferContext("not tomorrow").when).toBeUndefined();
+  });
+
+  it("does not read a negated group", () => {
+    expect(inferContext("date night, no kids").who).toBe("partner");
+    expect(inferContext("dinner without the kids").who).toBeUndefined();
+    expect(inferContext("child-free night with my husband").who).toBe("partner");
+  });
+});
+
 describe("mergeInferred", () => {
   const base = { ...EMPTY_CONTEXT };
 
