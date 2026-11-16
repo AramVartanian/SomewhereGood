@@ -47,7 +47,7 @@ export function CityPicker({ value, onChange }: CityPickerProps) {
         aria-controls={listId}
         aria-label={`City: ${cityById(value).name}`}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink transition hover:border-red"
+        className="press flex items-center gap-1.5 rounded-full border border-line bg-cream/60 px-3 py-1.5 text-sm font-medium text-ink hover:border-gold"
       >
         <MapPin size={16} strokeWidth={1.5} className="text-red" aria-hidden="true" />
         {cityById(value).name}
@@ -58,7 +58,7 @@ export function CityPicker({ value, onChange }: CityPickerProps) {
           id={listId}
           role="listbox"
           aria-label="Choose a city"
-          className="absolute left-0 top-full z-50 mt-2 max-h-72 w-56 overflow-y-auto rounded-2xl border border-line bg-white p-1.5 shadow-[0_12px_32px_rgba(42,28,28,0.14)]"
+          className="animate-popover absolute left-0 top-full z-50 mt-2 max-h-72 w-56 overflow-y-auto rounded-2xl border border-line bg-paper p-1.5 shadow-[0_18px_40px_-12px_rgba(42,28,28,0.28)]"
         >
           {GROUPS.map((group) => (
             <div key={group} role="group" aria-label={group}>

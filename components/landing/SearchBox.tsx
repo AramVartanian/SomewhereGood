@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
-import { EXAMPLE_PROMPTS } from "@/lib/plan/options";
 import type { PlanContext } from "@/lib/plan/types";
 import { browserStorage, EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
 import { ContextBar } from "@/components/plan/ContextBar";
@@ -30,11 +29,10 @@ export function SearchBox() {
     router.push(startPlan(clean, location, context, browserStorage()));
   };
 
-
   return (
     <>
       <form
-        className="mx-auto max-w-[640px] rounded-3xl border border-line bg-white p-3.5 text-left shadow-[0_10px_30px_rgba(120,40,40,0.08)]"
+        className="mx-auto max-w-[640px] rounded-[26px] border border-gold-soft/60 bg-paper p-3.5 text-left text-ink shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_24px_50px_-20px_rgba(20,0,4,0.55)] transition-shadow duration-300 focus-within:shadow-[0_0_0_4px_rgba(200,162,107,0.35),0_24px_50px_-20px_rgba(20,0,4,0.55)]"
         onSubmit={(e) => {
           e.preventDefault();
           go(request);
@@ -63,28 +61,15 @@ export function SearchBox() {
           <button
             type="submit"
             disabled={request.trim().length < MIN_REQUEST_LENGTH}
-            className="inline-flex items-center gap-2 rounded-full bg-red px-6 py-3 font-semibold text-white transition hover:bg-red-dark active:scale-[0.98] disabled:opacity-40"
+            className="press inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-red to-red-dark px-6 py-3 font-semibold text-paper shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_8px_18px_-8px_rgba(92,16,24,0.7)] hover:brightness-110 disabled:opacity-40"
           >
             Plan it <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
       </form>
 
-      <div className="mt-4 flex justify-center">
+      <div className="mt-5 flex justify-center">
         <ContextBar context={context} applyLabel="Done" emptyLabel="Who, how many, when, budget" compact onApply={setContext} />
-      </div>
-
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
-        {EXAMPLE_PROMPTS.map((prompt) => (
-          <button
-            key={prompt}
-            type="button"
-            onClick={() => go(prompt)}
-            className="rounded-full border border-line bg-paper px-4 py-2 text-sm text-ink transition-colors hover:border-red hover:text-red"
-          >
-            {prompt}
-          </button>
-        ))}
       </div>
     </>
   );

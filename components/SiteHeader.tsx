@@ -17,7 +17,7 @@ export function SiteHeader() {
   const onPersonal = pathname.startsWith("/personal");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-cream/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line/60 bg-cream/80 backdrop-blur-md">
       <div className={`${PAGE_CONTAINER} flex h-16 items-center justify-between gap-4`}>
         <Link href="/" className="font-serif text-[22px] font-bold tracking-tight text-red" aria-label="Somewhere Good, home">
           Somewhere <i className="font-medium">Good</i>
