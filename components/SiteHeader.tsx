@@ -26,7 +26,7 @@ export function SiteHeader() {
       <div className={`${PAGE_CONTAINER} ${layout} h-16 items-center gap-4`}>
         {onStart && <span aria-hidden="true" />}
         {!onHome && (
-          <Link href="/" className="font-serif text-[22px] font-bold tracking-tight text-red" aria-label="Somewhere Good, home">
+          <Link href="/" className="font-serif text-[22px] font-semibold tracking-tight text-red" aria-label="Somewhere Good, home">
             Somewhere <i className="font-medium">Good</i>
           </Link>
         )}
