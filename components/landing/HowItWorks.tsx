@@ -10,7 +10,7 @@ const STEPS = [
 export function HowItWorks() {
   return (
     <section aria-labelledby="how-it-works" className="mx-auto mt-16 max-w-[560px] border-t border-line pt-6">
-      <h2 id="how-it-works" className="text-sm font-medium text-muted">
+      <h2 id="how-it-works" className="text-sm font-medium text-ink/80">
         How it works
       </h2>
       <ol className="mt-5 grid grid-cols-3 gap-3">

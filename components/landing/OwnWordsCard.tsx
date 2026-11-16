@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
@@ -14,15 +14,9 @@ const MAX_REQUEST_LENGTH = 500;
 /** A small text card for people who would rather write it down than tap through the questions. */
 export function OwnWordsCard() {
   const router = useRouter();
-  const textRef = useRef<HTMLTextAreaElement>(null);
   const [request, setRequest] = useState("");
   const [location, setLocation] = useState<CityId>(DEFAULT_CITY);
   const canSubmit = request.trim().length >= MIN_REQUEST_LENGTH;
-
-  // The card opens on demand, so the cursor goes straight into it.
-  useEffect(() => {
-    textRef.current?.focus();
-  }, []);
 
   const go = () => {
     if (!canSubmit) return;
@@ -33,7 +27,7 @@ export function OwnWordsCard() {
   return (
     <form
       id="own-words"
-      className="animate-reveal mx-auto mt-5 max-w-[560px] rounded-3xl border border-line bg-paper p-3.5 text-left shadow-[var(--shadow-card)]"
+      className="animate-reveal mx-auto mb-[25dvh] mt-5 max-w-[560px] scroll-mt-24 sm:mb-0 rounded-3xl border border-line bg-paper p-3.5 text-left shadow-[var(--shadow-card)]"
       onSubmit={(e) => {
         e.preventDefault();
         go();
@@ -44,7 +38,6 @@ export function OwnWordsCard() {
       </label>
       <textarea
         id="request"
-        ref={textRef}
         value={request}
         onChange={(e) => setRequest(e.target.value)}
         onKeyDown={(e) => {

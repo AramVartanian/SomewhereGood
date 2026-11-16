@@ -51,7 +51,7 @@ test.describe("landing", () => {
     await expect(page.getByText("Step 1 of 7")).toBeVisible();
   });
 
-  test("the own-words link opens a text card, focuses it, and plans from it", async ({ page }) => {
+  test("the own-words link opens a text card, focuses it, and plans from it", async ({ page }, testInfo) => {
     await page.goto("/");
     const link = page.getByRole("button", { name: "or describe it in your own words" });
     await expect(link).toHaveAttribute("aria-expanded", "false");
@@ -61,6 +61,8 @@ test.describe("landing", () => {
     await expect(text).toBeFocused();
     const planIt = page.getByRole("button", { name: "Plan it" });
     await expect(planIt).toBeDisabled();
+    const planItBox = (await planIt.boundingBox())!;
+    if (testInfo.project.name === "mobile") expect(planItBox.y + planItBox.height).toBeLessThanOrEqual(420);
     await expectNoSidewaysScroll(page);
     await text.fill("Sushi then cocktails");
     await planIt.click();
@@ -102,10 +104,12 @@ test.describe("plan flow", () => {
   test("skipping sends no value for that question", async ({ page }) => {
     await page.goto("/start");
     await page.getByRole("button", { name: "Parents" }).click();
-    for (const heading of ["How many of you?", "When is it happening?", "What's the budget?", "How are you feeling?", "What are you into?", "Tell us a bit more"]) {
+    for (const heading of ["How many of you?", "When is it happening?", "What's the budget?", "How are you feeling?", "What are you into?"]) {
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
       await page.getByRole("button", { name: "Skip" }).click();
     }
+    await expect(page.getByRole("heading", { name: "Tell us a bit more" })).toBeVisible();
+    await page.getByRole("button", { name: "Make my plan" }).click();
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByText("You asked: “Parents.”", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { name: PLAN_HEADING })).toBeVisible();
@@ -122,8 +126,47 @@ test.describe("plan flow", () => {
     await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: "Tonight" }).click();
     await expect(page.getByRole("heading", { name: "What's the budget?" })).toBeVisible();
-    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Skip" }).click();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: "Make my plan" }).click();
     await expect(page.getByText("You asked: “Friends. When: Tonight.”", { exact: false })).toBeVisible();
+  });
+
+  test("the last question has no skip and keeps what was typed", async ({ page }) => {
+    await page.goto("/start");
+    await page.getByRole("button", { name: "Friends" }).click();
+    for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.getByRole("heading", { name: "Tell us a bit more" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Skip" })).toHaveCount(0);
+    await page.getByLabel("Anything else").fill("Sushi near the lake");
+    await page.getByRole("button", { name: "Make my plan" }).click();
+    await expect(page).toHaveURL(/\/plan$/);
+    const stored = await page.evaluate(() => sessionStorage.getItem("sg:plan-request"));
+    expect(new URLSearchParams(stored ?? "").get("q")).toContain("Sushi near the lake");
+  });
+
+  test("the first question takes focus when the page opens", async ({ page }) => {
+    await page.goto("/start");
+    await expect(page.getByRole("heading", { name: "Who's coming?" })).toBeFocused();
+  });
+
+  test("on a phone the actions stay in the same place and inside the screen", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "pinned actions are a phone layout");
+    await page.goto("/start");
+    const viewportHeight = page.viewportSize()?.height ?? 0;
+    await page.getByLabel("Or in your own words").fill("Cousins");
+    const nextBox = async () => (await page.getByRole("button", { name: "Next" }).boundingBox())!;
+    const firstY = (await nextBox()).y;
+    await page.getByRole("button", { name: "Next" }).click();
+    expect(Math.abs((await nextBox()).y - firstY)).toBeLessThan(1);
+    for (const heading of ["How many of you?", "When is it happening?", "What's the budget?", "How are you feeling?"]) {
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await page.getByRole("button", { name: "Skip" }).click();
+    }
+    await expect(page.getByRole("heading", { name: "What are you into?" })).toBeVisible();
+    await page.getByRole("button", { name: "Drinks" }).click();
+    const box = await nextBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(viewportHeight);
+    expect(Math.abs(box.y - firstY)).toBeLessThan(1);
   });
 
   test("back on the first question returns to the landing page", async ({ page }) => {

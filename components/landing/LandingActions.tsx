@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
@@ -14,6 +15,17 @@ export function LandingActions() {
     track("landing_view");
   }, []);
 
+  // Focus has to be set during the tap itself, or iOS will not open the keyboard.
+  const toggleOwnWords = () => {
+    if (isOwnWordsOpen) {
+      setIsOwnWordsOpen(false);
+      return;
+    }
+    flushSync(() => setIsOwnWordsOpen(true));
+    document.getElementById("request")?.focus({ preventScroll: true });
+    document.getElementById("own-words")?.scrollIntoView({ block: "start" });
+  };
+
   return (
     <>
       <Link
@@ -22,13 +34,13 @@ export function LandingActions() {
       >
         Start planning <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
       </Link>
-      <p className="mt-3 text-sm text-muted">Free. Takes about a minute.</p>
+      <p className="mt-3 text-sm text-ink/80">Free. Takes about a minute.</p>
 
       <button
         type="button"
         aria-expanded={isOwnWordsOpen}
         aria-controls="own-words"
-        onClick={() => setIsOwnWordsOpen((open) => !open)}
+        onClick={toggleOwnWords}
         className="mt-2 inline-flex min-h-11 items-center px-3 text-base font-medium text-red underline decoration-red/40 underline-offset-4 transition-colors hover:decoration-red"
       >
         or describe it in your own words

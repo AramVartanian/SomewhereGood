@@ -4,7 +4,7 @@ import type { Budget, Distance, Energy, When, Who } from "./types";
 export type IconName =
   | "users" | "heart-handshake" | "house" | "baby" | "heart" | "user"
   | "leaf" | "coins" | "wallet" | "sparkles"
-  | "timer" | "sun-medium" | "sun" | "luggage" | "calendar" | "moon"
+  | "timer" | "sun-medium" | "sun" | "sunrise" | "luggage" | "calendar" | "moon"
   | "footprints" | "tram-front" | "train-front"
   | "utensils" | "wine" | "palette" | "trees" | "mountain-snow" | "bath" | "activity" | "tree-pine"
   | "sofa" | "smile" | "zap";
@@ -35,7 +35,7 @@ export const BUDGET_OPTIONS: Option<Budget>[] = [
 export const WHEN_OPTIONS: Option<When>[] = [
   { value: "now", label: "Today", icon: "sun" },
   { value: "tonight", label: "Tonight", icon: "moon" },
-  { value: "tomorrow", label: "Tomorrow", icon: "sun-medium" },
+  { value: "tomorrow", label: "Tomorrow", icon: "sunrise" },
   { value: "weekend", label: "This weekend", icon: "calendar" },
 ];
 

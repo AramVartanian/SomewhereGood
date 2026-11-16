@@ -88,7 +88,7 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background: url("/textures/leather.svg") 0 0 / 260px 260px;
-  opacity: 0.38;
+  opacity: 0.28;
   mix-blend-mode: multiply;
 }
 
@@ -220,5 +220,12 @@ body::before {
 @keyframes fade {
   from {
     opacity: 0;
+  }
+}
+
+/* The guided start pins its actions to the bottom of a phone screen; leave the footer clear of them. */
+@media (max-width: 639px) {
+  body:has([data-sticky-actions]) footer {
+    padding-bottom: 6rem;
   }
 }
