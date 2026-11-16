@@ -19,10 +19,10 @@ type Rule<V> = [RegExp, V];
 /** "child free", "kid-friendly" and "family friendly" describe a place, not who is coming. */
 const NOT_A_GROUP = "(?!(?:-| )(?:free|friendly)\\b)";
 
-const PARTNER = "(?<!\\b(?:her|his|their|your)\\s)\\b(?:partner|girlfriend|boyfriend|wife|husband)\\b(?!['’]s\\b)";
+const PARTNER = "(?<!\\b(?:her|his|their|your)\\s)(?<!ex-)\\b(?:partner|girlfriend|boyfriend|wife|husband)\\b(?!['’]s\\b)";
 
 const WHO_RULES: Rule<Who>[] = [
-  [/\b(parents?|mum|mom|mother|father|dad|in-laws?|eltern)\b/, "parents"],
+  [/\b(parents?|mum|mom|mother|father|dad|(?<!brother-|sister-)in-laws?|eltern|mutter|vater|mama|papa|schwiegereltern)\b/, "parents"],
   [new RegExp(`\\b(kids?|children|child|toddlers?|babies|baby|kinder|kindern)\\b${NOT_A_GROUP}`), "kids"],
   [new RegExp(`\\b(family|familie)\\b${NOT_A_GROUP}`), "family"],
   [new RegExp(`(?<!save the |to |which |what )\\bdate\\b(?! (?:of|range)\\b)|\\banniversary\\b|${PARTNER}`), "partner"],
@@ -41,7 +41,7 @@ const FREE_TIME_WORDS = "time|afternoon|evening|morning|day|days|weekend|night|h
 /** "gluten free", "sugar-free" and "feel free" are not about money. */
 const NOT_FREE_OF_COST = "(?<![\\w-])(?<!(?:i'm|im|we're|am|are|feel|gluten|sugar|dairy|alcohol|lactose|nut|fat|smoke|car|child|kid|tax) )";
 const BUDGET_RULES: Rule<Budget>[] = [
-  [new RegExp(`${NOT_FREE_OF_COST}\\bfree\\b(?! (${FREE_TIME_WORDS})\\b)|\\b(gratis|kostenlos)\\b`), "0"],
+  [new RegExp(`${NOT_FREE_OF_COST}\\bfree\\b(?! (?:${FREE_TIME_WORDS}|from)\\b)|\\b(gratis|kostenlos)\\b`), "0"],
   [/\b(cheap|low-key|low key|on a budget|budget[- ]friendly|low budget|günstig)\b/, "30"],
   [/\b(fancy|splurge|special occasion|luxury|upscale|expensive)\b/, "999"],
 ];
