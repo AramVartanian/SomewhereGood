@@ -291,8 +291,13 @@ test.describe("occasion first start", () => {
       })
       .toBeLessThanOrEqual(844);
     await expect(page.getByRole("button", { name: "Other examples" })).toBeVisible();
+    // The tapped chip folded away, so focus moved to Plan it instead of the page.
+    await expect(plan).toBeFocused();
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
     await page.getByRole("button", { name: "Other examples" }).click();
     await expect(page.getByRole("button", { name: "Date night" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Parents visiting" })).toBeFocused();
   });
 
   test("opened pickers fit inside the screen", async ({ page }) => {
@@ -319,5 +324,34 @@ test.describe("occasion first start", () => {
     await box.fill("Dinner with my parents");
     const outline = await box.evaluate((el) => getComputedStyle(el).outlineStyle);
     expect(outline).toBe("none");
+  });
+
+  test("Other examples never shows over the person's own sentence", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel(OCCASION).fill("Dinner with my aunt from Lisbon");
+    await expect(page.getByRole("button", { name: "Other examples" })).toHaveCount(0);
+    await expect(page.getByText("Real places, free and instant")).toBeVisible();
+  });
+
+  test("keyboard: Other examples hands focus to the first example, never the page", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "keyboard path");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Date night" }).click();
+    await expect(page.getByLabel(OCCASION)).toBeFocused();
+    const other = page.getByRole("button", { name: "Other examples" });
+    await other.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Parents visiting" })).toBeFocused();
+    await page.getByRole("button", { name: "Night out" }).press("Enter");
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+  });
+
+  test("every detail chip shows a chevron", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel(OCCASION).fill("Dinner with my aunt from Lisbon");
+    for (const name of [/^City:/, /^Who:/, /^When:/, /^Budget:/]) {
+      await expect(page.getByRole("button", { name }).locator("svg.lucide-chevron-down")).toBeVisible();
+    }
   });
 });

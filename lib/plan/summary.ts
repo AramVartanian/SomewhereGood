@@ -20,3 +20,15 @@ export function detailLabels(context: PlanContext): DetailLabels {
     budget: labelOf(BUDGET_OPTIONS, context.budget),
   };
 }
+
+function peopleText(size: number): string {
+  return `${size} ${size === 1 ? "person" : "people"}`;
+}
+
+/** One sentence for screen readers: the details as words, with no separator symbols. */
+export function spokenSummary(context: PlanContext): string {
+  const labels = detailLabels(context);
+  const who = labelOf(WHO_OPTIONS, context.who);
+  const spokenWho = [who, context.size ? peopleText(context.size) : null].filter(Boolean).join(", ");
+  return `Planning for ${spokenWho || "Anyone"}, ${labels.when ?? "Any time"}, ${labels.budget ?? "Any budget"}`;
+}

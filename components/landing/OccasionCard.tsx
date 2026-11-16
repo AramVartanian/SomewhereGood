@@ -8,7 +8,7 @@ import { track } from "@/lib/analytics";
 import { DEFAULT_CITY, type CityId } from "@/lib/plan/cities";
 import { isExampleText, type OccasionExample } from "@/lib/plan/examples";
 import { inferContext, mergeInferred, type ContextKey } from "@/lib/plan/infer";
-import { detailLabels } from "@/lib/plan/summary";
+import { spokenSummary } from "@/lib/plan/summary";
 import type { PlanContext } from "@/lib/plan/types";
 import { browserStorage, EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
 import { DetailChips } from "./DetailChips";
@@ -23,7 +23,9 @@ export function OccasionCard() {
   const router = useRouter();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const examplesRef = useRef<HTMLDivElement>(null);
   const bringIntoView = useRef(false);
+  const pendingFocus = useRef<"plan" | "examples" | null>(null);
   const [text, setText] = useState("");
   const [city, setCity] = useState<CityId>(DEFAULT_CITY);
   const [manual, setManual] = useState<PlanContext>(EMPTY_CONTEXT);
@@ -39,7 +41,6 @@ export function OccasionCard() {
   if (ready && !revealed) setRevealed(true);
 
   const context = useMemo(() => mergeInferred(manual, inferContext(text), touched), [manual, text, touched]);
-  const labels = detailLabels(context);
 
   const changeText = (value: string) => {
     setText(value);
@@ -57,9 +58,25 @@ export function OccasionCard() {
     setText(example.sentence);
     setExamplesOpen(false);
     bringIntoView.current = true;
-    // On touch screens, focusing would open the keyboard over the details and the button.
-    if (!window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
+    // On touch screens, focusing the textarea would open the keyboard over the details and the button.
+    if (window.matchMedia("(pointer: coarse)").matches) pendingFocus.current = "plan";
+    else inputRef.current?.focus();
   };
+
+  const reopenExamples = () => {
+    pendingFocus.current = "examples";
+    setExamplesOpen(true);
+  };
+
+  // The pressed button disappears, so hand focus to the next sensible control instead of the page.
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target) return;
+    const element = target === "plan" ? submitRef.current : examplesRef.current?.querySelector("button");
+    if (!element || (element instanceof HTMLButtonElement && element.disabled)) return;
+    pendingFocus.current = null;
+    element.focus({ preventScroll: true });
+  }, [text, examplesOpen]);
 
   // Once the examples have folded away, make sure the details and Plan it are on screen.
   const onLayoutSettled = useCallback(() => {
@@ -106,7 +123,9 @@ export function OccasionCard() {
       />
 
       <Collapse open={examplesOpen} onSettled={onLayoutSettled}>
-        <ExampleChips onPick={useExample} />
+        <div ref={examplesRef}>
+          <ExampleChips onPick={useExample} />
+        </div>
       </Collapse>
       <Collapse open={revealed} overflowWhenOpen onSettled={onLayoutSettled}>
         <div className="pt-2">
@@ -115,12 +134,12 @@ export function OccasionCard() {
         </div>
       </Collapse>
       <p className="sr-only" aria-live="polite">
-        {revealed ? `Planning for ${labels.who ?? "Anyone"}, ${labels.when ?? "Any time"}, ${labels.budget ?? "Any budget"}` : ""}
+        {revealed ? spokenSummary(context) : ""}
       </p>
 
       <div className="mt-5 flex items-center justify-between gap-3">
-        {ready && !examplesOpen ? (
-          <button type="button" onClick={() => setExamplesOpen(true)} className="min-h-11 text-sm font-medium text-muted underline-offset-4 transition-colors hover:text-red hover:underline">
+        {ready && !examplesOpen && isExampleText(text) ? (
+          <button type="button" onClick={reopenExamples} className="min-h-11 text-sm font-medium text-muted underline-offset-4 transition-colors hover:text-red hover:underline">
             Other examples
           </button>
         ) : (
