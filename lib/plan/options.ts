@@ -74,14 +74,6 @@ export const VIBE_OPTIONS: Option<Vibe>[] = [
   { value: "nightlife", label: "Nightlife", icon: "moon" },
 ];
 
-export const EXAMPLE_PROMPTS = [
-  "Drinks with friends under CHF 50",
-  "Parents visiting, full day, not too much walking",
-  "Coffee date on Sunday morning",
-  "Barcelona for 3 days, plan my itinerary",
-  "Family day with kids, max 30 min away",
-];
-
 export function labelOf<V extends string>(options: Option<V>[], value: V | null): string | null {
   return options.find((o) => o.value === value)?.label ?? null;
 }

@@ -9,6 +9,12 @@
   --ink: #2a1c1c;
   --muted: #7a6a66;
   --line: #e9dfd3;
+  /* Deep leather tones and a warm metallic accent, all from the brand red. */
+  --oxblood: #5c1018;
+  --leather: #7d1823;
+  --gold: #c8a26b;
+  --gold-soft: #e9d6b4;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
@@ -20,6 +26,10 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-oxblood: var(--oxblood);
+  --color-leather: var(--leather);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
   --font-serif: var(--font-playfair), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --radius-card: 20px;
@@ -35,6 +45,103 @@ body {
 
 button {
   cursor: pointer;
+}
+
+/* Fine leather grain over the whole page, barely there on cream. */
+body {
+  position: relative;
+  isolation: isolate;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.7), transparent 60%),
+    url("/textures/leather.svg") 0 0 / 320px 320px;
+  opacity: 0.09;
+  mix-blend-mode: multiply;
+}
+
+/* Hero: a soft brand-red gradient seen through fluted glass, with a light leather grain. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  color: var(--paper);
+  background: var(--oxblood);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 30px 60px -30px rgba(60, 10, 16, 0.6);
+}
+/* Holds the glass layers and clips them to the rounded panel; the content (and its popovers) stays unclipped. */
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.hero-layer {
+  position: absolute;
+  inset: 0;
+}
+.hero-glow {
+  inset: -15%;
+  background:
+    radial-gradient(38% 60% at 12% 55%, #d9363d 0%, transparent 70%),
+    radial-gradient(38% 60% at 88% 45%, #cf2f37 0%, transparent 70%),
+    radial-gradient(26% 34% at 72% 12%, rgba(200, 162, 107, 0.6) 0%, transparent 70%),
+    radial-gradient(22% 30% at 25% 92%, rgba(233, 214, 180, 0.35) 0%, transparent 70%),
+    radial-gradient(34% 55% at 50% 55%, #2e050a 0%, transparent 80%),
+    linear-gradient(90deg, var(--red) 0%, var(--oxblood) 50%, var(--red) 100%);
+  filter: blur(28px);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translate3d(3%, -2%, 0) scale(1.06);
+  }
+}
+/* Vertical reeds: each one blurs what is behind it and catches light on one edge. */
+.hero-flutes {
+  --flute: 46px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.16) 0,
+    rgba(255, 255, 255, 0.04) calc(var(--flute) * 0.18),
+    rgba(0, 0, 0, 0) calc(var(--flute) * 0.55),
+    rgba(0, 0, 0, 0.24) calc(var(--flute) - 2px),
+    rgba(255, 255, 255, 0.2) var(--flute)
+  );
+}
+@media (min-width: 640px) {
+  .hero-flutes {
+    --flute: 72px;
+  }
+}
+.hero-grain {
+  background: url("/textures/leather.svg") 0 0 / 320px 320px;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+}
+
+/* Thin metallic rule between sections. */
+.gold-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.6;
+}
+
+.press {
+  transition: transform 160ms var(--ease-out);
+}
+.press:active {
+  transform: scale(0.97);
 }
 
 @keyframes pop {
@@ -78,11 +185,59 @@ button {
   animation: fade-up 0.35s ease both;
 }
 
+/* Landing entrance: a slow, calm rise, staggered with --delay. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.animate-rise {
+  animation: rise 0.9s var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Popovers grow from their trigger. */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-popover {
+  transform-origin: top left;
+  animation: popover-in 180ms var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-pop,
   .animate-breathe,
-  .animate-fade-up {
+  .hero-glow {
+    animation: none;
+  }
+  .animate-fade-up,
+  .animate-popover {
     animation: none;
     opacity: 1;
+  }
+  .animate-rise {
+    animation: fade 0.3s ease both;
+    animation-delay: 0ms;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
   }
 }

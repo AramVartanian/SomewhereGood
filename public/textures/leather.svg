@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <!-- Pebbled leather grain: fine noise lit from the top left, plus soft creases. Tiles seamlessly. -->
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="11" stitchTiles="stitch" result="pebble" />
+    <feTurbulence type="fractalNoise" baseFrequency="0.018 0.03" numOctaves="2" seed="4" stitchTiles="stitch" result="crease" />
+    <feComposite in="pebble" in2="crease" operator="arithmetic" k1="0" k2="0.8" k3="0.35" k4="0" result="surface" />
+    <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="1.1" lighting-color="#ffffff" result="lit">
+      <feDistantLight azimuth="225" elevation="58" />
+    </feDiffuseLighting>
+    <feColorMatrix in="lit" type="saturate" values="0" />
+  </filter>
+  <rect width="320" height="320" filter="url(#grain)" />
+</svg>
