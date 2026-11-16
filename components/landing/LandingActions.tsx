@@ -47,7 +47,7 @@ export function LandingActions() {
       >
         Start planning <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
       </Link>
-      <p className="mt-3 text-sm text-ink/80">Free. Takes about a minute.</p>
+      <p className="mt-3 text-sm text-muted">Free. Takes about a minute.</p>
 
       <button
         type="button"

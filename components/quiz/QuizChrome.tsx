@@ -21,7 +21,7 @@ export function QuizProgress({ step, total }: { step: number; total: number }) {
       >
         <i className="block h-full origin-left bg-red transition-transform duration-200 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${(step + 1) / total})` }} />
       </div>
-      <p className="text-sm font-medium tabular-nums text-ink/80" aria-hidden="true">
+      <p className="text-sm font-medium tabular-nums text-muted" aria-hidden="true">
         Step {step + 1} of {total}
       </p>
     </div>
@@ -56,8 +56,8 @@ export function QuizActions({ flow, finishLabel }: { flow: QuizFlow; finishLabel
   // The last question is optional text, so "Make my plan" is the only way on and nothing typed is thrown away.
   const showSkip = skipKey(q) !== null && !isLast;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream/90 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mt-9 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-      <div className="mx-auto flex min-h-12 max-w-[880px] items-center justify-between gap-2 px-5 sm:px-0">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream/90 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mt-8 sm:border-line sm:bg-transparent sm:pb-0 sm:pt-6 sm:backdrop-blur-none">
+      <div className="mx-auto flex min-h-12 max-w-[880px] items-center justify-between gap-2 px-5 sm:max-w-none sm:px-0">
         <BackControl step={step} goTo={goTo} />
         <div className="flex items-center gap-1">
           {showSkip && (

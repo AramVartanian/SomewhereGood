@@ -10,6 +10,15 @@ import { customKey, isAnswered, skipKey, type Question, type SingleKey } from ".
 
 const AUTO_ADVANCE_MS = 220;
 
+const STICKY_HEADER_PX = 64;
+
+/** Brings the progress bar into view only when it has scrolled away, so a card that already fits never jumps. */
+function scrollToQuestionIfHidden(el: HTMLElement | null) {
+  if (!el) return;
+  const { top } = el.getBoundingClientRect();
+  if (top < STICKY_HEADER_PX || top > window.innerHeight) el.scrollIntoView({ block: "start" });
+}
+
 /** Which question is showing, which way we last moved, and where focus and scroll go on a change. */
 function useStepNavigation(total: number) {
   const [step, setStep] = useState(0);
@@ -21,7 +30,7 @@ function useStepNavigation(total: number) {
   // The current question takes focus, so screen readers start there. Later questions also sit at the top of the screen.
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
-    if (!isFirstRender.current) topRef.current?.scrollIntoView({ block: "start" });
+    if (!isFirstRender.current) scrollToQuestionIfHidden(topRef.current);
     isFirstRender.current = false;
   }, [step]);
 

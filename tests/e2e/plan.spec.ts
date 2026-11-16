@@ -197,6 +197,41 @@ test.describe("plan flow", () => {
     await expect(page).toHaveURL(/\/plan$/);
   });
 
+  test("the footer sits at the bottom edge of the screen on a short step", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "the pinned action bar changes the phone layout");
+    await page.goto("/start");
+    await page.getByRole("button", { name: "Friends" }).click();
+    await expect(page.getByRole("heading", { name: "How many of you?" })).toBeVisible();
+    const footer = (await page.getByRole("contentinfo").boundingBox())!;
+    const viewportHeight = page.viewportSize()?.height ?? 0;
+    expect(Math.abs(footer.y + footer.height - viewportHeight)).toBeLessThan(1);
+  });
+
+  test("the thinking card shows chips for tapped answers and the typed sentence for own words", async ({ page }) => {
+    await page.goto("/start");
+    await page.getByRole("button", { name: "Friends" }).click();
+    await expect(page.getByRole("heading", { name: "How many of you?" })).toBeVisible();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.getByRole("heading", { name: "When is it happening?" })).toBeVisible();
+    await page.getByRole("button", { name: "Tonight" }).click();
+    await expect(page.getByRole("heading", { name: "What's the budget?" })).toBeVisible();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.getByRole("heading", { name: "Tell us a bit more" })).toBeVisible();
+    await page.getByRole("button", { name: "Make my plan" }).click();
+    await expect(page.getByRole("heading", { name: "Finding somewhere good" })).toBeVisible();
+    const planningFor = page.getByRole("region", { name: "Planning for" });
+    await expect(planningFor.getByText("Friends", { exact: true })).toBeVisible();
+    await expect(planningFor.getByText("Tonight", { exact: true })).toBeVisible();
+    await expect(planningFor.getByText("When: Tonight", { exact: false })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: PLAN_HEADING })).toBeVisible();
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "or describe it in your own words" }).click();
+    await page.getByLabel("What do you feel like doing?").fill("Sushi then cocktails by the lake");
+    await page.getByRole("button", { name: "Plan it" }).click();
+    await expect(page.getByRole("region", { name: "Planning for" }).getByText("“Sushi then cocktails by the lake”")).toBeVisible();
+  });
+
   test("a reload keeps the plan request without it being in the URL", async ({ page }) => {
     await page.goto("/start");
     await completeFlow(page);
