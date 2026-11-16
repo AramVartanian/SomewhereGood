@@ -4,7 +4,7 @@ import { anthropicTurn } from "@/lib/agent/model";
 import { PlanFailure, runPlan, type PlanResult } from "@/lib/agent/loop";
 import { isFixtureMode } from "@/lib/env";
 import { replayFixture } from "@/lib/plan/fixture";
-import { addLegs } from "@/lib/plan/legs";
+import { addLegs, routeStops } from "@/lib/plan/legs";
 import { computeLeg, departureFor } from "@/lib/routes/client";
 import { fetchForecast } from "@/lib/weather/client";
 import { resolveLocation, searchPlaces } from "@/lib/places/client";
@@ -98,7 +98,7 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
       { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: loadSearch, forecast: fetchForecast, now: () => new Date(), newId: randomUUID },
       signal,
     );
-    if (result.plan.timeline.length > 1) {
+    if (routeStops(result.plan).length > 1) {
       emit({ type: "step", id: "route", text: "Working out the walk and tram in between", status: "active" });
       const now = new Date();
       result = { ...result, plan: await addLegs(result.plan, computeLeg, (day, time) => departureFor(day, time, now)) };

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computeLeg, departureFor, fallbackLeg, mergeSegments } from "@/lib/routes/client";
 import { describeLeg, legChip, segmentLabel } from "@/lib/routes/describe";
 import { decodePolyline, encodePolyline } from "@/lib/routes/polyline";
-import { addLegs } from "@/lib/plan/legs";
+import { addLegs, routeStops } from "@/lib/plan/legs";
 import type { RouteLeg, RouteSegment } from "@/lib/routes/types";
 import type { Plan } from "@/lib/plan/types";
 
@@ -168,10 +168,40 @@ describe("addLegs", () => {
     expect(plan.timeline[1].minutesFromPrevious).toBe(12);
   });
 
-  it("skips plans without a timeline", async () => {
+  it("skips plans with a single stop", async () => {
     const compute = vi.fn();
     const plan = await addLegs(basePlan([]), compute, () => null);
     expect(compute).not.toHaveBeenCalled();
     expect(plan.legs).toEqual([]);
+  });
+
+  const place = (id: string, at: { lat: number; lng: number }, isMain: boolean) => ({ id, lat: at.lat, lng: at.lng, isMain }) as Plan["sections"][number]["places"][number];
+  const sectionsPlan = (headings: [string, string]): Plan => ({
+    ...basePlan([]),
+    sections: [
+      { heading: headings[0], subtitle: "", places: [place("a", BELLEVUE, true), place("a2", NEARBY, false)] },
+      { heading: headings[1], subtitle: "", places: [place("b", RIETBERG, true)] },
+    ],
+  });
+
+  it("routes the main picks in section order when the plan has no timeline", async () => {
+    const compute = vi.fn(async (req: { fromPlaceId: string; toPlaceId: string }) => fallbackLeg(req.fromPlaceId, req.toPlaceId, BELLEVUE, RIETBERG));
+    const plan = await addLegs(sectionsPlan(["Japanese dinner", "Drinks"]), compute, () => "unused");
+    expect(compute).toHaveBeenCalledTimes(1);
+    expect(compute).toHaveBeenCalledWith(expect.objectContaining({ fromPlaceId: "a", toPlaceId: "b", departureTime: null }));
+    expect(plan.legs).toHaveLength(1);
+    expect(plan.timeline).toEqual([]);
+  });
+
+  it("draws no route across the days of a multi-day plan", async () => {
+    const compute = vi.fn();
+    const plan = await addLegs(sectionsPlan(["Day 1: Old town", "Day 2: Lake"]), compute, () => null);
+    expect(compute).not.toHaveBeenCalled();
+    expect(plan.legs).toEqual([]);
+  });
+
+  it("prefers the timeline stops over the section order", () => {
+    const plan = { ...sectionsPlan(["Dinner", "Drinks"]), timeline: [stop("b", "19:00"), stop("a", "21:00")] };
+    expect(routeStops(plan).map((s) => s.placeId)).toEqual(["b", "a"]);
   });
 });
