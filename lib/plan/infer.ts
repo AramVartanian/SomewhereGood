@@ -53,7 +53,7 @@ const NEGATIONS = new Set([
 /** Words that turn a day or a price into something else than what is wanted. */
 const CONTRAST = new Set(["but", "except", "instead", "than", "less", "rather", "unless"]);
 /** "next weekend" is not what the This weekend chip means. */
-const NEXT = new Set(["next"]);
+const NEXT = new Set(["next", "nächstes", "nächsten", "nächste", "übernächstes", "übernächsten"]);
 const NEGATION_WINDOW = 3;
 const CLAUSE_BREAK = /[,.;:!?()]/;
 
@@ -66,7 +66,7 @@ const SIZE_WITH_COMPANY = new RegExp(`\\bwith ${NUMBER} (?:${GROUP_NOUNS})\\b`);
 const SIZE_EXPLICIT = [
   new RegExp(`\\b${NUMBER} of us\\b`),
   new RegExp(`\\b${NUMBER} (?:people|persons|guests)\\b`),
-  new RegExp(`\\bfor ${NUMBER}\\b(?! (?:hours?|days?|nights?|mins?|minutes?|h|francs?|chf|fr|euros?|each|adults?|kids?|children)\\b)`),
+  new RegExp(`\\bfor ${NUMBER}\\b(?!\\s*(?:-|–|to)\\s*\\d)(?! (?:hours?|days?|nights?|mins?|minutes?|h|francs?|chf|fr|euros?|each|adults?|kids?|children)\\b)`),
 ];
 
 function clampSize(n: number): number {
@@ -81,23 +81,33 @@ function normalise(text: string): string {
   return text.replace(/’/g, "'");
 }
 
+/** Any "...n't" contraction is a negation, whatever the verb. */
+function isVetoWord(word: string, vetoes: ReadonlySet<string>): boolean {
+  return vetoes.has(word) || (vetoes === NEGATIONS && word.endsWith("n't"));
+}
+
+/** "the weekend after next" is not this weekend. */
+function followedByAfterNext(text: string, index: number): boolean {
+  return /^\S+\s+after next\b/.test(normalise(text.slice(index)));
+}
+
 /** True when a word from `vetoes` sits within a few words before the match, in the same clause. */
 function vetoedBefore(text: string, index: number, vetoes: ReadonlySet<string>): boolean {
   const clause = normalise(text.slice(0, index)).split(CLAUSE_BREAK).pop() ?? "";
-  return clause.split(/\s+/).filter(Boolean).slice(-NEGATION_WINDOW).some((w) => vetoes.has(w));
+  return clause.split(/\s+/).filter(Boolean).slice(-NEGATION_WINDOW).some((w) => isVetoWord(w, vetoes));
 }
 
 /** True when any veto word is anywhere in the match's clause, before or after it. */
 function vetoedInClause(text: string, index: number, vetoes: ReadonlySet<string>): boolean {
   const before = normalise(text.slice(0, index)).split(CLAUSE_BREAK).pop() ?? "";
   const after = normalise(text.slice(index)).split(CLAUSE_BREAK)[0] ?? "";
-  return `${before} ${after}`.split(/\s+/).some((w) => vetoes.has(w));
+  return `${before} ${after}`.split(/\s+/).some((w) => isVetoWord(w, vetoes));
 }
 
 type Veto = (text: string, index: number) => boolean;
 
 const VETO_BEFORE_NEGATION: Veto = (t, i) => vetoedBefore(t, i, NEGATIONS);
-const VETO_WHEN: Veto = (t, i) => vetoedBefore(t, i, NEGATIONS) || vetoedBefore(t, i, CONTRAST) || vetoedBefore(t, i, NEXT);
+const VETO_WHEN: Veto = (t, i) => vetoedBefore(t, i, NEGATIONS) || vetoedBefore(t, i, CONTRAST) || vetoedBefore(t, i, NEXT) || followedByAfterNext(t, i);
 /** Budget words are vetoed by a negation or comparison anywhere in their clause. */
 const VETO_BUDGET: Veto = (t, i) => vetoedInClause(t, i, NEGATIONS) || vetoedInClause(t, i, CONTRAST);
 

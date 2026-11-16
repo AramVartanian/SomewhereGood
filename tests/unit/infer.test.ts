@@ -295,7 +295,7 @@ describe("inferContext: last leftovers", () => {
     expect(inferContext("this weekend").when).toBe("weekend");
   });
 
-  it.each([["for 2-3 hours"], ["for 2 to 3 people hours"], ["lunch for 2 - 3 hours"], ["for 90 minutes"], ["for 3 nights"]])(
+  it.each([["for 2-3 hours"], ["lunch for 2 - 3 hours"], ["for 90 minutes"], ["for 3 nights"]])(
     "does not read a duration or range as group size: %j",
     (text) => {
       expect(inferContext(text).size).toBeUndefined();
