@@ -163,7 +163,42 @@ body::before {
   animation: popover-in 180ms var(--ease-out) both;
 }
 
+/* A block that opens and closes by height (grid rows) without layout jumps. Hidden content leaves the tab order. */
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 220ms var(--ease-out),
+    visibility 0s linear 220ms;
+}
+.collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows 220ms var(--ease-out),
+    visibility 0s;
+}
+.collapse > * {
+  min-height: 0;
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+.collapse[data-open="true"] > * {
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .collapse,
+  .collapse[data-open="true"],
+  .collapse > * {
+    transition: none;
+  }
   .animate-pop,
   .animate-breathe,
   .animate-fade-up,

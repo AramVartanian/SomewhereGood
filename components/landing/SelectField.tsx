@@ -4,34 +4,44 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 
 interface SelectFieldProps {
-  label: string;
   icon: LucideIcon;
-  /** Shown when something is picked; the placeholder shows otherwise. */
-  value: string | null;
-  placeholder: string;
+  /** What the chip says: the choice, or the neutral default. */
+  text: string;
+  /** True when a value is set (read from the text or picked). Shown in soft red. */
+  filled: boolean;
   /** Accessible name of the trigger, e.g. "City: Zurich". */
   ariaLabel: string;
   /** Accessible name of the popover. */
   panelLabel: string;
-  /** Which edge the popover lines up with, so it stays on screen in a two-column grid. */
+  /** Which edge the popover lines up with on wide screens. On phones it spans the row. */
   align?: "left" | "right";
-  className?: string;
   children: (close: () => void) => ReactNode;
 }
 
-/** One field of the search card: a label, the current choice, and a popover to change it. */
-export function SelectField({ label, icon: FieldIcon, value, placeholder, ariaLabel, panelLabel, align = "left", className = "", children }: SelectFieldProps) {
+const SELECTED = "[aria-selected='true']";
+const ANY_BUTTON = "button:not([disabled])";
+
+/** One details chip: shows the current choice and opens a popover picker. */
+export function SelectField({ icon: FieldIcon, text, filled, ariaLabel, panelLabel, align = "left", children }: SelectFieldProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
+    const panel = panelRef.current;
+    const first = panel?.querySelector<HTMLElement>(SELECTED) ?? panel?.querySelector<HTMLElement>(ANY_BUTTON);
+    first?.focus({ preventScroll: true });
+    panel?.scrollIntoView({ block: "nearest" });
     const onPointer = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
     };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -41,34 +51,39 @@ export function SelectField({ label, icon: FieldIcon, value, placeholder, ariaLa
     };
   }, [open]);
 
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+  const tone = filled ? "border-red/25 bg-red-soft text-red" : "border-line bg-paper text-muted hover:border-red/40 hover:text-ink";
+
   return (
-    <div ref={rootRef} className={`relative ${className}`}>
+    <div ref={rootRef} className="sm:relative">
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
-        className={`press flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition-colors hover:bg-cream ${open ? "bg-cream" : ""}`}
+        className={`press inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${tone}`}
       >
-        <FieldIcon size={18} strokeWidth={1.5} className="flex-none text-red" aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs font-medium text-muted">{label}</span>
-          <span className={`block truncate text-sm font-medium ${value ? "text-ink" : "text-muted/70"}`}>{value ?? placeholder}</span>
-        </span>
-        <ChevronDown size={16} strokeWidth={1.5} className={`hidden flex-none text-muted transition-transform duration-200 sm:block ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <FieldIcon size={16} strokeWidth={1.5} className="flex-none" aria-hidden="true" />
+        <span className="truncate">{text}</span>
+        <ChevronDown size={16} strokeWidth={1.5} className={`flex-none transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open && (
         <div
+          ref={panelRef}
           id={panelId}
           role="dialog"
           aria-label={panelLabel}
-          className={`animate-popover absolute top-full z-50 mt-2 w-[min(320px,calc(100vw-40px))] rounded-3xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)] ${
-            align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"
+          className={`animate-popover absolute inset-x-0 top-full z-50 mt-2 rounded-3xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)] sm:w-80 ${
+            align === "right" ? "sm:left-auto sm:right-0 sm:origin-top-right" : "sm:right-auto sm:left-0 sm:origin-top-left"
           }`}
         >
-          {children(() => setOpen(false))}
+          {children(close)}
         </div>
       )}
     </div>

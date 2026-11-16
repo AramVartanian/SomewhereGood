@@ -139,8 +139,8 @@ describe("inferContext: budget", () => {
 describe("inferContext: what it never guesses", () => {
   it("leaves distance and energy alone", () => {
     const inferred = inferContext("A relaxed, energetic day trip far away, tonight with friends");
-    expect(inferred.distance).toBeUndefined();
-    expect(inferred.energy).toBeUndefined();
+    expect(Object.keys(inferred)).not.toContain("distance");
+    expect(Object.keys(inferred)).not.toContain("energy");
   });
 
   it("returns an empty object for ambiguous or empty text", () => {

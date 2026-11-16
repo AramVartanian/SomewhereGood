@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
-import { SearchBox } from "@/components/landing/SearchBox";
+import { OccasionCard } from "@/components/landing/OccasionCard";
 
 const STEPS = [
-  { title: "Pick the basics", text: "Where, who is coming, when and what you want to spend." },
-  { title: "Say what you want", text: "A coffee, a date, a night out or three days away." },
+  { title: "Say the occasion", text: "Type it in your own words, or tap an example to start." },
+  { title: "Check the details", text: "We fill in who, when and budget. Change any of them with a tap." },
   { title: "Get a real plan", text: "Real places on Google Maps, free and instant." },
 ];
 
@@ -22,15 +22,15 @@ export default function Home() {
         Your people <em className="px-[0.1em] align-[-0.1em] text-[1.5em] italic">&amp;</em> the perfect plan.
       </p>
       <p className="animate-rise mx-auto mb-10 mt-5 max-w-[520px] text-base text-muted" style={delay(160)}>
-        Friends or family in town? Tell us the basics and what you feel like. We plan it with real places from Google Maps.
+        Tell us what is happening and we plan it with real places from Google Maps.
       </p>
 
       <div className="animate-rise" style={delay(240)}>
-        <SearchBox />
+        <OccasionCard />
       </div>
 
       <section className="mt-20" aria-labelledby="how-it-works">
-        <h2 id="how-it-works" className="animate-rise font-serif text-[28px] font-semibold text-red" style={delay(320)}>
+        <h2 id="how-it-works" className="t-heading animate-rise" style={delay(320)}>
           How it works
         </h2>
         <ol className="mt-8 grid gap-4 text-left sm:grid-cols-3">

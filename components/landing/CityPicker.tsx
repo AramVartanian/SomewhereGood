@@ -7,18 +7,17 @@ import { SelectField } from "./SelectField";
 interface CityPickerProps {
   value: CityId;
   onChange: (id: CityId) => void;
-  className?: string;
 }
 
 const GROUPS: City["group"][] = ["Switzerland", "City trips"];
 
-/** Where field: a fixed list of cities instead of free text. */
-export function CityPicker({ value, onChange, className }: CityPickerProps) {
+/** City chip: a fixed list of cities instead of free text. */
+export function CityPicker({ value, onChange }: CityPickerProps) {
   const name = cityById(value).name;
   return (
-    <SelectField label="Where" icon={MapPin} value={name} placeholder="Choose a city" ariaLabel={`City: ${name}`} panelLabel="City" className={className}>
+    <SelectField icon={MapPin} text={name} filled={false} ariaLabel={`City: ${name}`} panelLabel="City">
       {(close) => (
-        <div role="listbox" aria-label="Choose a city" className="max-h-80 overflow-y-auto">
+        <div role="listbox" aria-label="Choose a city" className="max-h-72 overflow-y-auto">
           {GROUPS.map((group) => (
             <div key={group} role="group" aria-label={group}>
               <p className="px-2.5 pb-1 pt-2 text-xs font-medium text-muted">{group}</p>
@@ -32,7 +31,7 @@ export function CityPicker({ value, onChange, className }: CityPickerProps) {
                     onChange(c.id);
                     close();
                   }}
-                  className={`flex w-full items-center justify-between rounded-2xl px-2.5 py-2 text-left text-sm font-medium transition-colors ${
+                  className={`flex min-h-11 w-full items-center justify-between rounded-2xl px-2.5 py-2 text-left text-sm font-medium transition-colors ${
                     c.id === value ? "bg-red-soft text-red" : "text-ink hover:bg-cream"
                   }`}
                 >
