@@ -27,7 +27,7 @@ export function OwnWordsCard() {
   return (
     <form
       id="own-words"
-      className="animate-reveal mx-auto mb-[25dvh] mt-5 max-w-[560px] scroll-mt-24 sm:mb-0 rounded-3xl border border-line bg-paper p-3.5 text-left shadow-[var(--shadow-card)]"
+      className="animate-reveal mx-auto mb-36 mt-5 max-w-[560px] scroll-mt-24 sm:mb-0 rounded-3xl border border-line bg-paper p-3.5 text-left shadow-[var(--shadow-card)]"
       onSubmit={(e) => {
         e.preventDefault();
         go();

@@ -7,6 +7,19 @@ import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { OwnWordsCard } from "./OwnWordsCard";
 
+const PHONE_QUERY = "(max-width: 639px)";
+/** On a phone the keyboard takes the lower half, so the card's button must sit above this share of the screen. */
+const PHONE_REACH = 0.55;
+
+/** Scrolls only when needed: the button is too low for a phone keyboard, or off screen on a larger one. */
+function scrollCardIntoReach() {
+  const card = document.getElementById("own-words");
+  const button = card?.querySelector("button[type=submit]");
+  if (!card || !button) return;
+  const limit = window.matchMedia(PHONE_QUERY).matches ? window.innerHeight * PHONE_REACH : window.innerHeight;
+  if (button.getBoundingClientRect().bottom > limit) card.scrollIntoView({ block: "start" });
+}
+
 /** The one primary action, a quiet reassurance, and the own-words way in. */
 export function LandingActions() {
   const [isOwnWordsOpen, setIsOwnWordsOpen] = useState(false);
@@ -23,7 +36,7 @@ export function LandingActions() {
     }
     flushSync(() => setIsOwnWordsOpen(true));
     document.getElementById("request")?.focus({ preventScroll: true });
-    document.getElementById("own-words")?.scrollIntoView({ block: "start" });
+    scrollCardIntoReach();
   };
 
   return (

@@ -7,7 +7,7 @@
   --red-dark: #861a24;
   --red-soft: #f5e3e1;
   --ink: #2a1c1c;
-  --muted: #7a6a66;
+  --muted: #6b5c58;
   --line: #e9dfd3;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px -24px rgba(92, 16, 24, 0.28);
@@ -225,6 +225,9 @@ body::before {
 
 /* The guided start pins its actions to the bottom of a phone screen; leave the footer clear of them. */
 @media (max-width: 639px) {
+  html:has([data-sticky-actions]) {
+    scroll-padding-bottom: 6rem;
+  }
   body:has([data-sticky-actions]) footer {
     padding-bottom: 6rem;
   }

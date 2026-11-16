@@ -55,8 +55,10 @@ test.describe("landing", () => {
     await page.goto("/");
     const link = page.getByRole("button", { name: "or describe it in your own words" });
     await expect(link).toHaveAttribute("aria-expanded", "false");
+    const scrollBefore = await page.evaluate(() => window.scrollY);
     await link.click();
     await expect(link).toHaveAttribute("aria-expanded", "true");
+    if (testInfo.project.name === "desktop") expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
     const text = page.getByLabel("What do you feel like doing?");
     await expect(text).toBeFocused();
     const planIt = page.getByRole("button", { name: "Plan it" });
