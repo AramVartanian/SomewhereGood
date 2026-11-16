@@ -43,10 +43,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
-      <body className="min-h-dvh bg-cream text-ink">
+      <body className="flex min-h-dvh flex-col bg-cream text-ink">
         <SiteHeader />
-        {children}
-        <footer className="px-5 pb-10 pt-5 text-center text-xs text-muted">
+        {/* Grows to fill the screen, so the footer sits at the bottom on short pages and after the content on long ones. */}
+        <div className="flex flex-1 flex-col *:w-full">{children}</div>
+        <footer className="mt-auto px-5 pb-10 pt-5 text-center text-xs text-muted">
           Somewhere Good · Zurich · Place data from Google Maps, weather from Google. Opening times can change, check before you go.
         </footer>
         <Analytics />
