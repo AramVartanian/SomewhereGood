@@ -16,3 +16,9 @@ export const OCCASION_EXAMPLES: OccasionExample[] = [
   { id: "kids", label: "Day with the kids", icon: "baby", sentence: "A day with the kids on Sunday" },
   { id: "alone", label: "A free afternoon alone", icon: "sofa", sentence: "A free afternoon alone today" },
 ];
+
+/** True when the text is exactly one of the example sentences (so the chips can stay for trying another). */
+export function isExampleText(text: string): boolean {
+  const clean = text.trim().toLowerCase();
+  return clean !== "" && OCCASION_EXAMPLES.some((e) => e.sentence.toLowerCase() === clean);
+}

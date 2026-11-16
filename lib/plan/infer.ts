@@ -5,8 +5,8 @@ export type InferredContext = Partial<Pick<PlanContext, "who" | "size" | "budget
 
 export type ContextKey = keyof PlanContext;
 
-const MIN_SIZE = 1;
-const MAX_SIZE = 20;
+export const MIN_SIZE = 1;
+export const MAX_SIZE = 20;
 const PARTNER_SIZE = 2;
 const SOLO_SIZE = 1;
 
