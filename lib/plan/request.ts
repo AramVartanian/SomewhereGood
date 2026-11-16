@@ -42,7 +42,8 @@ export function localDay(now: Date): { jsDay: number; label: string } {
 export function plannedJsDay(when: When | null, now: Date): number {
   const today = localDay(now).jsDay;
   if (when === "tomorrow") return (today + 1) % 7;
-  if (when === "weekend") return today === 0 ? 0 : 6;
+  // "This weekend" always means Saturday (next Saturday when today is Sunday).
+  if (when === "weekend") return 6;
   return today;
 }
 
