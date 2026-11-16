@@ -13,16 +13,24 @@ export const PAGE_CONTAINER = "mx-auto w-full max-w-[1680px] px-4 sm:px-6";
  */
 export function SiteHeader() {
   const pathname = usePathname();
+  const onHome = pathname === "/";
+  const onStart = pathname.startsWith("/start");
   const onPlan = pathname.startsWith("/plan");
   const onPersonal = pathname.startsWith("/personal");
+  // The landing hero already says the name, so the header goes quiet there; the focused flow gets a centred lockup.
+  const chrome = onHome ? "" : onStart ? "bg-cream/90 backdrop-blur" : "border-b border-line/70 bg-cream/90 backdrop-blur";
+  const layout = onStart ? "grid grid-cols-[1fr_auto_1fr]" : "flex justify-between";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/60 bg-cream/80 backdrop-blur-md">
-      <div className={`${PAGE_CONTAINER} flex h-16 items-center justify-between gap-4`}>
-        <Link href="/" className="font-serif text-[22px] font-bold tracking-tight text-red" aria-label="Somewhere Good, home">
-          Somewhere <i className="font-medium">Good</i>
-        </Link>
-        <nav className="flex items-center gap-2 text-sm" aria-label="Main">
+    <header className={`sticky top-0 z-40 ${chrome}`}>
+      <div className={`${PAGE_CONTAINER} ${layout} h-16 items-center gap-4`}>
+        {onStart && <span aria-hidden="true" />}
+        {!onHome && (
+          <Link href="/" className="font-serif text-[22px] font-bold tracking-tight text-red" aria-label="Somewhere Good, home">
+            Somewhere <i className="font-medium">Good</i>
+          </Link>
+        )}
+        <nav className={`flex items-center gap-2 text-sm ${onStart ? "justify-end" : ""} ${onHome ? "ml-auto" : ""}`} aria-label="Main">
           {!onPersonal && (
             <Link href="/personal" className="hidden rounded-full px-3 py-2 text-muted transition hover:text-red sm:inline-flex">
               Let us plan it for you
