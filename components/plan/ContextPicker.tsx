@@ -4,8 +4,10 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { Sheet } from "@/components/ui/Sheet";
-import { BUDGET_OPTIONS, DISTANCE_OPTIONS, ENERGY_OPTIONS, labelOf, WHEN_OPTIONS, WHO_OPTIONS, type Option } from "@/lib/plan/options";
+import { BUDGET_OPTIONS, DISTANCE_OPTIONS, ENERGY_OPTIONS, WHEN_OPTIONS, WHO_OPTIONS, type Option } from "@/lib/plan/options";
 import type { PlanContext } from "@/lib/plan/types";
+
+export { summarizeContext } from "@/lib/plan/summary";
 
 const MAX_SIZE = 20;
 
@@ -57,17 +59,6 @@ function SizeStepper({ value, onChange }: { value: number | null; onChange: (v: 
       </div>
     </fieldset>
   );
-}
-
-export function summarizeContext(c: PlanContext): string[] {
-  return [
-    labelOf(WHO_OPTIONS, c.who),
-    c.size ? `${c.size} ${c.size === 1 ? "person" : "people"}` : null,
-    labelOf(WHEN_OPTIONS, c.when),
-    labelOf(BUDGET_OPTIONS, c.budget),
-    labelOf(DISTANCE_OPTIONS, c.distance),
-    labelOf(ENERGY_OPTIONS, c.energy),
-  ].filter((x): x is string => Boolean(x));
 }
 
 interface ContextPickerProps {

@@ -43,7 +43,22 @@ describe("plan hand-off without the URL", () => {
     expect(readPlanRequest(new URLSearchParams(""), storage)).toEqual({
       body: { request: "Coffee date on Sunday", location: "zurich", context: { ...EMPTY_CONTEXT, who: "partner" } },
       fromUrl: false,
+      ownWords: false,
     });
+  });
+
+  it("remembers whether the request was typed by the person or built from the taps", () => {
+    const storage = memoryStorage();
+    startPlan("Sushi then cocktails", "Zurich", EMPTY_CONTEXT, storage, true);
+    expect(readPlanRequest(new URLSearchParams(""), storage).ownWords).toBe(true);
+    startPlan("Friends, 3 people. When: Tonight.", "Zurich", EMPTY_CONTEXT, storage);
+    expect(readPlanRequest(new URLSearchParams(""), storage).ownWords).toBe(false);
+  });
+
+  it("keeps the own-words flag in the URL fallback and never trusts a bare old link", () => {
+    expect(startPlan("Coffee date", "Zurich", EMPTY_CONTEXT, null, true)).toBe("/plan?q=Coffee+date&loc=zurich&own=1");
+    expect(readPlanRequest(new URLSearchParams("q=Coffee+date&own=1"), null).ownWords).toBe(true);
+    expect(readPlanRequest(new URLSearchParams("q=Coffee+date"), null).ownWords).toBe(false);
   });
 
   it("falls back to the URL when storage is unavailable", () => {

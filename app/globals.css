@@ -56,6 +56,14 @@
   color: var(--red);
 }
 
+/* The one surface for focused screens (questions, thinking): paper on cream with a soft shadow. */
+@utility card-panel {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 28px;
+  box-shadow: var(--shadow-card);
+}
+
 html,
 body {
   background: var(--cream);
