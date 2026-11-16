@@ -25,7 +25,7 @@ export default function Home() {
         Tell us what is happening and we plan it with real places from Google Maps.
       </p>
 
-      <div className="animate-rise" style={delay(240)}>
+      <div className="animate-rise relative z-10" style={delay(240)}>
         <OccasionCard />
       </div>
 

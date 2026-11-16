@@ -26,7 +26,7 @@ export function DetailChips({ city, context, onCity, onPick }: DetailChipsProps)
   const budget = labels.budget ?? "Any budget";
 
   return (
-    <div role="group" aria-label="Details we plan for" className="relative flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap">
+    <div role="group" aria-label="Details we plan for" className="relative flex flex-wrap gap-2">
       <CityPicker value={city} onChange={onCity} />
       <SelectField icon={Users} text={who} filled={labels.who !== null} ariaLabel={`Who: ${who}`} panelLabel="Who is coming">
         {() => (

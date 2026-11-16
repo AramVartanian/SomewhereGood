@@ -79,7 +79,7 @@ export function OccasionCard() {
         maxLength={MAX_REQUEST_LENGTH}
         rows={3}
         placeholder="My parents are visiting this weekend"
-        className="mt-3 w-full resize-none bg-transparent text-base text-ink outline-none placeholder:text-muted/60"
+        className="mt-3 w-full resize-none bg-transparent text-base text-ink outline-none focus-visible:outline-none placeholder:text-muted/60"
       />
 
       <Collapse open={showExamples}>

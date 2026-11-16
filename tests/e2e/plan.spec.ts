@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+const OCCASION = /What.s the occasion/;
+
 test.describe("plan flow", () => {
   test("landing request streams steps, then shows the results canvas", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: /Somewhere\s*Good/ })).toBeVisible();
 
-    await page.getByLabel("What do you want to do?").fill("Sushi then cocktails for 3 girls, money no issue");
+    await page.getByLabel(OCCASION).fill("Sushi then cocktails for 3 girls, money no issue");
     await page.getByRole("button", { name: "Plan it" }).click();
 
     await expect(page).toHaveURL(/\/plan$/);
@@ -35,7 +37,7 @@ test.describe("plan flow", () => {
 
   test("a reload keeps the plan request without it being in the URL", async ({ page }) => {
     await page.goto("/");
-    await page.getByLabel("What do you want to do?").fill("Coffee date on Sunday morning");
+    await page.getByLabel(OCCASION).fill("Coffee date on Sunday morning");
     await page.getByRole("button", { name: "Plan it" }).click();
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
@@ -178,15 +180,99 @@ test.describe("routes and questionnaire details", () => {
 test.describe("city picker", () => {
   test("the city comes from a list, not free text", async ({ page }) => {
     await page.goto("/");
+    await page.getByLabel(OCCASION).fill("Tapas and a rooftop bar");
     await page.getByRole("button", { name: "City: Zurich" }).click();
     const list = page.getByRole("listbox", { name: "Choose a city" });
     await expect(list).toBeVisible();
     await expect(page.getByRole("textbox")).toHaveCount(1);
     await list.getByRole("option", { name: "Barcelona" }).click();
     await expect(list).toBeHidden();
+    await expect(page.getByRole("button", { name: "City: Barcelona" })).toBeFocused();
 
-    await page.getByLabel("What do you want to do?").fill("Tapas and a rooftop bar");
     await page.getByRole("button", { name: "Plan it" }).click();
     await expect(page.getByText(/· Barcelona/)).toBeVisible();
+  });
+});
+
+test.describe("occasion first start", () => {
+  test("shows one question and no details before anything is typed", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByLabel(OCCASION)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Plan it" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "City: Zurich" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Date night" })).toBeVisible();
+  });
+
+  test("typing an occasion reveals the details with what we could read", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel(OCCASION).fill("My parents are visiting this weekend");
+    await expect(page.getByRole("group", { name: "Details we plan for" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "City: Zurich" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Who: Parents" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "When: This weekend" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Budget: Any budget" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Plan it" })).toBeEnabled();
+  });
+
+  test("an example chip fills the text and the chips without submitting", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Night out with friends" }).click();
+    await expect(page.getByLabel(OCCASION)).toHaveValue("A night out with 3 friends tonight");
+    await expect(page.getByRole("button", { name: "Who: Friends · 4" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "When: Tonight" })).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByLabel(OCCASION).pressSequentially(" please");
+    await expect(page.getByLabel(OCCASION)).toHaveValue("A night out with 3 friends tonight please");
+  });
+
+  test("a chip changed by hand survives more typing", async ({ page }) => {
+    await page.goto("/");
+    const box = page.getByLabel(OCCASION);
+    await box.fill("Drinks with friends");
+    await page.getByRole("button", { name: "When: Any time" }).click();
+    await page.getByRole("option", { name: "Tomorrow" }).click();
+    await box.fill("Drinks with my parents tonight");
+    await expect(page.getByRole("button", { name: "Who: Parents" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "When: Tomorrow" })).toBeVisible();
+  });
+
+  test("a detail that typing stops implying goes back to its default", async ({ page }) => {
+    await page.goto("/");
+    const box = page.getByLabel(OCCASION);
+    await box.fill("Dinner with my parents");
+    await expect(page.getByRole("button", { name: "Who: Parents" })).toBeVisible();
+    await box.fill("Dinner somewhere nice");
+    await expect(page.getByRole("button", { name: "Who: Anyone" })).toBeVisible();
+  });
+
+  test("Enter plans it, Shift+Enter adds a line", async ({ page }) => {
+    await page.goto("/");
+    const box = page.getByLabel(OCCASION);
+    await box.fill("Coffee date");
+    await box.press("Shift+Enter");
+    await expect(box).toHaveValue("Coffee date\n");
+    await expect(page).toHaveURL(/\/$/);
+    await box.press("Enter");
+    await expect(page).toHaveURL(/\/plan$/);
+  });
+
+  test("Plan it opens the plan", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Parents visiting" }).click();
+    await page.getByRole("button", { name: "Plan it" }).click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+  });
+
+  test("the landing page never scrolls sideways, even with the details open", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel(OCCASION).fill("Anniversary dinner for 2 tonight");
+    await page.getByRole("button", { name: "Who: Partner" }).or(page.getByRole("button", { name: /^Who: A date/ })).click();
+    await expect(page.getByRole("dialog", { name: "Who is coming" })).toBeVisible();
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth).toBe(clientWidth);
   });
 });
