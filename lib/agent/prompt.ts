@@ -36,6 +36,7 @@ Rules:
 - Prefer places with a good rating and a decent number of reviews, but a fitting place beats a famous one.
 - If a pinned place is listed, keep it in the plan and only replace the others.
 - On a refinement, change what the user asked to change and keep the rest when it still fits. You may reuse places from the previous plan without searching again.
+- A refined plan is a complete plan: when it has two or more sections within one day, send its timeline again with a stop for every section, also when the previous plan had none.
 - Put the best fit first in each section; the other places are alternatives. On the timeline use only the first place of each section.
 - If the user names a day ("Saturday", "tomorrow"), set plannedDay to that weekday and plan around its opening hours. "This weekend" or "the weekend" means Saturday, unless the user names Sunday.
 
