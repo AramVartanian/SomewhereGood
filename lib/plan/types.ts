@@ -128,6 +128,7 @@ export type PlanErrorCode =
   | "ai_unavailable"
   | "no_plan"
   | "no_valid_places"
+  | "off_topic"
   | "timeout"
   | "internal";
 
@@ -148,6 +149,7 @@ export const ERROR_MESSAGES: Record<PlanErrorCode, string> = {
   ai_unavailable: "Our planner is busy right now. Try again in a minute.",
   no_plan: "We could not put a plan together for that. Try adding a bit more detail.",
   no_valid_places: "We could not find real places that fit. Try a wider area or a different budget.",
+  off_topic: "I can only help plan time out: food, drinks and things to see and do. Try something like \"Dinner with my parents on Saturday\".",
   timeout: "That took too long. Try again, or make the request a little simpler.",
   internal: "Something went wrong on our side. Try again.",
 };

@@ -2,6 +2,7 @@ import { walkingMinutes } from "@/lib/geo";
 import { hoursForDay, openWindowAt, priceLabel } from "@/lib/places/mapping";
 import type { PlaceRecord } from "@/lib/places/types";
 import type { FollowUp, Plan, PlanPlace, PlanSection, TimelineStop } from "@/lib/plan/types";
+import { cleanText, leaksInternals } from "./guard";
 import { WEEKDAY_NAMES } from "./tools";
 
 /** What the model sends to present_plan, after schema validation. */
@@ -39,18 +40,23 @@ export class NoValidPlacesError extends Error {
 
 const PINNED_WHY = "You pinned this one, so we kept it.";
 const FALLBACK_REPLY = "Here is a plan with real places from Google Maps.";
+const FALLBACK_TITLE = "Your plan";
 
-export function stripEmDashes(text: string): string {
-  return text.replace(/\s*—\s*/g, ", ");
+/** Cleaned text, or the fallback when it ends up empty or talks about the planner's setup. */
+function safeText(text: string, fallback: string): string {
+  const clean = cleanText(text);
+  return clean && !leaksInternals(clean) ? clean : fallback;
 }
+
+export { stripEmDashes } from "./guard";
 
 type DraftPlace = Omit<PlanPlace, "number" | "pinLabel" | "isMain" | "plannedTime" | "openAtPlannedTime" | "openUntil" | "opensAt"> & { record: PlaceRecord };
 type DraftSection = Omit<PlanSection, "places"> & { places: DraftPlace[] };
 type DraftStop = Omit<TimelineStop, "number">;
 
 function hydrate(record: PlaceRecord, why: string, highlight: string | null, jsDay: number): DraftPlace {
-  const cleanWhy = stripEmDashes(why.trim());
-  const cleanHighlight = highlight ? stripEmDashes(highlight.trim()) : null;
+  const cleanWhy = cleanText(why.trim());
+  const cleanHighlight = highlight ? cleanText(highlight.trim()) : null;
   return {
     record,
     id: record.id,
@@ -84,7 +90,7 @@ function buildSections(input: RawPlanInput, ctx: ValidateContext, jsDay: number,
       seen.add(record.id);
       return [hydrate(record, p.why, p.highlight, jsDay)];
     });
-    return { heading: stripEmDashes(section.heading.trim()), subtitle: stripEmDashes(section.subtitle.trim()), places };
+    return { heading: cleanText(section.heading.trim()), subtitle: cleanText(section.subtitle.trim()), places };
   });
 
   const missingPinned = ctx.pinnedPlaceIds.filter((id) => ctx.allowed.has(id) && !seen.has(id));
@@ -107,7 +113,7 @@ function buildTimeline(input: RawPlanInput, ctx: ValidateContext, sectionIds: Se
     const prev = i > 0 ? (ctx.allowed.get(stops[i - 1].placeId) as PlaceRecord) : null;
     return {
       time: stop.time.trim(),
-      label: stripEmDashes(stop.label.trim()),
+      label: cleanText(stop.label.trim()),
       placeId: record.id,
       placeName: record.name,
       minutesFromPrevious: prev ? walkingMinutes(prev.location, record.location) : null,
@@ -166,10 +172,10 @@ export function validatePlan(input: RawPlanInput, ctx: ValidateContext): { plan:
     searchId: ctx.searchId,
     request: ctx.request,
     location: ctx.location,
-    title: stripEmDashes(input.title.trim()),
-    needs: input.needs.map((n) => stripEmDashes(n.trim())).filter(Boolean),
-    reply: stripEmDashes(input.reply?.trim() || FALLBACK_REPLY),
-    followUps: (input.followUps ?? []).map((f) => ({ question: stripEmDashes(f.question), options: f.options.map(stripEmDashes) })),
+    title: safeText(input.title, FALLBACK_TITLE),
+    needs: input.needs.map((n) => cleanText(n.trim())).filter(Boolean),
+    reply: safeText(input.reply ?? "", FALLBACK_REPLY),
+    followUps: (input.followUps ?? []).map((f) => ({ question: cleanText(f.question), options: f.options.map(cleanText).filter(Boolean) })),
     dayName: WEEKDAY_NAMES[jsDay],
     legs: [],
     timeline: timeline.map((t) => ({ ...t, number: pins.get(t.placeId)?.number as number })),

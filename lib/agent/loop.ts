@@ -2,8 +2,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { SearchParams } from "@/lib/places/client";
 import { toSummary } from "@/lib/places/mapping";
 import { PlacesError, type LatLng, type PlaceRecord, type PlaceSummary, type ResolvedLocation } from "@/lib/places/types";
+import { cityById } from "@/lib/plan/cities";
 import { localDay, plannedJsDay, weekdayName, type ValidPlanRequest } from "@/lib/plan/request";
 import type { Plan, PlanErrorCode, PlanEvent } from "@/lib/plan/types";
+import { cleanText, leaksInternals } from "./guard";
 import { buildUserMessage, NUDGE_MESSAGE } from "./prompt";
 import {
   MAX_SEARCHES,
@@ -13,6 +15,7 @@ import {
   searchInput,
   searchStepText,
   toGooglePriceLevels,
+  TOOL_DECLINE,
   TOOL_NOTE_NEEDS,
   TOOL_PRESENT,
   TOOL_SEARCH,
@@ -108,7 +111,8 @@ function announceNeeds(block: ToolUseBlock, state: LoopState, emit: Emit): void 
   const parsed = noteNeedsInput.safeParse(block.input);
   if (!parsed.success) return;
   state.announced.add(block.id);
-  emit({ type: "needs", needs: parsed.data.needs });
+  const needs = parsed.data.needs.map(cleanText).filter((n) => n && !leaksInternals(n));
+  if (needs.length) emit({ type: "needs", needs });
   markUnderstood(state, emit);
   const vibe = playfulLine(parsed.data.vibe);
   if (vibe) emit({ type: "step", id: "understand", text: vibe, status: "done" });
@@ -206,7 +210,7 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
   emit({ type: "step", id: "understand", text: STEP.understand, status: "active" });
 
   const [location, previous] = await Promise.all([
-    deps.resolve(req.location),
+    deps.resolve(cityById(req.location).query),
     req.previousSearchId ? deps.loadPrevious(req.previousSearchId) : Promise.resolve(null),
   ]);
 
@@ -255,7 +259,7 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
 
   for (let turn = 0; turn < MAX_TURNS; turn += 1) {
     const message = await deps.modelTurn(messages, hooks, signal);
-    if (message.stop_reason === "refusal") throw new PlanFailure("no_plan", "Model declined the request");
+    if (message.stop_reason === "refusal") throw new PlanFailure("off_topic", "Model refused the request");
     if (message.stop_reason === "max_tokens") throw new PlanFailure("no_plan", "Model output was cut off");
 
     const toolUses = message.content.filter((b): b is ToolUseBlock => b.type === "tool_use");
@@ -268,6 +272,11 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
       continue;
     }
     state.toolCalls += toolUses.length;
+    const decline = toolUses.find((b) => b.name === TOOL_DECLINE);
+    if (decline) {
+      const reason = (decline.input as { reason?: unknown } | null)?.reason;
+      throw new PlanFailure("off_topic", `Declined: ${typeof reason === "string" ? reason.slice(0, 20) : "unknown"}`);
+    }
 
     const results: ToolResult[] = [];
     let finished: PlanResult | null = null;

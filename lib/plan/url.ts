@@ -1,6 +1,5 @@
+import { toCityId } from "./cities";
 import { BUDGET, DISTANCE, ENERGY, WHEN, WHO, type PlanContext, type PlanRequestBody } from "./types";
-
-const DEFAULT_LOCATION = "Zurich";
 
 function pick<T extends string>(allowed: readonly T[], value: string | null): T | null {
   return allowed.find((a) => a === value) ?? null;
@@ -8,7 +7,7 @@ function pick<T extends string>(allowed: readonly T[], value: string | null): T 
 
 /** Serialised request (also the format kept in sessionStorage). */
 export function planQuery(request: string, location: string, context: PlanContext): string {
-  const params = new URLSearchParams({ q: request.trim(), loc: location.trim() || DEFAULT_LOCATION });
+  const params = new URLSearchParams({ q: request.trim(), loc: toCityId(location) });
   const entries: [string, string | number | null][] = [
     ["who", context.who],
     ["size", context.size],
@@ -83,7 +82,7 @@ export function fromSearchParams(params: URLSearchParams): PlanRequestBody | nul
   const size = Number(params.get("size"));
   return {
     request: request.slice(0, 500),
-    location: (params.get("loc")?.trim() || DEFAULT_LOCATION).slice(0, 80),
+    location: toCityId(params.get("loc")),
     context: {
       who: pick(WHO, params.get("who")),
       size: Number.isInteger(size) && size >= 1 && size <= 20 ? size : null,
