@@ -279,6 +279,36 @@ describe("inferContext: more realistic sentences", () => {
   });
 });
 
+describe("inferContext: last leftovers", () => {
+  it.each([["shouldn't be expensive"], ["it didn't need to be fancy"], ["it wouldn’t have to be luxury"]])("treats any n't contraction as a negation: %j", (text) => {
+    expect(inferContext(text).budget).toBeUndefined();
+  });
+
+  it.each([["the weekend after next"], ["Saturday after next"], ["nächstes Wochenende"], ["übernächstes Wochenende"], ["am nächsten Samstag"]])(
+    "infers no day from %j",
+    (text) => {
+      expect(inferContext(text).when).toBeUndefined();
+    },
+  );
+
+  it("still reads this weekend", () => {
+    expect(inferContext("this weekend").when).toBe("weekend");
+  });
+
+  it.each([["for 2-3 hours"], ["for 2 to 3 people hours"], ["lunch for 2 - 3 hours"], ["for 90 minutes"], ["for 3 nights"]])(
+    "does not read a duration or range as group size: %j",
+    (text) => {
+      expect(inferContext(text).size).toBeUndefined();
+    },
+  );
+
+  it("does not read a range as a group size", () => {
+    expect(inferContext("dinner for 4-6").size).toBeUndefined();
+    expect(inferContext("dinner for 4 to 6").size).toBeUndefined();
+    expect(inferContext("dinner for 4").size).toBe(4);
+  });
+});
+
 describe("mergeInferred", () => {
   const base = { ...EMPTY_CONTEXT };
 
