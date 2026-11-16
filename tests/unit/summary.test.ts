@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isExampleText } from "@/lib/plan/examples";
-import { detailLabels } from "@/lib/plan/summary";
+import { detailLabels, spokenSummary } from "@/lib/plan/summary";
 import { EMPTY_CONTEXT } from "@/lib/plan/url";
 
 describe("detailLabels", () => {
@@ -31,5 +31,22 @@ describe("isExampleText", () => {
   it("does not match edited or empty text", () => {
     expect(isExampleText("My parents are visiting this weekend, with a dog")).toBe(false);
     expect(isExampleText("")).toBe(false);
+  });
+});
+
+describe("spokenSummary", () => {
+  it("reads neutral defaults when nothing is known", () => {
+    expect(spokenSummary(EMPTY_CONTEXT)).toBe("Planning for Anyone, Any time, Any budget");
+  });
+
+  it("says the group size in words, without a dot", () => {
+    const text = spokenSummary({ ...EMPTY_CONTEXT, who: "friends", size: 5, when: "tonight", budget: "80" });
+    expect(text).toBe("Planning for Friends, 5 people, Tonight, Under CHF 80");
+    expect(text).not.toContain("·");
+  });
+
+  it("uses the singular for one person and handles a size alone", () => {
+    expect(spokenSummary({ ...EMPTY_CONTEXT, who: "solo", size: 1 })).toContain("Just me, 1 person");
+    expect(spokenSummary({ ...EMPTY_CONTEXT, size: 4 })).toContain("Planning for 4 people,");
   });
 });
