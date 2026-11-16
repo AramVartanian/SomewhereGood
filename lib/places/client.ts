@@ -1,3 +1,4 @@
+import "server-only";
 import { createHash } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { kv } from "@/lib/redis";
@@ -117,8 +118,20 @@ export function isValidPhotoName(name: string): boolean {
 }
 
 /** Returns Google's short-lived photo URL without exposing the server key. */
+/** Google's photo URLs are short-lived; keep them well under an hour. */
+const PHOTO_CACHE_TTL_S = 50 * 60;
+
 export async function photoUri(name: string, maxWidthPx: number): Promise<string> {
   if (!isValidPhotoName(name)) throw new PlacesError("Invalid photo name", 400);
+  const cacheKey = `photo:v1:${maxWidthPx}:${name}`;
+  const cached = await kv().get<string>(cacheKey);
+  if (cached) return cached;
+  const uri = await fetchPhotoUri(name, maxWidthPx);
+  await kv().set(cacheKey, uri, PHOTO_CACHE_TTL_S);
+  return uri;
+}
+
+async function fetchPhotoUri(name: string, maxWidthPx: number): Promise<string> {
   const { GOOGLE_MAPS_SERVER_KEY } = serverEnv();
   const url = new URL(`https://places.googleapis.com/v1/${name}/media`);
   url.searchParams.set("maxWidthPx", String(maxWidthPx));

@@ -21,6 +21,9 @@ Next.js App Router, TypeScript, Tailwind, Anthropic SDK (tool use), Google Place
 - `DATABASE_URL`
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
 - `ADMIN_PASSWORD`
+- `AI_ENABLED` (kill switch: `false` turns planning off without a deploy; on by default)
+- `PLAN_RATE_LIMIT_PER_HOUR` (plans per visitor per hour, default 10)
+- `PLAN_DAILY_CAP` (plans per day across all visitors, default 500)
 
 Keep `.env.example` up to date. Never commit real keys.
 

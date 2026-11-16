@@ -1,23 +1,41 @@
+import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
 import { getRedis } from "@/lib/redis";
 
-type Bucket = "plan" | "paid" | "admin";
+type Bucket = "plan" | "planDaily" | "paid" | "admin" | "events" | "photo";
 
 const DEFAULT_PLANS_PER_HOUR = 10;
 const MAX_PLANS_PER_HOUR = 500;
+const DEFAULT_PLANS_PER_DAY = 500;
+const MAX_PLANS_PER_DAY = 20_000;
+
+function boundedInt(raw: string | undefined, fallback: number, max: number): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= max ? n : fallback;
+}
 
 /** PLAN_RATE_LIMIT_PER_HOUR overrides the default, e.g. higher while the team is testing. */
 export function plansPerHour(raw: string | undefined): number {
-  const n = Number(raw);
-  return Number.isInteger(n) && n >= 1 && n <= MAX_PLANS_PER_HOUR ? n : DEFAULT_PLANS_PER_HOUR;
+  return boundedInt(raw, DEFAULT_PLANS_PER_HOUR, MAX_PLANS_PER_HOUR);
 }
 
-/** Plans cost money (Claude + Places), so they get the tightest limit. */
-const LIMITS: Record<Bucket, { requests: number; window: `${number} ${"m" | "h"}` }> = {
+/** PLAN_DAILY_CAP: plans per day across all visitors, the overall cost cap. */
+export function plansPerDay(raw: string | undefined): number {
+  return boundedInt(raw, DEFAULT_PLANS_PER_DAY, MAX_PLANS_PER_DAY);
+}
+
+/** Plans cost money (Claude + Places), so they get the tightest limits. Photos cost a Places call each. */
+const LIMITS: Record<Bucket, { requests: number; window: `${number} ${"m" | "h" | "d"}` }> = {
   plan: { requests: plansPerHour(process.env.PLAN_RATE_LIMIT_PER_HOUR), window: "1 h" },
+  planDaily: { requests: plansPerDay(process.env.PLAN_DAILY_CAP), window: "1 d" },
   paid: { requests: 5, window: "1 h" },
   admin: { requests: 10, window: "15 m" },
+  events: { requests: 120, window: "10 m" },
+  photo: { requests: 300, window: "1 h" },
 };
+
+/** Key for limits that apply to everyone together rather than per visitor. */
+export const GLOBAL_KEY = "global";
 
 const limiters = new Map<Bucket, Ratelimit>();
 
@@ -37,14 +55,32 @@ export function clientIp(headers: Headers): string {
   return forwarded?.split(",")[0]?.trim() || headers.get("x-real-ip") || "unknown";
 }
 
-/** Returns true when the request may proceed. Without Redis (local dev) nothing is limited. */
-export async function allow(bucket: Bucket, ip: string): Promise<boolean> {
-  const rl = getLimiter(bucket);
-  if (!rl) return true;
-  const { success } = await rl.limit(ip);
-  return success;
+export interface LimitResult {
+  ok: boolean;
+  /** Seconds until another request is allowed; 0 when allowed. */
+  retryAfterS: number;
 }
 
-export async function allowPlan(ip: string): Promise<boolean> {
-  return allow("plan", ip);
+/** Checks a bucket for a key. Without Redis (local dev) nothing is limited. */
+export async function check(bucket: Bucket, key: string): Promise<LimitResult> {
+  const rl = getLimiter(bucket);
+  if (!rl) return { ok: true, retryAfterS: 0 };
+  const { success, reset } = await rl.limit(key);
+  return { ok: success, retryAfterS: success ? 0 : Math.max(1, Math.ceil((reset - Date.now()) / 1000)) };
+}
+
+export async function allow(bucket: Bucket, ip: string): Promise<boolean> {
+  return (await check(bucket, ip)).ok;
+}
+
+/** Per visitor first, then the overall daily cap, so one visitor cannot use up everyone's budget. */
+export async function checkPlan(ip: string): Promise<LimitResult> {
+  const perVisitor = await check("plan", ip);
+  if (!perVisitor.ok) return perVisitor;
+  return check("planDaily", GLOBAL_KEY);
+}
+
+/** The AI_ENABLED kill switch: "false" turns planning off without a deploy. */
+export function aiEnabled(raw: string | undefined): boolean {
+  return raw?.trim().toLowerCase() !== "false";
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isValidPhotoName, photoUri } from "@/lib/places/client";
 import { PlacesError } from "@/lib/places/types";
+import { check, clientIp } from "@/lib/ratelimit";
 
 const ALLOWED_WIDTHS = [400, 800] as const;
 
@@ -10,6 +11,9 @@ export async function GET(req: NextRequest) {
   if (!isValidPhotoName(name) || !ALLOWED_WIDTHS.includes(width as (typeof ALLOWED_WIDTHS)[number])) {
     return NextResponse.json({ error: "Invalid photo request" }, { status: 400 });
   }
+  // Each uncached photo costs a Places call, so photos are limited per visitor too.
+  const limit = await check("photo", clientIp(req.headers));
+  if (!limit.ok) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterS) } });
   try {
     const uri = await photoUri(name, width);
     return NextResponse.redirect(uri, {
