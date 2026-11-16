@@ -204,6 +204,55 @@ describe("inferContext: traps that must not guess wrong", () => {
   });
 });
 
+describe("inferContext: a negation or comparison anywhere near a keyword vetoes it", () => {
+  it.each([
+    ["it doesn't have to be fancy"],
+    ["fancy is not needed"],
+    ["fancy isn't the point"],
+    ["less fancy than last time"],
+    ["rather cheap than fancy"],
+    ["a treat for the kids"],
+    ["ohne luxury"],
+  ])("infers no budget from %j", (text) => {
+    expect(inferContext(text).budget).toBeUndefined();
+  });
+
+  it.each([
+    ["free tonight with my partner"],
+    ["I'm free on Sunday"],
+    ["free tomorrow afternoon"],
+    ["we are free this weekend"],
+  ])("does not read free time as a free budget: %j", (text) => {
+    expect(inferContext(text).budget).toBeUndefined();
+  });
+
+  it("still reads a plain free budget", () => {
+    expect(inferContext("everything is free on Sunday").budget).toBe("0");
+    expect(inferContext("free museums").budget).toBe("0");
+  });
+
+  it.each([["child free dinner"], ["kid free evening"], ["family friendly museum"], ["kid-friendly brunch"], ["child friendly cafe"]])(
+    "does not take %j as a group",
+    (text) => {
+      expect(inferContext(text).who).toBeUndefined();
+    },
+  );
+
+  it.each([["not this weekend, next weekend"], ["next Saturday"], ["next sunday brunch"], ["anything but Saturday"], ["any day except Sunday"], ["tomorrow instead of tonight"]])(
+    "infers no day from %j",
+    (text) => {
+      expect(inferContext(text).when).toBeUndefined();
+    },
+  );
+
+  it("does not make a relative's partner the group", () => {
+    expect(inferContext("a date with my wife's sister").who).toBeUndefined();
+    expect(inferContext("my partner's parents are visiting").who).toBe("parents");
+    expect(inferContext("save the date: friends from Berlin").who).toBe("friends");
+    expect(inferContext("dates and figs at a market").who).toBeUndefined();
+  });
+});
+
 describe("mergeInferred", () => {
   const base = { ...EMPTY_CONTEXT };
 
