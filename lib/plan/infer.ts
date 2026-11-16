@@ -16,13 +16,16 @@ const NUMBER = `(\\d+|${Object.keys(NUMBER_WORDS).join("|")})`;
 type Rule<V> = [RegExp, V];
 
 /** "her boyfriend" is someone else's partner, not the group. */
-const PARTNER = "(?<!\\b(?:her|his|their|your)\\s)\\b(?:partner|girlfriend|boyfriend|wife|husband)\\b";
+/** "child free", "kid-friendly" and "family friendly" describe a place, not who is coming. */
+const NOT_A_GROUP = "(?!(?:-| )(?:free|friendly)\\b)";
+
+const PARTNER = "(?<!\\b(?:her|his|their|your)\\s)\\b(?:partner|girlfriend|boyfriend|wife|husband)\\b(?!['’]s\\b)";
 
 const WHO_RULES: Rule<Who>[] = [
   [/\b(parents?|mum|mom|mother|father|dad|in-laws?|eltern)\b/, "parents"],
-  [/\b(kids?|children|child|toddlers?|babies|baby|kinder|kindern)\b(?!-free)/, "kids"],
-  [/\b(family|familie)\b/, "family"],
-  [new RegExp(`\\b(?:dates?|anniversary)\\b|${PARTNER}`), "partner"],
+  [new RegExp(`\\b(kids?|children|child|toddlers?|babies|baby|kinder|kindern)\\b${NOT_A_GROUP}`), "kids"],
+  [new RegExp(`\\b(family|familie)\\b${NOT_A_GROUP}`), "family"],
+  [new RegExp(`(?<!save the |to |which |what )\\bdate\\b(?! (?:of|range)\\b)|\\banniversary\\b|${PARTNER}`), "partner"],
   [/\b(friends?|mates|colleagues|coworkers|freunde|freunden|kollegen)\b|\bgirls['’]? night\b/, "friends"],
   [/\b(alone|solo|allein|by myself|just me)\b/, "solo"],
 ];
@@ -34,16 +37,23 @@ const WHEN_RULES: Rule<When>[] = [
   [/\b(weekend|saturday|sunday|wochenende|samstag|sonntag)\b/, "weekend"],
 ];
 
-const FREE_TIME_WORDS = "time|afternoon|evening|morning|day|days|weekend|night|hour|hours";
+const FREE_TIME_WORDS = "time|afternoon|evening|morning|day|days|weekend|night|hour|hours|tonight|today|tomorrow|now";
 /** "gluten free", "sugar-free" and "feel free" are not about money. */
-const NOT_FREE_OF_COST = "(?<![\\w-])(?<!(?:feel|gluten|sugar|dairy|alcohol|lactose|nut|fat|smoke|car|child|kid|tax) )";
+const NOT_FREE_OF_COST = "(?<![\\w-])(?<!(?:i'm|im|we're|am|are|feel|gluten|sugar|dairy|alcohol|lactose|nut|fat|smoke|car|child|kid|tax) )";
 const BUDGET_RULES: Rule<Budget>[] = [
   [new RegExp(`${NOT_FREE_OF_COST}\\bfree\\b(?! (${FREE_TIME_WORDS})\\b)|\\b(gratis|kostenlos)\\b`), "0"],
   [/\b(cheap|low-key|low key|on a budget|budget[- ]friendly|low budget|günstig)\b/, "30"],
-  [/\b(fancy|splurge|treat|special occasion|luxury)\b/, "999"],
+  [/\b(fancy|splurge|special occasion|luxury|upscale|expensive)\b/, "999"],
 ];
 
-const NEGATIONS = new Set(["not", "no", "nothing", "don't", "dont", "without", "nicht", "kein", "keine", "keinen", "never"]);
+const NEGATIONS = new Set([
+  "not", "no", "nothing", "don't", "dont", "doesn't", "doesnt", "isn't", "isnt", "aren't", "won't", "wouldn't", "can't", "cannot", "never",
+  "without", "nicht", "kein", "keine", "keinen", "ohne", "nie",
+]);
+/** Words that turn a day or a price into something else than what is wanted. */
+const CONTRAST = new Set(["but", "except", "instead", "than", "less", "rather", "unless"]);
+/** "next weekend" is not what the This weekend chip means. */
+const NEXT = new Set(["next"]);
 const NEGATION_WINDOW = 3;
 const CLAUSE_BREAK = /[,.;:!?()]/;
 
@@ -67,40 +77,56 @@ function toNumber(token: string): number {
   return NUMBER_WORDS[token] ?? Number(token);
 }
 
-/** True when a negation word sits within a few words before the match, in the same clause. */
-function isNegated(text: string, index: number): boolean {
-  const before = text.slice(0, index).replace(/’/g, "'");
-  const clause = before.split(CLAUSE_BREAK).pop() ?? "";
-  const words = clause.split(/\s+/).filter(Boolean).slice(-NEGATION_WINDOW);
-  return words.some((w) => NEGATIONS.has(w));
+function normalise(text: string): string {
+  return text.replace(/’/g, "'");
 }
 
-/** Every value whose rule matches somewhere that is not negated. */
-function matchedValues<V>(text: string, rules: Rule<V>[]): Set<V> {
+/** True when a word from `vetoes` sits within a few words before the match, in the same clause. */
+function vetoedBefore(text: string, index: number, vetoes: ReadonlySet<string>): boolean {
+  const clause = normalise(text.slice(0, index)).split(CLAUSE_BREAK).pop() ?? "";
+  return clause.split(/\s+/).filter(Boolean).slice(-NEGATION_WINDOW).some((w) => vetoes.has(w));
+}
+
+/** True when any veto word is anywhere in the match's clause, before or after it. */
+function vetoedInClause(text: string, index: number, vetoes: ReadonlySet<string>): boolean {
+  const before = normalise(text.slice(0, index)).split(CLAUSE_BREAK).pop() ?? "";
+  const after = normalise(text.slice(index)).split(CLAUSE_BREAK)[0] ?? "";
+  return `${before} ${after}`.split(/\s+/).some((w) => vetoes.has(w));
+}
+
+type Veto = (text: string, index: number) => boolean;
+
+const VETO_BEFORE_NEGATION: Veto = (t, i) => vetoedBefore(t, i, NEGATIONS);
+const VETO_WHEN: Veto = (t, i) => vetoedBefore(t, i, NEGATIONS) || vetoedBefore(t, i, CONTRAST) || vetoedBefore(t, i, NEXT);
+/** Budget words are vetoed by a negation or comparison anywhere in their clause. */
+const VETO_BUDGET: Veto = (t, i) => vetoedInClause(t, i, NEGATIONS) || vetoedInClause(t, i, CONTRAST);
+
+/** Every value whose rule matches somewhere that is not vetoed. */
+function matchedValues<V>(text: string, rules: Rule<V>[], veto: Veto): Set<V> {
   const found = new Set<V>();
   for (const [pattern, value] of rules) {
     const global = new RegExp(pattern.source, "g");
     for (const m of text.matchAll(global)) {
-      if (!isNegated(text, m.index)) found.add(value);
+      if (!veto(text, m.index)) found.add(value);
     }
   }
   return found;
 }
 
 /** The one value all matching rules agree on, or undefined when none match or they disagree. */
-function uniqueMatch<V>(text: string, rules: Rule<V>[]): V | undefined {
-  const found = matchedValues(text, rules);
+function uniqueMatch<V>(text: string, rules: Rule<V>[], veto: Veto): V | undefined {
+  const found = matchedValues(text, rules, veto);
   return found.size === 1 ? [...found][0] : undefined;
 }
 
 function inferWho(text: string): Who | undefined {
-  const found = matchedValues(text, WHO_RULES);
+  const found = matchedValues(text, WHO_RULES, VETO_BEFORE_NEGATION);
   if (found.has("kids") && found.has("family") && found.size === 2) return "kids";
   return found.size === 1 ? [...found][0] : undefined;
 }
 
 function inferWhen(text: string): When | undefined {
-  const found = matchedValues(text, WHEN_RULES);
+  const found = matchedValues(text, WHEN_RULES, VETO_WHEN);
   if (found.has("tonight")) found.delete("now");
   return found.size === 1 ? [...found][0] : undefined;
 }
@@ -115,7 +141,7 @@ function inferBudget(text: string): Budget | undefined {
   const amount = AMOUNT.exec(text);
   const digits = amount?.slice(1).find((g) => g !== undefined);
   if (digits !== undefined) return bucketFor(Number(digits));
-  return uniqueMatch(text, BUDGET_RULES);
+  return uniqueMatch(text, BUDGET_RULES, VETO_BUDGET);
 }
 
 function inferSize(text: string, who: Who | undefined): number | undefined {

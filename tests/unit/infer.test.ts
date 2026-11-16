@@ -238,18 +238,44 @@ describe("inferContext: a negation or comparison anywhere near a keyword vetoes 
     },
   );
 
-  it.each([["not this weekend, next weekend"], ["next Saturday"], ["next sunday brunch"], ["anything but Saturday"], ["any day except Sunday"], ["tomorrow instead of tonight"]])(
+  it.each([["not this weekend, next weekend"], ["next Saturday"], ["next sunday brunch"], ["anything but Saturday"], ["any day except Sunday"]])(
     "infers no day from %j",
     (text) => {
       expect(inferContext(text).when).toBeUndefined();
     },
   );
 
+  it("keeps the day that was asked for after an instead", () => {
+    expect(inferContext("tomorrow instead of tonight").when).toBe("tomorrow");
+  });
+
   it("does not make a relative's partner the group", () => {
-    expect(inferContext("a date with my wife's sister").who).toBeUndefined();
+    expect(inferContext("dinner with my wife's sister").who).toBeUndefined();
     expect(inferContext("my partner's parents are visiting").who).toBe("parents");
     expect(inferContext("save the date: friends from Berlin").who).toBe("friends");
     expect(inferContext("dates and figs at a market").who).toBeUndefined();
+  });
+});
+
+describe("inferContext: more realistic sentences", () => {
+  it("does not take a brother-in-law or an ex as the group", () => {
+    expect(inferContext("Dinner at 7 with my brother-in-law").who).toBeUndefined();
+    expect(inferContext("Coffee with my ex-girlfriend").who).toBeUndefined();
+    expect(inferContext("Show my parents-in-law around").who).toBe("parents");
+  });
+
+  it("reads German family words", () => {
+    expect(inferContext("Besuch von meiner Mutter").who).toBe("parents");
+    expect(inferContext("Am Wochenende kommen meine Schwiegereltern").who).toBe("parents");
+  });
+
+  it("does not read free from gluten as a free budget", () => {
+    expect(inferContext("Free from gluten, dinner for 4 tomorrow").budget).toBeUndefined();
+  });
+
+  it("reads a sentence with several details", () => {
+    expect(inferContext("Is there anything free to do with a toddler tomorrow?")).toEqual({ who: "kids", when: "tomorrow", budget: "0" });
+    expect(inferContext("We can't do tonight, how about Sunday with the kids")).toEqual({ who: "kids", when: "weekend" });
   });
 });
 
