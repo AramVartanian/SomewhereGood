@@ -8,14 +8,14 @@ describe("plan url", () => {
     const body = fromSearchParams(new URL(url, "http://x").searchParams);
     expect(body).toEqual({
       request: "Sushi then clubbing",
-      location: "Zurich",
+      location: "zurich",
       context: { who: "friends", size: 3, budget: "999", when: "tonight", distance: null, energy: null },
     });
   });
 
   it("ignores tampered values and defaults the location", () => {
     const body = fromSearchParams(new URLSearchParams("q=Coffee date&who=boss&size=99&budget=5&loc="));
-    expect(body?.location).toBe("Zurich");
+    expect(body?.location).toBe("zurich");
     expect(body?.context).toEqual(EMPTY_CONTEXT);
   });
 
@@ -41,15 +41,15 @@ describe("plan hand-off without the URL", () => {
     const href = startPlan("Coffee date on Sunday", "Zurich", { ...EMPTY_CONTEXT, who: "partner" }, storage);
     expect(href).toBe("/plan");
     expect(readPlanRequest(new URLSearchParams(""), storage)).toEqual({
-      body: { request: "Coffee date on Sunday", location: "Zurich", context: { ...EMPTY_CONTEXT, who: "partner" } },
+      body: { request: "Coffee date on Sunday", location: "zurich", context: { ...EMPTY_CONTEXT, who: "partner" } },
       fromUrl: false,
     });
   });
 
   it("falls back to the URL when storage is unavailable", () => {
     const broken = { getItem: () => null, setItem: () => { throw new Error("quota"); } };
-    expect(startPlan("Coffee date", "Zurich", EMPTY_CONTEXT, broken)).toBe("/plan?q=Coffee+date&loc=Zurich");
-    expect(startPlan("Coffee date", "Zurich", EMPTY_CONTEXT, null)).toBe("/plan?q=Coffee+date&loc=Zurich");
+    expect(startPlan("Coffee date", "Zurich", EMPTY_CONTEXT, broken)).toBe("/plan?q=Coffee+date&loc=zurich");
+    expect(startPlan("Coffee date", "Zurich", EMPTY_CONTEXT, null)).toBe("/plan?q=Coffee+date&loc=zurich");
   });
 
   it("still accepts old links and remembers them for a reload", () => {

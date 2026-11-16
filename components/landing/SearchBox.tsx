@@ -2,19 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, MapPin } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { EXAMPLE_PROMPTS } from "@/lib/plan/options";
 import type { PlanContext } from "@/lib/plan/types";
 import { browserStorage, EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
 import { ContextBar } from "@/components/plan/ContextBar";
+import { DEFAULT_CITY, type CityId } from "@/lib/plan/cities";
+import { CityPicker } from "./CityPicker";
 
 const MIN_REQUEST_LENGTH = 3;
 
 export function SearchBox() {
   const router = useRouter();
   const [request, setRequest] = useState("");
-  const [location, setLocation] = useState("Zurich");
+  const [location, setLocation] = useState<CityId>(DEFAULT_CITY);
   const [context, setContext] = useState<PlanContext>(EMPTY_CONTEXT);
 
   useEffect(() => {
@@ -57,16 +59,7 @@ export function SearchBox() {
           className="w-full resize-none bg-transparent px-2 py-1.5 text-base outline-none placeholder:text-muted/80"
         />
         <div className="flex items-center justify-between gap-2.5">
-          <label className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-red">
-            <MapPin size={16} strokeWidth={1.5} aria-hidden="true" />
-            <span className="sr-only">Where are you?</span>
-            <input
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              maxLength={80}
-              className="w-[110px] bg-transparent text-ink outline-none"
-            />
-          </label>
+          <CityPicker value={location} onChange={setLocation} />
           <button
             type="submit"
             disabled={request.trim().length < MIN_REQUEST_LENGTH}

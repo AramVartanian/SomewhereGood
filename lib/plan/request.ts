@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { toCityId } from "./cities";
 import { BUDGET, DISTANCE, ENERGY, WHEN, WHO, type When } from "./types";
 
 export const planRequestSchema = z.object({
   request: z.string().trim().min(3).max(500),
-  location: z.string().trim().min(1).max(80).default("Zurich"),
+  // Only cities from the picker list; anything else becomes Zurich.
+  location: z.string().max(80).optional().transform(toCityId),
   context: z
     .object({
       who: z.enum(WHO).nullable().default(null),
