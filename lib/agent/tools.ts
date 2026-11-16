@@ -69,7 +69,7 @@ export const TOOL_DEFINITIONS: Anthropic.Beta.Messages.BetaTool[] = [
   },
   {
     name: TOOL_PRESENT,
-    description: `Call this last, exactly once, with the finished plan. For placeId use the short id (P1, P2, ...) that search_places returned in this conversation; any other id is discarded. 1 to ${MAX_SECTIONS} sections in the order the user will do things, each with 1 to ${MAX_PLACES_PER_SECTION} places, best fit first. Use a timeline (one stop per section, realistic times that respect opening hours) only when the request is a sequence such as dinner then drinks then club; otherwise send an empty timeline.`,
+    description: `Call this last, exactly once, with the finished plan. For placeId use the short id (P1, P2, ...) that search_places returned in this conversation; any other id is discarded. 1 to ${MAX_SECTIONS} sections in the order the user will do things, each with 1 to ${MAX_PLACES_PER_SECTION} places, best fit first. Whenever the plan has two or more sections within one day, send a timeline: one stop per section in the order the user will go, with realistic times that respect opening hours. Send an empty timeline only for a single section or a plan spanning several days.`,
     strict: true,
     cache_control: { type: "ephemeral" },
     input_schema: {
