@@ -1,5 +1,6 @@
 import { encodePolyline } from "@/lib/routes/polyline";
 import { encodeEvent } from "@/lib/sse";
+import { cityById } from "./cities";
 import type { ValidPlanRequest } from "./request";
 import { ERROR_MESSAGES, type Plan, type PlanEvent, type PlanPlace } from "./types";
 
@@ -47,7 +48,7 @@ function fixturePlan(req: ValidPlanRequest, searchId: string): Plan {
   return {
     searchId,
     request: req.request,
-    location: req.location,
+    location: cityById(req.location).query,
     title: refined ? "A cheaper take on your night" : "A classy sushi dinner and drinks",
     needs: ["Sushi", "Cocktails", "3 people"],
     reply: refined

@@ -174,3 +174,19 @@ test.describe("routes and questionnaire details", () => {
     await expect(page.getByRole("heading", { name: "How many people?" })).toBeVisible();
   });
 });
+
+test.describe("city picker", () => {
+  test("the city comes from a list, not free text", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "City: Zurich" }).click();
+    const list = page.getByRole("listbox", { name: "Choose a city" });
+    await expect(list).toBeVisible();
+    await expect(page.getByRole("textbox")).toHaveCount(1);
+    await list.getByRole("option", { name: "Barcelona" }).click();
+    await expect(list).toBeHidden();
+
+    await page.getByLabel("What do you want to do?").fill("Tapas and a rooftop bar");
+    await page.getByRole("button", { name: "Plan it" }).click();
+    await expect(page.getByText(/· Barcelona/)).toBeVisible();
+  });
+});
