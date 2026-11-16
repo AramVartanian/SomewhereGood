@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { EVENT_NAMES } from "@/lib/analytics";
 import { getDb } from "@/lib/db/client";
+import { check, clientIp } from "@/lib/ratelimit";
 import { events } from "@/lib/db/schema";
 import { sessionIdFrom } from "@/lib/session";
 import { appVariant } from "@/lib/variant";
@@ -14,6 +15,9 @@ const eventSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const limit = await check("events", clientIp(req.headers));
+  if (!limit.ok) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterS) } });
+
   const text = await req.text();
   if (text.length > MAX_BODY_BYTES) return NextResponse.json({ error: "Too large" }, { status: 413 });
 
