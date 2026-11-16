@@ -1,9 +1,9 @@
-import { MapPin, Pointer, Route } from "lucide-react";
+import { Map, MapPin, Pointer } from "lucide-react";
 
 const STEPS = [
   { label: "Answer a few taps", icon: Pointer },
   { label: "We find real places", icon: MapPin },
-  { label: "Get your plan", icon: Route },
+  { label: "Get your plan", icon: Map },
 ];
 
 /** Three steps in one strip: a few words each, no paragraphs. */
