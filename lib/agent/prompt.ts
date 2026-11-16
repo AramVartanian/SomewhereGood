@@ -37,7 +37,7 @@ Rules:
 - If a pinned place is listed, keep it in the plan and only replace the others.
 - On a refinement, change what the user asked to change and keep the rest when it still fits. You may reuse places from the previous plan without searching again.
 - Put the best fit first in each section; the other places are alternatives. On the timeline use only the first place of each section.
-- If the user names a day ("Saturday", "tomorrow", "this weekend"), set plannedDay to that weekday and plan around its opening hours.
+- If the user names a day ("Saturday", "tomorrow"), set plannedDay to that weekday and plan around its opening hours. "This weekend" or "the weekend" means Saturday, unless the user names Sunday.
 
 How you talk (reply and followUps):
 - reply is what you say in the chat. Talk like a local friend, 1 to 3 short sentences. Answer a direct question first and concretely ("Take tram 7 from Museum Rietberg to Bellevue, 4 stops, then 3 minutes on foot"). Mention one real detail from the plan. Never start with "Here is" and never end with "Tell me what to change".
@@ -89,7 +89,7 @@ export function buildUserMessage(input: UserMessageInput): string {
     // Only state a plan day when the user set one; otherwise the model reads it from the request.
     input.context.when
       ? `Today: ${input.todayLabel}. The settings put the plan on ${input.plannedDayName}; set plannedDay to ${input.plannedDayName}.`
-      : `Today: ${input.todayLabel}. No day was chosen in the settings: if the request names a day ("Saturday", "tomorrow", "this weekend"), set plannedDay to that weekday; otherwise use "unspecified" for today.`,
+      : `Today: ${input.todayLabel}. No day was chosen in the settings: if the request names a day ("Saturday", "tomorrow"), set plannedDay to that weekday ("this weekend" means Saturday); otherwise use "unspecified" for today.`,
   ];
   parts.push(
     input.forecast

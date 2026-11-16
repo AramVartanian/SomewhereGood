@@ -35,7 +35,7 @@ describe("plan request", () => {
     expect(localDay(fridayEvening).jsDay).toBe(5);
     expect(plannedJsDay("tomorrow", fridayEvening)).toBe(6);
     expect(plannedJsDay("weekend", fridayEvening)).toBe(6);
-    expect(plannedJsDay("weekend", new Date("2026-11-15T10:00:00Z"))).toBe(0);
+    expect(plannedJsDay("weekend", new Date("2026-11-15T10:00:00Z"))).toBe(6);
     expect(plannedJsDay(null, fridayEvening)).toBe(5);
   });
 });
