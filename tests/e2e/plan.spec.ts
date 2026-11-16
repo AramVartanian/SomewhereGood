@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** Version B: answer the click-through flow on the start page. */
+const PLAN_HEADING = "A classy sushi dinner and drinks";
+
+/** Answer the guided start from question 1 to the end. */
 async function completeFlow(page: Page) {
   await expect(page.getByRole("heading", { name: "Who's coming?" })).toBeVisible();
   await page.getByRole("button", { name: "Friends" }).click();
@@ -22,17 +24,123 @@ async function completeFlow(page: Page) {
   await page.getByRole("button", { name: "Make my plan" }).click();
 }
 
-test.describe("plan flow", () => {
-  test("the start page is the click-through flow and ends in a plan", async ({ page }) => {
+async function expectNoSidewaysScroll(page: Page) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBe(clientWidth);
+}
+
+test.describe("landing", () => {
+  test("shows one obvious action and a short how it works", async ({ page }) => {
     await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Somewhere");
+    await expect(page.getByRole("link", { name: "Start planning" })).toBeVisible();
+    await expect(page.getByText("Free. Takes about a minute.")).toBeVisible();
+    const steps = page.getByRole("list").filter({ hasText: "Answer a few taps" }).getByRole("listitem");
+    await expect(steps).toHaveText(["Answer a few taps", "We find real places", "Get your plan"]);
+    await expectNoSidewaysScroll(page);
+  });
+
+  test("Start planning opens the first question on /start", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Start planning" }).click();
+    await expect(page).toHaveURL(/\/start$/);
+    await expect(page.getByRole("heading", { name: "Who's coming?" })).toBeVisible();
+    await expect(page.getByText("Step 1 of 7")).toBeVisible();
+  });
+
+  test("the own-words link opens a text card, focuses it, and plans from it", async ({ page }) => {
+    await page.goto("/");
+    const link = page.getByRole("button", { name: "or describe it in your own words" });
+    await expect(link).toHaveAttribute("aria-expanded", "false");
+    await link.click();
+    await expect(link).toHaveAttribute("aria-expanded", "true");
+    const text = page.getByLabel("What do you feel like doing?");
+    await expect(text).toBeFocused();
+    const planIt = page.getByRole("button", { name: "Plan it" });
+    await expect(planIt).toBeDisabled();
+    await expectNoSidewaysScroll(page);
+    await text.fill("Sushi then cocktails");
+    await planIt.click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.getByRole("heading", { name: PLAN_HEADING })).toBeVisible();
+  });
+
+  test("the old questionnaire address leads to the guided start", async ({ page }) => {
+    await page.goto("/quiz");
+    await expect(page).toHaveURL(/\/start$/);
+    await expect(page.getByRole("heading", { name: "Who's coming?" })).toBeVisible();
+  });
+});
+
+test.describe("plan flow", () => {
+  test("the guided start ends in a plan", async ({ page }) => {
+    await page.goto("/start");
     await completeFlow(page);
     await expect(page).toHaveURL(/\/plan$/);
-    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: PLAN_HEADING })).toBeVisible();
     await expect(page.getByText("You asked: “Friends, 3 people. When: Tonight.", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fixture Sushi" })).toBeVisible();
     await expect(page.getByTestId("plan-weather")).toContainText("4–9° · Evening: Light rain, 60%");
     const mapsLink = page.getByRole("link", { name: /Open in Google Maps/ }).first();
     await expect(mapsLink).toHaveAttribute("href", /google\.com\/maps/);
+  });
+
+  test("shows where you are, moves focus to each new question, and has no skip on who", async ({ page }) => {
+    await page.goto("/start");
+    await expect(page.getByText("Step 1 of 7")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Skip" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Friends" }).click();
+    await expect(page.getByText("Step 2 of 7")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How many of you?" })).toBeFocused();
+    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuetext", "Step 2 of 7");
+    await expect(page.getByRole("button", { name: "Skip" })).toBeVisible();
+  });
+
+  test("skipping sends no value for that question", async ({ page }) => {
+    await page.goto("/start");
+    await page.getByRole("button", { name: "Parents" }).click();
+    for (const heading of ["How many of you?", "When is it happening?", "What's the budget?", "How are you feeling?", "What are you into?", "Tell us a bit more"]) {
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await page.getByRole("button", { name: "Skip" }).click();
+    }
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.getByText("You asked: “Parents.”", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { name: PLAN_HEADING })).toBeVisible();
+  });
+
+  test("a skipped answer stays skipped after going back and forward", async ({ page }) => {
+    await page.goto("/start");
+    await page.getByRole("button", { name: "Friends" }).click();
+    await page.getByRole("button", { name: "More people" }).click();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.getByRole("heading", { name: "When is it happening?" })).toBeVisible();
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page.getByRole("heading", { name: "How many of you?" })).toBeVisible();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: "Tonight" }).click();
+    await expect(page.getByRole("heading", { name: "What's the budget?" })).toBeVisible();
+    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.getByText("You asked: “Friends. When: Tonight.”", { exact: false })).toBeVisible();
+  });
+
+  test("back on the first question returns to the landing page", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Start planning" }).click();
+    await expect(page.getByRole("heading", { name: "Who's coming?" })).toBeVisible();
+    await page.getByRole("link", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("link", { name: "Start planning" })).toBeVisible();
+  });
+
+  test("the guided start never scrolls sideways", async ({ page }) => {
+    await page.goto("/start");
+    await expectNoSidewaysScroll(page);
+    await page.getByRole("button", { name: "Friends" }).click();
+    await expect(page.getByRole("heading", { name: "How many of you?" })).toBeVisible();
+    await expectNoSidewaysScroll(page);
   });
 
   test("shows the thinking screen with real steps first", async ({ page }) => {
@@ -45,7 +153,7 @@ test.describe("plan flow", () => {
   });
 
   test("a reload keeps the plan request without it being in the URL", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/start");
     await completeFlow(page);
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
@@ -95,26 +203,7 @@ test.describe("plan flow", () => {
   });
 });
 
-test.describe("questionnaire and personal plan", () => {
-  test("the questionnaire builds a request and opens a plan", async ({ page }) => {
-    await page.goto("/quiz");
-    await page.getByRole("button", { name: "Parents" }).click();
-    await expect(page.getByRole("heading", { name: "How many people?" })).toBeVisible();
-    await page.getByRole("button", { name: "More people" }).click();
-    await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: /Under CHF 80/ }).click();
-    await page.getByRole("button", { name: "A full day" }).click();
-    await page.getByRole("button", { name: /City and around/ }).click();
-    await page.getByRole("button", { name: "Culture & museums" }).click();
-    await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: "Chill" }).click();
-    await page.getByRole("button", { name: "Show my plan" }).click();
-
-    await expect(page).toHaveURL(/\/plan$/);
-    await expect(page.getByText("You asked: “Parents, 3 people.", { exact: false })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
-  });
-
+test.describe("personal plan", () => {
   test("Dive deeper prefills the personal plan form", async ({ page }) => {
     await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
     await page.getByRole("link", { name: /Dive deeper/ }).click();
@@ -176,10 +265,10 @@ test.describe("routes and questionnaire details", () => {
   });
 
   test("single-choice questions move on by tap and accept own words", async ({ page }) => {
-    await page.goto("/quiz");
+    await page.goto("/start");
     await expect(page.getByRole("button", { name: "Next" })).toHaveCount(0);
     await page.getByLabel("Or in your own words").fill("My cousins from Berlin");
     await page.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByRole("heading", { name: "How many people?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How many of you?" })).toBeVisible();
   });
 });

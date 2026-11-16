@@ -1,0 +1,39 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { track } from "@/lib/analytics";
+import { OwnWordsCard } from "./OwnWordsCard";
+
+/** The one primary action, a quiet reassurance, and the own-words way in. */
+export function LandingActions() {
+  const [isOwnWordsOpen, setIsOwnWordsOpen] = useState(false);
+
+  useEffect(() => {
+    track("landing_view");
+  }, []);
+
+  return (
+    <>
+      <Link
+        href="/start"
+        className="press inline-flex min-h-14 items-center gap-2.5 rounded-full bg-red px-9 text-lg font-semibold text-white shadow-[var(--shadow-card)] transition-colors hover:bg-red-dark"
+      >
+        Start planning <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
+      </Link>
+      <p className="mt-3 text-sm text-muted">Free. Takes about a minute.</p>
+
+      <button
+        type="button"
+        aria-expanded={isOwnWordsOpen}
+        aria-controls="own-words"
+        onClick={() => setIsOwnWordsOpen((open) => !open)}
+        className="mt-2 inline-flex min-h-11 items-center px-3 text-base font-medium text-red underline decoration-red/40 underline-offset-4 transition-colors hover:decoration-red"
+      >
+        or describe it in your own words
+      </button>
+      {isOwnWordsOpen && <OwnWordsCard />}
+    </>
+  );
+}
