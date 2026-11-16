@@ -1,7 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
+import { pickAlign, type PanelAlign } from "@/lib/landing/picker";
+import { PickerPanel } from "./PickerPanel";
+import { CHIP_TEXT } from "./styles";
+import { useIsSheet } from "./useIsSheet";
+import { usePickerEffects } from "./usePickerEffects";
 
 interface SelectFieldProps {
   icon: LucideIcon;
@@ -11,51 +16,39 @@ interface SelectFieldProps {
   filled: boolean;
   /** Accessible name of the trigger, e.g. "City: Zurich". */
   ariaLabel: string;
-  /** Accessible name of the popover. */
+  /** Title of the open panel and its accessible name, e.g. "Who is coming". */
   panelLabel: string;
-  /** Which edge the popover lines up with on wide screens. On phones it spans the row. */
-  align?: "left" | "right";
+  /** Which chip edge the popover prefers; it flips when that side would leave the card. */
+  align?: PanelAlign;
   children: (close: () => void) => ReactNode;
 }
 
-const SELECTED = "[aria-pressed='true']";
-const ANY_BUTTON = "button:not([disabled])";
-
-/** One details chip: shows the current choice and opens a popover picker. */
+/** One details chip: shows the current choice and opens a picker under it (a bottom sheet on phones). */
 export function SelectField({ icon: FieldIcon, text, filled, ariaLabel, panelLabel, align = "left", children }: SelectFieldProps) {
   const [open, setOpen] = useState(false);
+  const [placed, setPlaced] = useState<PanelAlign>(align);
+  const sheet = useIsSheet();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const panel = panelRef.current;
-    const first = panel?.querySelector<HTMLElement>(SELECTED) ?? panel?.querySelector<HTMLElement>(ANY_BUTTON);
-    first?.focus({ preventScroll: true });
-    // Without an animation there is no animationend to wait for.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) panel?.scrollIntoView({ block: "nearest" });
-    const onPointer = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      triggerRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  const close = () => {
+  const close = useCallback(() => {
     setOpen(false);
     triggerRef.current?.focus();
-  };
+  }, []);
+  const refs = useMemo(() => ({ root: rootRef, panel: panelRef, trigger: triggerRef }), []);
+  usePickerEffects(open, sheet, refs, close);
+
+  // Line the popover up with the chip's left edge, or its right edge when the left would leave the card.
+  useLayoutEffect(() => {
+    const chip = rootRef.current;
+    const panel = panelRef.current;
+    if (!open || sheet || !chip || !panel) return;
+    const bounds = (chip.closest("form") ?? document.documentElement).getBoundingClientRect();
+    setPlaced(pickAlign(chip.getBoundingClientRect(), panel.offsetWidth, bounds, align));
+  }, [open, sheet, align]);
+
   const tone = filled ? "border-red/25 bg-red-soft text-red" : "border-line bg-paper text-muted hover:border-red/40 hover:text-ink";
 
   return (
@@ -68,26 +61,25 @@ export function SelectField({ icon: FieldIcon, text, filled, ariaLabel, panelLab
         aria-controls={open ? panelId : undefined}
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
-        className={`press inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border pl-3 pr-2.5 text-sm font-medium transition-colors ${tone}`}
+        className={`press inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border pl-3 pr-2.5 ${CHIP_TEXT} transition-colors ${tone}`}
       >
         <FieldIcon size={16} strokeWidth={1.5} className="flex-none" aria-hidden="true" />
         <span className="truncate">{text}</span>
         <ChevronDown size={16} strokeWidth={1.5} className={`flex-none transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open && (
-        <div
-          ref={panelRef}
+        <PickerPanel
           id={panelId}
-          role="dialog"
-          aria-label={panelLabel}
+          title={panelLabel}
+          sheet={sheet}
+          align={placed}
+          panelRef={panelRef}
+          onClose={close}
           // Measured only once the open animation has finished, so the full height counts.
-          onAnimationEnd={() => panelRef.current?.scrollIntoView({ block: "nearest" })}
-          className={`animate-popover absolute inset-x-0 top-full z-50 mt-2 scroll-mb-4 rounded-3xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)] sm:w-80 ${
-            align === "right" ? "sm:left-auto sm:right-0 sm:origin-top-right" : "sm:right-auto sm:left-0 sm:origin-top-left"
-          }`}
+          onSettled={() => panelRef.current?.scrollIntoView({ block: "nearest" })}
         >
           {children(close)}
-        </div>
+        </PickerPanel>
       )}
     </div>
   );

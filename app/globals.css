@@ -219,3 +219,25 @@ body::before {
     opacity: 0;
   }
 }
+
+/* Phone pickers: a bottom sheet that rises over a fading scrim. */
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.animate-sheet {
+  animation: sheet-in 220ms var(--ease-out) both;
+}
+.animate-scrim {
+  animation: fade 180ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet,
+  .animate-scrim {
+    animation: none;
+  }
+}

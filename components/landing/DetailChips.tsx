@@ -36,7 +36,7 @@ export function DetailChips({ city, context, onCity, onPick }: DetailChipsProps)
           </>
         )}
       </SelectField>
-      <SelectField icon={CalendarDays} text={when} filled={labels.when !== null} ariaLabel={`When: ${when}`} panelLabel="When" align="right">
+      <SelectField icon={CalendarDays} text={when} filled={labels.when !== null} ariaLabel={`When: ${when}`} panelLabel="When">
         {(close) => (
           <OptionList
             label="When"
@@ -49,7 +49,7 @@ export function DetailChips({ city, context, onCity, onPick }: DetailChipsProps)
           />
         )}
       </SelectField>
-      <SelectField icon={Wallet} text={budget} filled={labels.budget !== null} ariaLabel={`Budget: ${budget}`} panelLabel="Budget per person" align="right">
+      <SelectField icon={Wallet} text={budget} filled={labels.budget !== null} ariaLabel={`Budget: ${budget}`} panelLabel="Budget per person">
         {(close) => (
           <OptionList
             label="Budget per person"

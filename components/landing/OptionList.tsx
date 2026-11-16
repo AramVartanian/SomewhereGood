@@ -3,8 +3,10 @@
 import { Check } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import type { Option } from "@/lib/plan/options";
+import { CAPTION, tileClass } from "./styles";
 
 interface OptionListProps<V extends string> {
+  /** Accessible name of the group. The visible title is the panel's. */
   label: string;
   options: Option<V>[];
   value: V | null;
@@ -12,28 +14,21 @@ interface OptionListProps<V extends string> {
   onPick: (value: V | null) => void;
 }
 
-/** Choices with a pictogram, a label and an optional hint. */
+/** Choices as a two-column grid of tiles: a pictogram, a label and an optional hint. The chosen one shows a check. */
 export function OptionList<V extends string>({ label, options, value, onPick }: OptionListProps<V>) {
   return (
-    <div role="group" aria-label={label} className="flex flex-col gap-0.5">
+    <div role="group" aria-label={label} className="grid grid-cols-2 gap-1.5">
       {options.map((o) => {
         const selected = o.value === value;
         return (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onPick(selected ? null : o.value)}
-            className={`flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition-colors ${selected ? "bg-red-soft" : "hover:bg-cream"}`}
-          >
-            <span className={`grid size-9 flex-none place-items-center rounded-full ${selected ? "bg-red text-paper" : "bg-red-soft text-red"}`}>
-              <Icon name={o.icon} size={18} />
+          <button key={o.value} type="button" aria-pressed={selected} onClick={() => onPick(selected ? null : o.value)} className={tileClass(selected)}>
+            <span className={`grid size-8 flex-none place-items-center rounded-full ${selected ? "bg-red text-paper" : "bg-red-soft text-red"}`}>
+              {selected ? <Check size={16} strokeWidth={1.5} aria-hidden="true" /> : <Icon name={o.icon} size={16} />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-ink">{o.label}</span>
-              {o.hint && <span className="block text-xs text-muted">{o.hint}</span>}
+              <span className="block">{o.label}</span>
+              {o.hint && <span className={`block font-normal ${CAPTION}`}>{o.hint}</span>}
             </span>
-            {selected && <Check size={16} strokeWidth={1.5} className="flex-none text-red" aria-hidden="true" />}
           </button>
         );
       })}

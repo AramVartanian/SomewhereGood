@@ -13,6 +13,7 @@ import type { PlanContext } from "@/lib/plan/types";
 import { browserStorage, EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
 import { DetailChips } from "./DetailChips";
 import { ExampleChips } from "./ExampleChips";
+import { CAPTION, CHIP_TEXT, LABEL } from "./styles";
 
 const MIN_REQUEST_LENGTH = 3;
 const MAX_REQUEST_LENGTH = 500;
@@ -95,7 +96,7 @@ export function OccasionCard() {
 
   return (
     <form
-      className="mx-auto max-w-[760px] rounded-[28px] border border-line bg-paper p-4 text-left shadow-[var(--shadow-card)] transition-colors focus-within:border-red/40 sm:p-6"
+      className="mx-auto max-w-[760px] rounded-[28px] border border-line bg-paper p-5 text-left shadow-[var(--shadow-card)] transition-colors focus-within:border-red/40 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         go();
@@ -119,17 +120,17 @@ export function OccasionCard() {
         maxLength={MAX_REQUEST_LENGTH}
         rows={2}
         placeholder="My parents are visiting this weekend"
-        className="mt-3 w-full resize-none bg-transparent text-base text-ink outline-none focus-visible:outline-none placeholder:text-muted/60"
+        className="mt-3 w-full resize-none border-b border-line bg-transparent pb-3 text-lg text-ink outline-none transition-colors focus-visible:outline-none placeholder:text-muted/60 focus:border-red/40"
       />
 
       <Collapse open={examplesOpen} onSettled={onLayoutSettled}>
-        <div ref={examplesRef}>
+        <div ref={examplesRef} className="pt-5">
           <ExampleChips onPick={useExample} />
         </div>
       </Collapse>
       <Collapse open={revealed} overflowWhenOpen onSettled={onLayoutSettled}>
-        <div className="pt-2">
-          <p className="mb-2 text-xs font-medium text-muted">From what you wrote, we&apos;ll plan for</p>
+        <div className="pt-5">
+          <p className={`mb-2 ${LABEL}`}>From what you wrote, we&apos;ll plan for</p>
           <DetailChips city={city} context={context} onCity={setCity} onPick={pick} />
         </div>
       </Collapse>
@@ -137,13 +138,13 @@ export function OccasionCard() {
         {revealed ? spokenSummary(context) : ""}
       </p>
 
-      <div className="mt-5 flex items-center justify-between gap-3">
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-3">
         {ready && !examplesOpen && isExampleText(text) ? (
-          <button type="button" onClick={reopenExamples} className="min-h-11 text-sm font-medium text-muted underline-offset-4 transition-colors hover:text-red hover:underline">
+          <button type="button" onClick={reopenExamples} className={`min-h-11 ${CHIP_TEXT} text-muted underline-offset-4 transition-colors hover:text-red hover:underline`}>
             Other examples
           </button>
         ) : (
-          <p className="text-xs text-muted">Real places, free and instant</p>
+          <p className={CAPTION}>Real places, free and instant</p>
         )}
         <button
           ref={submitRef}
