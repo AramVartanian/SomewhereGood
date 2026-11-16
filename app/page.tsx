@@ -29,7 +29,7 @@ export default function Home() {
         <OccasionCard />
       </div>
 
-      <section className="mx-auto mt-24 max-w-[760px] transition-opacity duration-200 group-has-[[aria-expanded=true]]/main:opacity-30 motion-reduce:transition-none sm:mt-48" aria-labelledby="how-it-works">
+      <section className="mx-auto mt-24 max-w-[760px] transition-opacity duration-200 group-has-[[aria-expanded=true]]/main:opacity-30 motion-reduce:transition-none sm:mt-28" aria-labelledby="how-it-works">
         <h2 id="how-it-works" className="t-heading animate-rise" style={delay(320)}>
           How it works
         </h2>
