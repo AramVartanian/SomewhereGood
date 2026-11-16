@@ -30,12 +30,31 @@
 
 /*
  * Type system, used everywhere:
- * - Playfair Display (font-serif), weight 600, only for the brand lockup, the tagline and
- *   page or section headings. Italic only in the signature "Good" (header) and "&".
- * - Inter (font-sans) for everything else, at four sizes only:
- *   text-xs 12 (labels, captions), text-sm 14 (UI), text-base 16 (body), text-lg 18 (lead).
- *   Weights 400, 500 (labels, values) and 600 (titles, buttons). Sentence case, no tracking.
+ * - Playfair Display, weight 600, in red, only for:
+ *   the landing lockup and tagline, page titles (t-title) and section headings (t-heading).
+ *   Italic only in the signature "Good" (header) and "&".
+ * - Inter for everything else, at four sizes only:
+ *   text-xs 12 (captions, chips), text-sm 14 (UI, cards), text-base 16 (body, chat), text-lg 18 (place names).
+ *   Weights 400 (text), 500 (labels, buttons) and 600 (names, main actions). Never bold, italic or spaced capitals.
+ * - Map pins are graphics and may use smaller numerals.
  */
+
+@utility t-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(30px, 5vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--red);
+}
+
+@utility t-heading {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.25;
+  color: var(--red);
+}
 
 html,
 body {

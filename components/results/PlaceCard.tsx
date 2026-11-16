@@ -51,7 +51,7 @@ export function Rating({ place }: { place: PlanPlace }) {
 function OpenStatus({ place, dayName }: { place: PlanPlace; dayName: string }) {
   if (place.openAtPlannedTime === false) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-soft px-2 py-1 font-semibold text-red">
+      <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-soft px-2 py-1 font-medium text-red">
         <Clock size={12} strokeWidth={1.75} aria-hidden="true" /> Closed at {place.plannedTime} on {dayName}
         {place.opensAt && <span className="font-normal">· opens {place.opensAt}</span>}
       </span>
@@ -100,7 +100,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
             <MapPin size={36} strokeWidth={1.5} aria-hidden="true" />
           </div>
         )}
-        <span className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-red text-sm font-bold text-white shadow" aria-label={`Stop ${place.pinLabel}`}>
+        <span className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-red text-sm font-semibold text-paper shadow" aria-label={`Stop ${place.pinLabel}`}>
           {place.pinLabel}
         </span>
         <button
@@ -113,7 +113,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
           <Heart size={18} strokeWidth={1.5} fill={pinned ? "currentColor" : "none"} aria-hidden="true" />
         </button>
         {photoAuthor && (
-          <span className="absolute bottom-1.5 right-2 max-w-[90%] truncate rounded bg-black/45 px-1.5 text-[10px] text-white">
+          <span className="absolute bottom-1.5 right-2 max-w-[90%] truncate rounded bg-black/45 px-1.5 text-xs text-white">
             Photo:{" "}
             {photoAuthor.uri ? (
               <a href={photoAuthor.uri} target="_blank" rel="noopener noreferrer" className="underline">
@@ -127,22 +127,22 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
       </div>
 
       <div className="flex flex-col gap-2 p-4">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold uppercase tracking-wide text-red">
-          {place.plannedTime && <span>{place.plannedTime}</span>}
-          {leg && <span className="font-medium normal-case tracking-normal text-muted">· {legChip(leg)} from the last stop</span>}
-          {isNew && <span className="rounded-full bg-red px-2 py-0.5 text-[10px] text-white">New</span>}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted">
+          {place.plannedTime && <span className="font-semibold text-red">{place.plannedTime}</span>}
+          {leg && <span>· {legChip(leg)} from the last stop</span>}
+          {isNew && <span className="rounded-full bg-red px-2 py-0.5 text-xs font-medium text-paper">New</span>}
         </div>
         <div className="flex items-start justify-between gap-3">
-          <h3 id={`place-${place.id}`} className="font-serif text-[22px] leading-tight">
+          <h3 id={`place-${place.id}`} className="text-lg font-semibold leading-snug text-ink">
             {place.name}
           </h3>
-          {place.price && <span className="font-medium text-ink">{place.price}</span>}
+          {place.price && <span className="text-sm font-medium text-ink">{place.price}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
           <Rating place={place} />
           {place.category && <span>{place.category}</span>}
         </div>
-        <p className="text-[15px] text-[#4b3c3a]">
+        <p className="text-sm leading-relaxed text-ink">
           <WhyText why={place.why} highlight={place.highlight} />
         </p>
         <div className="flex flex-wrap gap-1.5 text-xs text-muted">
@@ -159,7 +159,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track("card_maps_click", { placeId: place.id })}
-            className="inline-flex items-center gap-1.5 rounded-full border border-red px-3.5 py-1.5 text-sm font-semibold text-red hover:bg-red-soft"
+            className="inline-flex items-center gap-1.5 rounded-full border border-red px-3.5 py-1.5 text-sm font-medium text-red hover:bg-red-soft"
           >
             Open in Google Maps <ExternalLink size={13} strokeWidth={1.5} aria-hidden="true" />
           </a>
@@ -206,20 +206,20 @@ export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCard
       className="flex scroll-mt-24 gap-3 rounded-2xl border border-line bg-paper/70 p-3"
       aria-labelledby={`place-${place.id}`}
     >
-      <span className="grid h-7 min-w-7 flex-none place-items-center rounded-full border-2 border-red bg-white px-1 text-[11px] font-bold text-red">{place.pinLabel}</span>
+      <span className="grid h-7 min-w-7 flex-none place-items-center rounded-full border-2 border-red bg-white px-1 text-xs font-semibold text-red">{place.pinLabel}</span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2">
-          <h4 id={`place-${place.id}`} className="font-serif text-lg leading-tight">
+          <h4 id={`place-${place.id}`} className="text-base font-semibold leading-snug text-ink">
             {place.name}
           </h4>
-          {isNew && <span className="rounded-full bg-red px-2 py-0.5 text-[10px] font-semibold uppercase text-white">New</span>}
+          {isNew && <span className="rounded-full bg-red px-2 py-0.5 text-xs font-medium text-paper">New</span>}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
           <Rating place={place} />
           {place.price && <span>{place.price}</span>}
           {place.category && <span>{place.category}</span>}
         </div>
-        <p className="mt-1 line-clamp-2 text-sm text-[#4b3c3a]">
+        <p className="mt-1 line-clamp-2 text-sm text-ink">
           <WhyText why={place.why} highlight={place.highlight} />
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
