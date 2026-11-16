@@ -22,7 +22,7 @@ export function SiteHeader() {
   const layout = onStart ? "grid grid-cols-[1fr_auto_1fr]" : "flex justify-between";
 
   return (
-    <header className={`sticky top-0 z-40 ${chrome}`}>
+    <header className={`${onHome ? "relative" : "sticky top-0"} z-40 ${chrome}`}>
       <div className={`${PAGE_CONTAINER} ${layout} h-16 items-center gap-4`}>
         {onStart && <span aria-hidden="true" />}
         {!onHome && (
