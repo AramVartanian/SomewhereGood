@@ -15,11 +15,14 @@ const NUMBER = `(\\d+|${Object.keys(NUMBER_WORDS).join("|")})`;
 
 type Rule<V> = [RegExp, V];
 
+/** "her boyfriend" is someone else's partner, not the group. */
+const PARTNER = "(?<!\\b(?:her|his|their|your)\\s)\\b(?:partner|girlfriend|boyfriend|wife|husband)\\b";
+
 const WHO_RULES: Rule<Who>[] = [
   [/\b(parents?|mum|mom|mother|father|dad|in-laws?|eltern)\b/, "parents"],
-  [/\b(kids?|children|child|toddlers?|babies|baby|kinder|kindern)\b/, "kids"],
+  [/\b(kids?|children|child|toddlers?|babies|baby|kinder|kindern)\b(?!-free)/, "kids"],
   [/\b(family|familie)\b/, "family"],
-  [/\b(dates?|partner|girlfriend|boyfriend|wife|husband|anniversary)\b/, "partner"],
+  [new RegExp(`\\b(?:dates?|anniversary)\\b|${PARTNER}`), "partner"],
   [/\b(friends?|mates|colleagues|coworkers|freunde|freunden|kollegen)\b|\bgirls['’]? night\b/, "friends"],
   [/\b(alone|solo|allein|by myself|just me)\b/, "solo"],
 ];
@@ -27,16 +30,22 @@ const WHO_RULES: Rule<Who>[] = [
 const WHEN_RULES: Rule<When>[] = [
   [/\b(tonight|this evening|heute abend)\b/, "tonight"],
   [/\b(today|right now|this afternoon|heute)\b/, "now"],
-  [/\b(tomorrow|morgen)\b/, "tomorrow"],
+  [/\b(tomorrow|(?<!guten )morgen)\b/, "tomorrow"],
   [/\b(weekend|saturday|sunday|wochenende|samstag|sonntag)\b/, "weekend"],
 ];
 
 const FREE_TIME_WORDS = "time|afternoon|evening|morning|day|days|weekend|night|hour|hours";
+/** "gluten free", "sugar-free" and "feel free" are not about money. */
+const NOT_FREE_OF_COST = "(?<![\\w-])(?<!(?:feel|gluten|sugar|dairy|alcohol|lactose|nut|fat|smoke|car|child|kid|tax) )";
 const BUDGET_RULES: Rule<Budget>[] = [
-  [new RegExp(`(?<!feel )\\bfree\\b(?! (${FREE_TIME_WORDS})\\b)|\\b(gratis|kostenlos)\\b`), "0"],
-  [/\b(cheap|low-key|low key|budget|günstig)\b/, "30"],
+  [new RegExp(`${NOT_FREE_OF_COST}\\bfree\\b(?! (${FREE_TIME_WORDS})\\b)|\\b(gratis|kostenlos)\\b`), "0"],
+  [/\b(cheap|low-key|low key|on a budget|budget[- ]friendly|low budget|günstig)\b/, "30"],
   [/\b(fancy|splurge|treat|special occasion|luxury)\b/, "999"],
 ];
+
+const NEGATIONS = new Set(["not", "no", "nothing", "don't", "dont", "without", "nicht", "kein", "keine", "keinen", "never"]);
+const NEGATION_WINDOW = 3;
+const CLAUSE_BREAK = /[,.;:!?()]/;
 
 const AMOUNT = /(?:\b(?:chf|fr)\.?\s*(\d+)|\b(\d+)\s*(?:chf|francs?|fr)\b|\bfrancs?\s*(\d+))/;
 const BUDGET_SMALL = 30;
@@ -47,7 +56,7 @@ const SIZE_WITH_COMPANY = new RegExp(`\\bwith ${NUMBER} (?:${GROUP_NOUNS})\\b`);
 const SIZE_EXPLICIT = [
   new RegExp(`\\b${NUMBER} of us\\b`),
   new RegExp(`\\b${NUMBER} (?:people|persons|guests)\\b`),
-  new RegExp(`\\bfor ${NUMBER}\\b(?! (?:hours?|days?|nights?|mins?|minutes?|h)\\b)`),
+  new RegExp(`\\bfor ${NUMBER}\\b(?! (?:hours?|days?|nights?|mins?|minutes?|h|francs?|chf|fr|euros?|each|adults?|kids?|children)\\b)`),
 ];
 
 function clampSize(n: number): number {
@@ -58,21 +67,40 @@ function toNumber(token: string): number {
   return NUMBER_WORDS[token] ?? Number(token);
 }
 
+/** True when a negation word sits within a few words before the match, in the same clause. */
+function isNegated(text: string, index: number): boolean {
+  const before = text.slice(0, index).replace(/’/g, "'");
+  const clause = before.split(CLAUSE_BREAK).pop() ?? "";
+  const words = clause.split(/\s+/).filter(Boolean).slice(-NEGATION_WINDOW);
+  return words.some((w) => NEGATIONS.has(w));
+}
+
+/** Every value whose rule matches somewhere that is not negated. */
+function matchedValues<V>(text: string, rules: Rule<V>[]): Set<V> {
+  const found = new Set<V>();
+  for (const [pattern, value] of rules) {
+    const global = new RegExp(pattern.source, "g");
+    for (const m of text.matchAll(global)) {
+      if (!isNegated(text, m.index)) found.add(value);
+    }
+  }
+  return found;
+}
+
 /** The one value all matching rules agree on, or undefined when none match or they disagree. */
 function uniqueMatch<V>(text: string, rules: Rule<V>[]): V | undefined {
-  const found = new Set(rules.filter(([pattern]) => pattern.test(text)).map(([, value]) => value));
+  const found = matchedValues(text, rules);
   return found.size === 1 ? [...found][0] : undefined;
 }
 
 function inferWho(text: string): Who | undefined {
-  const found = WHO_RULES.filter(([pattern]) => pattern.test(text)).map(([, value]) => value);
-  const unique = new Set(found);
-  if (unique.has("kids") && unique.has("family") && unique.size === 2) return "kids";
-  return unique.size === 1 ? found[0] : undefined;
+  const found = matchedValues(text, WHO_RULES);
+  if (found.has("kids") && found.has("family") && found.size === 2) return "kids";
+  return found.size === 1 ? [...found][0] : undefined;
 }
 
 function inferWhen(text: string): When | undefined {
-  const found = new Set(WHEN_RULES.filter(([pattern]) => pattern.test(text)).map(([, value]) => value));
+  const found = matchedValues(text, WHEN_RULES);
   if (found.has("tonight")) found.delete("now");
   return found.size === 1 ? [...found][0] : undefined;
 }
