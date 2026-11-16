@@ -21,7 +21,7 @@ export function OwnWordsCard() {
   const go = () => {
     if (!canSubmit) return;
     track("search_started", { source: "landing", location });
-    router.push(startPlan(request.trim(), location, EMPTY_CONTEXT, browserStorage()));
+    router.push(startPlan(request.trim(), location, EMPTY_CONTEXT, browserStorage(), true));
   };
 
   return (

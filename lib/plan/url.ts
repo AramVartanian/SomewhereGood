@@ -5,9 +5,13 @@ function pick<T extends string>(allowed: readonly T[], value: string | null): T 
   return allowed.find((a) => a === value) ?? null;
 }
 
+/** Set when the person typed the request themselves, as opposed to a sentence built from the taps. */
+const OWN_WORDS_KEY = "own";
+
 /** Serialised request (also the format kept in sessionStorage). */
-export function planQuery(request: string, location: string, context: PlanContext): string {
+export function planQuery(request: string, location: string, context: PlanContext, ownWords = false): string {
   const params = new URLSearchParams({ q: request.trim(), loc: toCityId(location) });
+  if (ownWords) params.set(OWN_WORDS_KEY, "1");
   const entries: [string, string | number | null][] = [
     ["who", context.who],
     ["size", context.size],
@@ -38,8 +42,8 @@ export interface SimpleStorage {
  * text in history, screenshots or server logs). Falls back to the URL when
  * storage is unavailable, e.g. some private modes.
  */
-export function startPlan(request: string, location: string, context: PlanContext, storage: SimpleStorage | null): string {
-  const query = planQuery(request, location, context);
+export function startPlan(request: string, location: string, context: PlanContext, storage: SimpleStorage | null, ownWords = false): string {
+  const query = planQuery(request, location, context, ownWords);
   try {
     if (!storage) throw new Error("no storage");
     storage.setItem(STORAGE_KEY, query);
@@ -49,8 +53,15 @@ export function startPlan(request: string, location: string, context: PlanContex
   }
 }
 
+export interface PlanHandoff {
+  body: PlanRequestBody | null;
+  fromUrl: boolean;
+  /** True only when the person typed the request; false for a sentence built from the taps. */
+  ownWords: boolean;
+}
+
 /** Reads the request from an old-style URL first, otherwise from storage. */
-export function readPlanRequest(params: URLSearchParams, storage: SimpleStorage | null): { body: PlanRequestBody | null; fromUrl: boolean } {
+export function readPlanRequest(params: URLSearchParams, storage: SimpleStorage | null): PlanHandoff {
   const fromUrl = fromSearchParams(params);
   if (fromUrl) {
     try {
@@ -58,13 +69,14 @@ export function readPlanRequest(params: URLSearchParams, storage: SimpleStorage 
     } catch {
       // Keeping it only in memory is fine.
     }
-    return { body: fromUrl, fromUrl: true };
+    return { body: fromUrl, fromUrl: true, ownWords: params.get(OWN_WORDS_KEY) === "1" };
   }
   try {
     const stored = storage?.getItem(STORAGE_KEY);
-    return { body: stored ? fromSearchParams(new URLSearchParams(stored)) : null, fromUrl: false };
+    const storedParams = new URLSearchParams(stored ?? "");
+    return { body: stored ? fromSearchParams(storedParams) : null, fromUrl: false, ownWords: storedParams.get(OWN_WORDS_KEY) === "1" };
   } catch {
-    return { body: null, fromUrl: false };
+    return { body: null, fromUrl: false, ownWords: false };
   }
 }
 

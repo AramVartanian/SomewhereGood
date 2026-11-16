@@ -84,7 +84,7 @@ export function PlanView() {
       />
     );
   }
-  if (state.phase === "thinking") return <ThinkingScreen request={request} steps={state.steps} needs={state.needs} />;
+  if (state.phase === "thinking") return <ThinkingScreen request={request} ownWords={handoff.current.ownWords} context={context} steps={state.steps} needs={state.needs} />;
 
   return (
     <ResultsCanvas
