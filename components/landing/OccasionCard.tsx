@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Collapse } from "@/components/ui/Collapse";
@@ -8,6 +8,7 @@ import { track } from "@/lib/analytics";
 import { DEFAULT_CITY, type CityId } from "@/lib/plan/cities";
 import { isExampleText, type OccasionExample } from "@/lib/plan/examples";
 import { inferContext, mergeInferred, type ContextKey } from "@/lib/plan/infer";
+import { detailLabels } from "@/lib/plan/summary";
 import type { PlanContext } from "@/lib/plan/types";
 import { browserStorage, EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
 import { DetailChips } from "./DetailChips";
@@ -15,16 +16,20 @@ import { ExampleChips } from "./ExampleChips";
 
 const MIN_REQUEST_LENGTH = 3;
 const MAX_REQUEST_LENGTH = 500;
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 /** The start card: say the occasion, check the details we read from it, plan. */
 export function OccasionCard() {
   const router = useRouter();
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const bringIntoView = useRef(false);
   const [text, setText] = useState("");
   const [city, setCity] = useState<CityId>(DEFAULT_CITY);
   const [manual, setManual] = useState<PlanContext>(EMPTY_CONTEXT);
   const [touched, setTouched] = useState<ReadonlySet<ContextKey>>(new Set());
   const [revealed, setRevealed] = useState(false);
+  const [examplesOpen, setExamplesOpen] = useState(true);
 
   useEffect(() => {
     track("landing_view");
@@ -34,7 +39,14 @@ export function OccasionCard() {
   if (ready && !revealed) setRevealed(true);
 
   const context = useMemo(() => mergeInferred(manual, inferContext(text), touched), [manual, text, touched]);
-  const showExamples = !ready || isExampleText(text);
+  const labels = detailLabels(context);
+
+  const changeText = (value: string) => {
+    setText(value);
+    const long = value.trim().length >= MIN_REQUEST_LENGTH;
+    // Typing folds the examples away; emptying the box brings them back.
+    setExamplesOpen(!long);
+  };
 
   const pick = <K extends keyof PlanContext>(key: K, value: PlanContext[K]) => {
     setManual((current) => ({ ...current, [key]: value }));
@@ -43,9 +55,19 @@ export function OccasionCard() {
 
   const useExample = (example: OccasionExample) => {
     setText(example.sentence);
+    setExamplesOpen(false);
+    bringIntoView.current = true;
     // On touch screens, focusing would open the keyboard over the details and the button.
     if (!window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
   };
+
+  // Once the examples have folded away, make sure the details and Plan it are on screen.
+  const onLayoutSettled = useCallback(() => {
+    if (!bringIntoView.current) return;
+    bringIntoView.current = false;
+    const behavior = window.matchMedia(REDUCED_MOTION).matches ? "auto" : "smooth";
+    submitRef.current?.scrollIntoView({ block: "nearest", behavior });
+  }, []);
 
   const go = () => {
     const request = text.trim();
@@ -69,33 +91,43 @@ export function OccasionCard() {
         id="occasion"
         ref={inputRef}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => changeText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             go();
           }
         }}
+        enterKeyHint="go"
         maxLength={MAX_REQUEST_LENGTH}
-        rows={3}
+        rows={2}
         placeholder="My parents are visiting this weekend"
         className="mt-3 w-full resize-none bg-transparent text-base text-ink outline-none focus-visible:outline-none placeholder:text-muted/60"
       />
 
-      <Collapse open={showExamples}>
+      <Collapse open={examplesOpen} onSettled={onLayoutSettled}>
         <ExampleChips onPick={useExample} />
       </Collapse>
-
-      <Collapse open={revealed} overflowWhenOpen>
-        <div className="pt-4">
-          <p className="mb-2 text-xs font-medium text-muted">We&apos;ll plan for</p>
+      <Collapse open={revealed} overflowWhenOpen onSettled={onLayoutSettled}>
+        <div className="pt-2">
+          <p className="mb-2 text-xs font-medium text-muted">From what you wrote, we&apos;ll plan for</p>
           <DetailChips city={city} context={context} onCity={setCity} onPick={pick} />
         </div>
       </Collapse>
+      <p className="sr-only" aria-live="polite">
+        {revealed ? `Planning for ${labels.who ?? "Anyone"}, ${labels.when ?? "Any time"}, ${labels.budget ?? "Any budget"}` : ""}
+      </p>
 
       <div className="mt-5 flex items-center justify-between gap-3">
-        <p className="text-xs text-muted">Real places, free and instant</p>
+        {ready && !examplesOpen ? (
+          <button type="button" onClick={() => setExamplesOpen(true)} className="min-h-11 text-sm font-medium text-muted underline-offset-4 transition-colors hover:text-red hover:underline">
+            Other examples
+          </button>
+        ) : (
+          <p className="text-xs text-muted">Real places, free and instant</p>
+        )}
         <button
+          ref={submitRef}
           type="submit"
           disabled={!ready}
           className="press inline-flex min-h-11 flex-none items-center gap-2 whitespace-nowrap rounded-full bg-red px-6 text-sm font-semibold text-paper transition-colors hover:bg-red-dark disabled:opacity-40"

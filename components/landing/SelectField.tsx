@@ -18,7 +18,7 @@ interface SelectFieldProps {
   children: (close: () => void) => ReactNode;
 }
 
-const SELECTED = "[aria-selected='true']";
+const SELECTED = "[aria-pressed='true']";
 const ANY_BUTTON = "button:not([disabled])";
 
 /** One details chip: shows the current choice and opens a popover picker. */
@@ -34,7 +34,8 @@ export function SelectField({ icon: FieldIcon, text, filled, ariaLabel, panelLab
     const panel = panelRef.current;
     const first = panel?.querySelector<HTMLElement>(SELECTED) ?? panel?.querySelector<HTMLElement>(ANY_BUTTON);
     first?.focus({ preventScroll: true });
-    panel?.scrollIntoView({ block: "nearest" });
+    // Without an animation there is no animationend to wait for.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) panel?.scrollIntoView({ block: "nearest" });
     const onPointer = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -67,11 +68,11 @@ export function SelectField({ icon: FieldIcon, text, filled, ariaLabel, panelLab
         aria-controls={open ? panelId : undefined}
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
-        className={`press inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${tone}`}
+        className={`press inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors ${tone}`}
       >
         <FieldIcon size={16} strokeWidth={1.5} className="flex-none" aria-hidden="true" />
         <span className="truncate">{text}</span>
-        <ChevronDown size={16} strokeWidth={1.5} className={`flex-none transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <ChevronDown size={16} strokeWidth={1.5} className={`hidden flex-none transition-transform duration-200 sm:block ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open && (
         <div
@@ -79,7 +80,9 @@ export function SelectField({ icon: FieldIcon, text, filled, ariaLabel, panelLab
           id={panelId}
           role="dialog"
           aria-label={panelLabel}
-          className={`animate-popover absolute inset-x-0 top-full z-50 mt-2 rounded-3xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)] sm:w-80 ${
+          // Measured only once the open animation has finished, so the full height counts.
+          onAnimationEnd={() => panelRef.current?.scrollIntoView({ block: "nearest" })}
+          className={`animate-popover absolute inset-x-0 top-full z-50 mt-2 scroll-mb-4 rounded-3xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)] sm:w-80 ${
             align === "right" ? "sm:left-auto sm:right-0 sm:origin-top-right" : "sm:right-auto sm:left-0 sm:origin-top-left"
           }`}
         >

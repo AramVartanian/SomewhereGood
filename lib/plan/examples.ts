@@ -12,9 +12,9 @@ export interface OccasionExample {
 export const OCCASION_EXAMPLES: OccasionExample[] = [
   { id: "parents", label: "Parents visiting", icon: "heart-handshake", sentence: "My parents are visiting this weekend" },
   { id: "date", label: "Date night", icon: "heart", sentence: "A date night tomorrow, somewhere romantic" },
-  { id: "friends", label: "Night out with friends", icon: "wine", sentence: "A night out with 3 friends tonight" },
-  { id: "kids", label: "Day with the kids", icon: "baby", sentence: "A day with the kids on Sunday" },
-  { id: "alone", label: "A free afternoon alone", icon: "sofa", sentence: "A free afternoon alone today" },
+  { id: "friends", label: "Night out", icon: "wine", sentence: "A night out with 3 friends tonight" },
+  { id: "kids", label: "Day with kids", icon: "baby", sentence: "A day with the kids on Sunday" },
+  { id: "alone", label: "Afternoon alone", icon: "sofa", sentence: "A free afternoon alone today" },
 ];
 
 /** True when the text is exactly one of the example sentences (so the chips can stay for trying another). */

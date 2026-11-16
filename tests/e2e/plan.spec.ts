@@ -182,10 +182,10 @@ test.describe("city picker", () => {
     await page.goto("/");
     await page.getByLabel(OCCASION).fill("Tapas and a rooftop bar");
     await page.getByRole("button", { name: "City: Zurich" }).click();
-    const list = page.getByRole("listbox", { name: "Choose a city" });
+    const list = page.getByRole("group", { name: "Choose a city" });
     await expect(list).toBeVisible();
     await expect(page.getByRole("textbox")).toHaveCount(1);
-    await list.getByRole("option", { name: "Barcelona" }).click();
+    await list.getByRole("button", { name: "Barcelona" }).click();
     await expect(list).toBeHidden();
     await expect(page.getByRole("button", { name: "City: Barcelona" })).toBeFocused();
 
@@ -216,7 +216,7 @@ test.describe("occasion first start", () => {
 
   test("an example chip fills the text and the chips without submitting", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Night out with friends" }).click();
+    await page.getByRole("button", { name: "Night out" }).click();
     await expect(page.getByLabel(OCCASION)).toHaveValue("A night out with 3 friends tonight");
     await expect(page.getByRole("button", { name: "Who: Friends · 4" })).toBeVisible();
     await expect(page.getByRole("button", { name: "When: Tonight" })).toBeVisible();
@@ -230,7 +230,7 @@ test.describe("occasion first start", () => {
     const box = page.getByLabel(OCCASION);
     await box.fill("Drinks with friends");
     await page.getByRole("button", { name: "When: Any time" }).click();
-    await page.getByRole("option", { name: "Tomorrow" }).click();
+    await page.getByRole("dialog", { name: "When" }).getByRole("button", { name: "Tomorrow" }).click();
     await box.fill("Drinks with my parents tonight");
     await expect(page.getByRole("button", { name: "Who: Parents" })).toBeVisible();
     await expect(page.getByRole("button", { name: "When: Tomorrow" })).toBeVisible();
@@ -274,5 +274,50 @@ test.describe("occasion first start", () => {
       clientWidth: document.documentElement.clientWidth,
     }));
     expect(scrollWidth).toBe(clientWidth);
+  });
+
+  test("after an example the details and Plan it are on screen without scrolling (phone)", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "phone layout");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Parents visiting" }).click();
+    const plan = page.getByRole("button", { name: "Plan it" });
+    await expect(page.getByRole("button", { name: "Who: Parents" })).toBeInViewport();
+    await expect(page.getByRole("button", { name: "When: This weekend" })).toBeInViewport();
+    await expect
+      .poll(async () => {
+        const box = await plan.boundingBox();
+        return box ? box.y + box.height : 9999;
+      })
+      .toBeLessThanOrEqual(844);
+    await expect(page.getByRole("button", { name: "Other examples" })).toBeVisible();
+    await page.getByRole("button", { name: "Other examples" }).click();
+    await expect(page.getByRole("button", { name: "Date night" })).toBeVisible();
+  });
+
+  test("opened pickers fit inside the screen", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel(OCCASION).fill("Dinner with my parents");
+    for (const chip of [/^Who:/, /^City:/]) {
+      await page.getByRole("button", { name: chip }).click();
+      const panel = page.getByRole("dialog").first();
+      await expect(panel).toBeVisible();
+      await expect
+        .poll(async () => {
+          const box = await panel.boundingBox();
+          const height = await page.evaluate(() => window.innerHeight);
+          return box ? box.y + box.height <= height : false;
+        })
+        .toBe(true);
+      await page.keyboard.press("Escape");
+    }
+  });
+
+  test("the typed card shows no square focus box around the text", async ({ page }) => {
+    await page.goto("/");
+    const box = page.getByLabel(OCCASION);
+    await box.fill("Dinner with my parents");
+    const outline = await box.evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(outline).toBe("none");
   });
 });

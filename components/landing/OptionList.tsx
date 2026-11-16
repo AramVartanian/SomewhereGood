@@ -15,15 +15,14 @@ interface OptionListProps<V extends string> {
 /** Choices with a pictogram, a label and an optional hint. */
 export function OptionList<V extends string>({ label, options, value, onPick }: OptionListProps<V>) {
   return (
-    <div role="listbox" aria-label={label} className="flex flex-col gap-0.5">
+    <div role="group" aria-label={label} className="flex flex-col gap-0.5">
       {options.map((o) => {
         const selected = o.value === value;
         return (
           <button
             key={o.value}
             type="button"
-            role="option"
-            aria-selected={selected}
+            aria-pressed={selected}
             onClick={() => onPick(selected ? null : o.value)}
             className={`flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition-colors ${selected ? "bg-red-soft" : "hover:bg-cream"}`}
           >

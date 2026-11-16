@@ -17,7 +17,7 @@ export function CityPicker({ value, onChange }: CityPickerProps) {
   return (
     <SelectField icon={MapPin} text={name} filled={false} ariaLabel={`City: ${name}`} panelLabel="City">
       {(close) => (
-        <div role="listbox" aria-label="Choose a city" className="max-h-72 overflow-y-auto">
+        <div role="group" aria-label="Choose a city" className="max-h-72 overflow-y-auto">
           {GROUPS.map((group) => (
             <div key={group} role="group" aria-label={group}>
               <p className="px-2.5 pb-1 pt-2 text-xs font-medium text-muted">{group}</p>
@@ -25,8 +25,7 @@ export function CityPicker({ value, onChange }: CityPickerProps) {
                 <button
                   key={c.id}
                   type="button"
-                  role="option"
-                  aria-selected={c.id === value}
+                  aria-pressed={c.id === value}
                   onClick={() => {
                     onChange(c.id);
                     close();

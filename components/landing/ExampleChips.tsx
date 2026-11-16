@@ -14,7 +14,7 @@ export function ExampleChips({ onPick }: { onPick: (example: OccasionExample) =>
             key={example.id}
             type="button"
             onClick={() => onPick(example)}
-            className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper px-4 text-sm font-medium text-ink transition-colors hover:border-red/40 hover:bg-cream"
+            className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper px-3.5 text-sm font-medium text-ink transition-colors hover:border-red/40 hover:bg-cream"
           >
             <Icon name={example.icon} size={16} className="flex-none text-red" />
             {example.label}
