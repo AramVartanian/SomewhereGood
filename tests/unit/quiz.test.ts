@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answersToContext, answersToRequest, EMPTY_ANSWERS } from "@/lib/plan/quiz";
+import { answersToContext, answersToRequest, EMPTY_ANSWERS, skipAnswer } from "@/lib/plan/quiz";
 
 describe("questionnaire", () => {
   const answers = {
@@ -53,5 +53,58 @@ describe("when question", () => {
     expect(answersToRequest(a)).toBe("A date / partner, 2 people. When: Tonight.");
     expect(answersToContext(a).when).toBe("tonight");
     expect(answersToRequest({ ...EMPTY_ANSWERS, custom: { when: "Saturday afternoon" } })).toBe("Friends, 2 people. When: Saturday afternoon.");
+  });
+});
+
+describe("skipping a question", () => {
+  const filled = {
+    ...EMPTY_ANSWERS,
+    who: "friends" as const,
+    size: 4,
+    when: "tonight" as const,
+    budget: "80" as const,
+    energy: "3" as const,
+    vibes: ["food" as const],
+    extra: "Close to the lake.",
+    custom: { budget: "around CHF 50", vibes: "street art" },
+  };
+
+  it("clears the answer and the own words for that question only", () => {
+    const skipped = skipAnswer(filled, "budget");
+    expect(skipped.budget).toBeNull();
+    expect(skipped.custom.budget).toBeUndefined();
+    expect(skipped.custom.vibes).toBe("street art");
+    expect(skipped.when).toBe("tonight");
+  });
+
+  it("clears every kind of answer", () => {
+    expect(skipAnswer(filled, "when").when).toBeNull();
+    expect(skipAnswer(filled, "energy").energy).toBeNull();
+    expect(skipAnswer(filled, "extra").extra).toBe("");
+    const noVibes = skipAnswer(filled, "vibes");
+    expect(noVibes.vibes).toEqual([]);
+    expect(noVibes.custom.vibes).toBeUndefined();
+  });
+
+  it("does not change the answers it was given", () => {
+    const before = JSON.stringify(filled);
+    skipAnswer(filled, "budget");
+    expect(JSON.stringify(filled)).toBe(before);
+  });
+
+  it("sends no group size once that question is skipped", () => {
+    const skipped = skipAnswer({ ...EMPTY_ANSWERS, who: "friends" as const }, "size");
+    expect(skipped.size).toBeNull();
+    expect(answersToRequest(skipped)).toBe("Friends.");
+    expect(answersToContext(skipped).size).toBeNull();
+  });
+
+  it("leaves a skipped question out of the request and the context", () => {
+    const skipped = skipAnswer(skipAnswer(filled, "budget"), "when");
+    expect(answersToRequest(skipped)).toBe("Friends, 4 people. Into: good food, street art. Energy: Up for anything. Close to the lake.");
+    const context = answersToContext(skipped);
+    expect(context.budget).toBeNull();
+    expect(context.when).toBeNull();
+    expect(context.who).toBe("friends");
   });
 });
