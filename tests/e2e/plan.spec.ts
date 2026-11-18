@@ -13,6 +13,8 @@ async function completeFlow(page: Page) {
   await page.getByRole("button", { name: "Tonight" }).click();
   await expect(page.getByRole("heading", { name: "What's the budget?" })).toBeVisible();
   await page.getByRole("button", { name: /No limit/ }).click();
+  await expect(page.getByRole("heading", { name: "How far can it be?" })).toBeVisible();
+  await page.getByRole("button", { name: /City and around/ }).click();
   await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible();
   await page.getByLabel("Or in your own words").fill("glam, then dancing");
   await page.getByRole("button", { name: "Next" }).click();
@@ -48,7 +50,7 @@ test.describe("landing", () => {
     await page.getByRole("link", { name: "Start planning" }).click();
     await expect(page).toHaveURL(/\/start$/);
     await expect(page.getByRole("heading", { name: "Who's coming?" })).toBeVisible();
-    await expect(page.getByText("Step 1 of 7")).toBeVisible();
+    await expect(page.getByText("Step 1 of 8")).toBeVisible();
   });
 
   test("the own-words link opens a text card, focuses it, and plans from it", async ({ page }, testInfo) => {
@@ -94,19 +96,19 @@ test.describe("plan flow", () => {
 
   test("shows where you are, moves focus to each new question, and has no skip on who", async ({ page }) => {
     await page.goto("/start");
-    await expect(page.getByText("Step 1 of 7")).toBeVisible();
+    await expect(page.getByText("Step 1 of 8")).toBeVisible();
     await expect(page.getByRole("button", { name: "Skip" })).toHaveCount(0);
     await page.getByRole("button", { name: "Friends" }).click();
-    await expect(page.getByText("Step 2 of 7")).toBeVisible();
+    await expect(page.getByText("Step 2 of 8")).toBeVisible();
     await expect(page.getByRole("heading", { name: "How many of you?" })).toBeFocused();
-    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuetext", "Step 2 of 7");
+    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuetext", "Step 2 of 8");
     await expect(page.getByRole("button", { name: "Skip" })).toBeVisible();
   });
 
   test("skipping sends no value for that question", async ({ page }) => {
     await page.goto("/start");
     await page.getByRole("button", { name: "Parents" }).click();
-    for (const heading of ["How many of you?", "When is it happening?", "What's the budget?", "How are you feeling?", "What are you into?"]) {
+    for (const heading of ["How many of you?", "When is it happening?", "What's the budget?", "How far can it be?", "How are you feeling?", "What are you into?"]) {
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
       await page.getByRole("button", { name: "Skip" }).click();
     }
@@ -128,7 +130,7 @@ test.describe("plan flow", () => {
     await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: "Tonight" }).click();
     await expect(page.getByRole("heading", { name: "What's the budget?" })).toBeVisible();
-    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Skip" }).click();
+    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: "Make my plan" }).click();
     await expect(page.getByText("You asked: “Friends. When: Tonight.”", { exact: false })).toBeVisible();
   });
@@ -136,7 +138,7 @@ test.describe("plan flow", () => {
   test("the last question has no skip and keeps what was typed", async ({ page }) => {
     await page.goto("/start");
     await page.getByRole("button", { name: "Friends" }).click();
-    for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Skip" }).click();
+    for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Skip" }).click();
     await expect(page.getByRole("heading", { name: "Tell us a bit more" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Skip" })).toHaveCount(0);
     await page.getByLabel("Anything else").fill("Sushi near the lake");
@@ -160,7 +162,7 @@ test.describe("plan flow", () => {
     const firstY = (await nextBox()).y;
     await page.getByRole("button", { name: "Next" }).click();
     expect(Math.abs((await nextBox()).y - firstY)).toBeLessThan(1);
-    for (const heading of ["How many of you?", "When is it happening?", "What's the budget?", "How are you feeling?"]) {
+    for (const heading of ["How many of you?", "When is it happening?", "What's the budget?", "How far can it be?", "How are you feeling?"]) {
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
       await page.getByRole("button", { name: "Skip" }).click();
     }
@@ -215,7 +217,7 @@ test.describe("plan flow", () => {
     await expect(page.getByRole("heading", { name: "When is it happening?" })).toBeVisible();
     await page.getByRole("button", { name: "Tonight" }).click();
     await expect(page.getByRole("heading", { name: "What's the budget?" })).toBeVisible();
-    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Skip" }).click();
+    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Skip" }).click();
     await expect(page.getByRole("heading", { name: "Tell us a bit more" })).toBeVisible();
     await page.getByRole("button", { name: "Make my plan" }).click();
     await expect(page.getByRole("heading", { name: "Finding somewhere good" })).toBeVisible();

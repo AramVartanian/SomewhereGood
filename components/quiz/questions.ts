@@ -1,4 +1,4 @@
-import { BUDGET_OPTIONS, ENERGY_OPTIONS, WHEN_OPTIONS, WHO_OPTIONS, type Option } from "@/lib/plan/options";
+import { BUDGET_OPTIONS, DISTANCE_OPTIONS, ENERGY_OPTIONS, WHEN_OPTIONS, WHO_OPTIONS, type Option } from "@/lib/plan/options";
 import { type CustomKey, type QuizAnswers, type SkippableKey } from "@/lib/plan/quiz";
 
 export type SingleKey = "who" | "when" | "budget" | "duration" | "distance" | "energy";
@@ -15,6 +15,7 @@ export const FLOW_QUESTIONS: Question[] = [
   { kind: "size", title: "How many of you?", hint: "Including you." },
   { kind: "one", key: "when", title: "When is it happening?", hint: "So opening hours fit.", options: WHEN_OPTIONS, placeholder: "e.g. Saturday afternoon" },
   { kind: "one", key: "budget", title: "What's the budget?", hint: "Per person, roughly.", options: BUDGET_OPTIONS, placeholder: "e.g. around CHF 50" },
+  { kind: "one", key: "distance", title: "How far can it be?", hint: "From the centre, one way.", options: DISTANCE_OPTIONS, placeholder: "e.g. walking distance only" },
   { kind: "one", key: "energy", title: "How are you feeling?", hint: "We'll match the pace.", options: ENERGY_OPTIONS, placeholder: "e.g. slow start, big night" },
   { kind: "multi", title: "What are you into?", hint: "Pick as many as you like.", placeholder: "e.g. street art, natural wine" },
   {
