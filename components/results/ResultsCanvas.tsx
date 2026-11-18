@@ -36,13 +36,13 @@ function VersionPager({ index, total, onSelect }: { index: number; total: number
   if (total < 2) return null;
   return (
     <nav className="inline-flex items-center gap-1 text-sm text-muted" aria-label="Plan versions">
-      <button type="button" onClick={() => onSelect(index - 1)} disabled={index === 0} aria-label="Earlier version" className="rounded-full p-1 hover:text-red disabled:opacity-30">
+      <button type="button" onClick={() => onSelect(index - 1)} disabled={index === 0} aria-label="Earlier version" className="rounded-md p-1 hover:text-red disabled:opacity-30">
         <ChevronLeft size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
       <span aria-live="polite">
         Version {index + 1} of {total}
       </span>
-      <button type="button" onClick={() => onSelect(index + 1)} disabled={index === total - 1} aria-label="Later version" className="rounded-full p-1 hover:text-red disabled:opacity-30">
+      <button type="button" onClick={() => onSelect(index + 1)} disabled={index === total - 1} aria-label="Later version" className="rounded-md p-1 hover:text-red disabled:opacity-30">
         <ChevronRight size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
     </nav>
@@ -123,10 +123,8 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
                     leg={legTo.get(main.id)}
                     pinned={pinned.has(main.id)}
                     isNew={isNew.has(main.id)}
-                    busy={busy}
                     onTogglePin={onTogglePin}
                     onFocus={setActiveId}
-                    onAction={onSend}
                     priority={si === 0}
                   />
                 </div>
@@ -149,7 +147,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         </main>
 
         {hasMap && (
-          <section className="sticky top-20 hidden overflow-hidden rounded-[20px] border border-line bg-paper lg:block" aria-labelledby="map-heading">
+          <section className="sticky top-20 hidden overflow-hidden rounded-xl border border-line bg-paper lg:block" aria-labelledby="map-heading">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
               <div>
                 <h2 id="map-heading" className="t-heading">
@@ -170,7 +168,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         <button
           type="button"
           onClick={() => setMapOpen(true)}
-          className="fixed bottom-48 right-4 z-20 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg lg:hidden"
+          className="fixed bottom-48 right-4 z-20 inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg lg:hidden"
         >
           <MapIcon size={16} strokeWidth={1.5} aria-hidden="true" /> Map and route
         </button>
@@ -181,7 +179,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
             type="button"
             onClick={() => setMapOpen(false)}
             aria-label="Close map"
-            className="absolute right-4 top-4 z-10 grid size-10 place-items-center rounded-full bg-white text-ink shadow-md"
+            className="absolute right-4 top-4 z-10 grid size-10 place-items-center rounded-md bg-white text-ink shadow-md"
           >
             <X size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>

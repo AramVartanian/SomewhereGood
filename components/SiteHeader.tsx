@@ -32,12 +32,12 @@ export function SiteHeader() {
         )}
         <nav className={`flex items-center gap-2 text-sm ${onStart ? "justify-end" : ""} ${onHome ? "ml-auto" : ""}`} aria-label="Main">
           {!onPersonal && (
-            <Link href="/personal" className="hidden rounded-full px-3 py-2 text-muted transition hover:text-red sm:inline-flex">
+            <Link href="/personal" className="hidden rounded-md px-3 py-2 text-muted transition hover:text-red sm:inline-flex">
               Let us plan it for you
             </Link>
           )}
           {onPlan && (
-            <Link href="/" className="inline-flex items-center gap-1.5 rounded-full border border-red px-3.5 py-2 font-semibold text-red transition hover:bg-red-soft">
+            <Link href="/" className="inline-flex items-center gap-1.5 rounded-md border border-red px-3.5 py-2 font-semibold text-red transition hover:bg-red-soft">
               <Plus size={15} strokeWidth={1.75} aria-hidden="true" /> New plan
             </Link>
           )}

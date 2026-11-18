@@ -19,7 +19,7 @@ export function QuestionBody({ flow }: { flow: QuizFlow }) {
         onChange={(e) => setExtra(e.target.value)}
         placeholder="e.g. My mum can't walk far, it'll probably rain, my friend is vegan."
         aria-label="Anything else"
-        className="min-h-28 w-full sm:min-h-44 resize-none rounded-2xl border-[1.5px] border-line bg-paper p-3.5 text-base focus:border-red focus:outline-none"
+        className="min-h-28 w-full sm:min-h-44 resize-none rounded-lg border-[1.5px] border-line bg-paper p-3.5 text-base focus:border-red focus:outline-none"
       />
     );
   }

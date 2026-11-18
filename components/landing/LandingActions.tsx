@@ -43,7 +43,7 @@ export function LandingActions() {
     <>
       <Link
         href="/start"
-        className="press inline-flex min-h-14 items-center gap-2.5 rounded-full bg-red px-9 text-lg font-semibold text-white shadow-[var(--shadow-card)] transition-colors hover:bg-red-dark"
+        className="press inline-flex min-h-14 items-center gap-2.5 rounded-md bg-red px-9 text-lg font-semibold text-white shadow-[var(--shadow-card)] transition-colors hover:bg-red-dark"
       >
         Start planning <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
       </Link>

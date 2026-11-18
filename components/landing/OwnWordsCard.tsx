@@ -27,7 +27,7 @@ export function OwnWordsCard() {
   return (
     <form
       id="own-words"
-      className="animate-reveal mx-auto mb-36 mt-5 max-w-[560px] scroll-mt-24 sm:mb-0 rounded-3xl border border-line bg-paper p-3.5 text-left shadow-[var(--shadow-card)]"
+      className="animate-reveal mx-auto mb-36 mt-5 max-w-[560px] scroll-mt-24 sm:mb-0 rounded-xl border border-line bg-paper p-3.5 text-left shadow-[var(--shadow-card)]"
       onSubmit={(e) => {
         e.preventDefault();
         go();
@@ -56,7 +56,7 @@ export function OwnWordsCard() {
         <button
           type="submit"
           disabled={!canSubmit}
-          className="press inline-flex min-h-12 items-center gap-2 rounded-full bg-red px-6 text-base font-semibold text-white transition-colors hover:bg-red-dark disabled:opacity-40"
+          className="press inline-flex min-h-12 items-center gap-2 rounded-md bg-red px-6 text-base font-semibold text-white transition-colors hover:bg-red-dark disabled:opacity-40"
         >
           Plan it <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
         </button>
