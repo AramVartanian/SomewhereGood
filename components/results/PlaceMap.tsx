@@ -5,6 +5,7 @@ import { AdvancedMarker, APILoadingStatus, APIProvider, Map, Polyline, useApiLoa
 import { Footprints, MapPin, TramFront } from "lucide-react";
 import type { PlanPlace } from "@/lib/plan/types";
 import { segmentLabel } from "@/lib/routes/describe";
+import { fitPoints } from "@/lib/routes/fit";
 import { decodePolyline } from "@/lib/routes/polyline";
 import type { RouteLeg } from "@/lib/routes/types";
 import type { LatLng } from "@/lib/places/types";
@@ -13,6 +14,7 @@ const BROWSER_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY ?? "";
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID ?? "DEMO_MAP_ID";
 const FIT_PADDING_PX = 56;
 const SINGLE_PLACE_ZOOM = 15;
+const MAX_FIT_ZOOM = 16;
 const RED = "#A8232F";
 const INK = "#2A1C1C";
 
@@ -54,19 +56,48 @@ class MapErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
   }
 }
 
-function FitBounds({ places }: { places: PlanPlace[] }) {
+/**
+ * Opens the map as close as it can while the main stops and their route stay in view.
+ * The frame is set again whenever the map box changes size (it can mount before the
+ * layout has settled), until the visitor moves the map themselves. A focused leg has
+ * its own frame, so this one waits while a leg is in focus.
+ */
+function FitBounds({ points, paused }: { points: LatLng[]; paused: boolean }) {
   const map = useMap();
   useEffect(() => {
-    if (!map || places.length === 0 || typeof google === "undefined") return;
-    if (places.length === 1) {
-      map.setCenter({ lat: places[0].lat, lng: places[0].lng });
-      map.setZoom(SINGLE_PLACE_ZOOM);
-      return;
-    }
-    const bounds = new google.maps.LatLngBounds();
-    for (const p of places) bounds.extend({ lat: p.lat, lng: p.lng });
-    map.fitBounds(bounds, FIT_PADDING_PX);
-  }, [map, places]);
+    if (!map || paused || points.length === 0 || typeof google === "undefined") return;
+    const box = map.getDiv();
+    let touched = false;
+    const fit = () => {
+      if (touched || box.clientWidth === 0 || box.clientHeight === 0) return;
+      if (points.length === 1) {
+        map.setCenter(points[0]);
+        map.setZoom(SINGLE_PLACE_ZOOM);
+        return;
+      }
+      const bounds = new google.maps.LatLngBounds();
+      for (const p of points) bounds.extend(p);
+      // Padding shrinks on a small box, otherwise it would eat the whole map and zoom far out.
+      const padding = Math.min(FIT_PADDING_PX, Math.floor(Math.min(box.clientWidth, box.clientHeight) / 6));
+      // Stops that sit next to each other would otherwise open at street-door level.
+      map.setOptions({ maxZoom: MAX_FIT_ZOOM });
+      map.fitBounds(bounds, padding);
+      google.maps.event.addListenerOnce(map, "idle", () => map.setOptions({ maxZoom: null }));
+    };
+    const markTouched = () => {
+      touched = true;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    box.addEventListener("pointerdown", markTouched);
+    box.addEventListener("wheel", markTouched, { passive: true });
+    return () => {
+      observer.disconnect();
+      box.removeEventListener("pointerdown", markTouched);
+      box.removeEventListener("wheel", markTouched);
+    };
+  }, [map, points, paused]);
   return null;
 }
 
@@ -213,6 +244,7 @@ function MapContent({ places, legs, activeId, onSelect, activeLegTo, onSelectLeg
   const [tilesReady, setTilesReady] = useState(false);
   const coords = useMemo(() => new globalThis.Map(places.map((p) => [p.id, { lat: p.lat, lng: p.lng }])), [places]);
   const segments = useMemo(() => (status === APILoadingStatus.LOADED ? buildSegments(legs, coords) : []), [legs, coords, status]);
+  const framed = useMemo(() => fitPoints(places, segments.flatMap((s) => s.path)), [places, segments]);
   // A rejected key (wrong website list, billing off) or a failed script load.
   if (status === APILoadingStatus.AUTH_FAILURE || status === APILoadingStatus.FAILED) return <MapUnavailable />;
 
@@ -228,7 +260,7 @@ function MapContent({ places, legs, activeId, onSelect, activeLegTo, onSelectLeg
       className="size-full"
       onTilesLoaded={() => setTilesReady(true)}
     >
-      <FitBounds places={places} />
+      <FitBounds points={framed} paused={activeLegTo !== null} />
       {tilesReady && <RouteLines segments={segments} activeLegTo={activeLegTo} onSelectLeg={onSelectLeg} />}
       <FocusLeg segments={segments} activeLegTo={activeLegTo} />
       {tilesReady && places.map((p) => (
