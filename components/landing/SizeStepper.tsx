@@ -5,7 +5,7 @@ import { groupSizeText } from "@/lib/landing/picker";
 import { MAX_SIZE, MIN_SIZE } from "@/lib/plan/infer";
 import { LABEL } from "./styles";
 
-const BUTTON = "press grid size-11 flex-none place-items-center rounded-full border border-line text-red transition-colors hover:border-red disabled:opacity-40";
+const BUTTON = "press grid size-11 flex-none place-items-center rounded-md border border-line text-red transition-colors hover:border-red disabled:opacity-40";
 
 /** The group size as its own section: a big number with its unit, and a plus and minus. Empty means "not set". */
 export function SizeStepper({ value, onChange }: { value: number | null; onChange: (v: number) => void }) {

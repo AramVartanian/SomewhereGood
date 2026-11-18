@@ -53,7 +53,7 @@ function OptionButton({ option, selected, onClick }: { option: Option<string>; s
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`rounded-2xl border-[1.5px] p-4 text-left text-base transition ${selected ? "border-red bg-red-soft" : "border-line bg-paper hover:border-[#D4B8B2]"}`}
+      className={`rounded-lg border-[1.5px] p-4 text-left text-base transition ${selected ? "border-red bg-red-soft" : "border-line bg-paper hover:border-[#D4B8B2]"}`}
     >
       <Icon name={option.icon} size={26} className="mb-2 text-red" />
       {option.label}
@@ -80,7 +80,7 @@ function CustomField({ value, placeholder, onChange, onSubmit }: { value: string
           }
         }}
         placeholder={placeholder}
-        className="w-full rounded-2xl border-[1.5px] border-line bg-paper px-4 py-3.5 text-base focus:border-red focus:outline-none"
+        className="w-full rounded-lg border-[1.5px] border-line bg-paper px-4 py-3.5 text-base focus:border-red focus:outline-none"
       />
     </div>
   );
@@ -176,13 +176,13 @@ export function Quiz({ questions = DEFAULT_QUESTIONS, source = "quiz", finishLab
       )}
       {q.kind === "size" && (
         <div className="flex items-center gap-5">
-          <button type="button" aria-label="Fewer people" onClick={() => setAnswers((a) => ({ ...a, size: Math.max(MIN_SIZE, a.size - 1) }))} className="grid size-12 place-items-center rounded-full border-[1.5px] border-red text-red">
+          <button type="button" aria-label="Fewer people" onClick={() => setAnswers((a) => ({ ...a, size: Math.max(MIN_SIZE, a.size - 1) }))} className="grid size-12 place-items-center rounded-md border-[1.5px] border-red text-red">
             <Minus size={22} strokeWidth={1.5} aria-hidden="true" />
           </button>
           <output className="min-w-[60px] text-center text-lg font-semibold text-ink" aria-live="polite">
             {answers.size}
           </output>
-          <button type="button" aria-label="More people" onClick={() => setAnswers((a) => ({ ...a, size: Math.min(MAX_SIZE, a.size + 1) }))} className="grid size-12 place-items-center rounded-full border-[1.5px] border-red text-red">
+          <button type="button" aria-label="More people" onClick={() => setAnswers((a) => ({ ...a, size: Math.min(MAX_SIZE, a.size + 1) }))} className="grid size-12 place-items-center rounded-md border-[1.5px] border-red text-red">
             <Plus size={22} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
@@ -194,7 +194,7 @@ export function Quiz({ questions = DEFAULT_QUESTIONS, source = "quiz", finishLab
           onChange={(e) => setAnswers((a) => ({ ...a, extra: e.target.value }))}
           placeholder="e.g. My mum can't walk far, it'll probably rain, my friend is vegan."
           aria-label="Anything else"
-          className="min-h-[110px] w-full rounded-2xl border-[1.5px] border-line bg-paper p-3.5 focus:border-red focus:outline-none"
+          className="min-h-[110px] w-full rounded-lg border-[1.5px] border-line bg-paper p-3.5 focus:border-red focus:outline-none"
         />
       )}
 
@@ -207,7 +207,7 @@ export function Quiz({ questions = DEFAULT_QUESTIONS, source = "quiz", finishLab
             type="button"
             onClick={() => next()}
             disabled={!answered(q, answers)}
-            className="inline-flex items-center gap-2 rounded-full bg-red px-7 py-3.5 font-semibold text-white hover:bg-red-dark disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-md bg-red px-7 py-3.5 font-semibold text-white hover:bg-red-dark disabled:opacity-40"
           >
             {isLast ? finishLabel : "Next"} <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>

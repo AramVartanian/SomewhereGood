@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowLeftRight, Clock, ExternalLink, Globe, Heart, MapPin, PiggyBank, Star } from "lucide-react";
+import { Clock, ExternalLink, Heart, MapPin, Star } from "lucide-react";
 import { track } from "@/lib/analytics";
 import type { PlanPlace } from "@/lib/plan/types";
 import { legChip } from "@/lib/routes/describe";
@@ -15,10 +15,8 @@ interface PlaceCardProps {
   leg: RouteLeg | undefined;
   pinned: boolean;
   isNew: boolean;
-  busy: boolean;
   onTogglePin: (id: string) => void;
   onFocus: (id: string) => void;
-  onAction: SendFn;
   /** First card loads its photo eagerly for LCP. */
   priority?: boolean;
 }
@@ -73,14 +71,12 @@ function OpenStatus({ place, dayName }: { place: PlanPlace; dayName: string }) {
   );
 }
 
-export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePin, onFocus, onAction, priority = false }: PlaceCardProps) {
+export function PlaceCard({ place, dayName, leg, pinned, isNew, onTogglePin, onFocus, priority = false }: PlaceCardProps) {
   const photoAuthor = place.photo?.authors[0] ?? null;
-  const swap = () => onAction(`Swap ${place.name}`, `Replace ${place.name} with a different option for the same part of the plan. Keep every other stop.`);
-  const cheaper = () => onAction(`Cheaper than ${place.name}`, `Find something like ${place.name} but cheaper. Keep every other stop.`);
   return (
     <article
       id={`card-${place.id}`}
-      className="scroll-mt-24 overflow-hidden rounded-[20px] border border-line bg-paper transition-shadow hover:shadow-[0_8px_24px_rgba(120,40,40,0.08)] sm:grid sm:grid-cols-[220px_1fr]"
+      className="scroll-mt-24 overflow-hidden rounded-xl border border-line bg-paper transition-shadow hover:shadow-[0_8px_24px_rgba(120,40,40,0.08)] sm:grid sm:grid-cols-[220px_1fr]"
       onMouseEnter={() => onFocus(place.id)}
       aria-labelledby={`place-${place.id}`}
     >
@@ -108,7 +104,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
           onClick={() => onTogglePin(place.id)}
           aria-pressed={pinned}
           aria-label={pinned ? `Unpin ${place.name}` : `Pin ${place.name} to keep it`}
-          className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white/95 text-red shadow-sm transition hover:scale-105"
+          className="absolute right-3 top-3 grid size-9 place-items-center rounded-md bg-white/95 text-red shadow-sm transition hover:scale-105"
         >
           <Heart size={18} strokeWidth={1.5} fill={pinned ? "currentColor" : "none"} aria-hidden="true" />
         </button>
@@ -130,7 +126,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted">
           {place.plannedTime && <span className="font-semibold text-red">{place.plannedTime}</span>}
           {leg && <span>· {legChip(leg)} from the last stop</span>}
-          {isNew && <span className="rounded-full bg-red px-2 py-0.5 text-xs font-medium text-paper">New</span>}
+          {isNew && <span className="rounded-md bg-red px-2 py-0.5 text-xs font-medium text-paper">New</span>}
         </div>
         <div className="flex items-start justify-between gap-3">
           <h3 id={`place-${place.id}`} className="text-lg font-semibold leading-snug text-ink">
@@ -147,19 +143,14 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
         </p>
         <div className="flex flex-wrap gap-1.5 text-xs text-muted">
           <OpenStatus place={place} dayName={dayName} />
-          {place.address && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-cream px-2 py-1">
-              <MapPin size={12} strokeWidth={1.5} aria-hidden="true" /> {place.address}
-            </span>
-          )}
         </div>
-        <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 pt-2">
           <a
             href={place.googleMapsUri}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track("card_maps_click", { placeId: place.id })}
-            className="inline-flex items-center gap-1.5 rounded-full border border-red px-3.5 py-1.5 text-sm font-medium text-red hover:bg-red-soft"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-red underline-offset-4 hover:underline sm:min-h-0"
           >
             Open in Google Maps <ExternalLink size={13} strokeWidth={1.5} aria-hidden="true" />
           </a>
@@ -169,19 +160,11 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track("card_website_click", { placeId: place.id })}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-sm text-ink hover:border-red hover:text-red"
+              className="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:text-red hover:underline sm:min-h-0"
             >
-              <Globe size={13} strokeWidth={1.5} aria-hidden="true" /> Website
+              Website
             </a>
           )}
-          <span className="ml-auto flex gap-1">
-            <button type="button" disabled={busy} onClick={swap} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-red-soft hover:text-red disabled:opacity-40">
-              <ArrowLeftRight size={14} strokeWidth={1.5} aria-hidden="true" /> Swap
-            </button>
-            <button type="button" disabled={busy} onClick={cheaper} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-red-soft hover:text-red disabled:opacity-40">
-              <PiggyBank size={14} strokeWidth={1.5} aria-hidden="true" /> Cheaper
-            </button>
-          </span>
         </div>
       </div>
     </article>
@@ -203,7 +186,7 @@ export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCard
     <article
       id={`card-${place.id}`}
       onMouseEnter={() => onFocus(place.id)}
-      className="flex scroll-mt-24 gap-3 rounded-2xl border border-line bg-paper/70 p-3"
+      className="flex scroll-mt-24 gap-3 rounded-lg border border-line bg-paper/70 p-3"
       aria-labelledby={`place-${place.id}`}
     >
       <span className="grid h-7 min-w-7 flex-none place-items-center rounded-full border-2 border-red bg-white px-1 text-xs font-semibold text-red">{place.pinLabel}</span>
@@ -212,7 +195,7 @@ export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCard
           <h4 id={`place-${place.id}`} className="text-base font-semibold leading-snug text-ink">
             {place.name}
           </h4>
-          {isNew && <span className="rounded-full bg-red px-2 py-0.5 text-xs font-medium text-paper">New</span>}
+          {isNew && <span className="rounded-md bg-red px-2 py-0.5 text-xs font-medium text-paper">New</span>}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
           <Rating place={place} />
@@ -227,7 +210,7 @@ export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCard
             type="button"
             disabled={busy}
             onClick={() => onAction(`Use ${place.name} instead`, `Use ${place.name} instead of ${main.name} as the main pick for this part of the plan. Keep every other stop.`)}
-            className="rounded-full bg-red px-3 py-1 text-sm font-semibold text-white hover:bg-red-dark disabled:opacity-40"
+            className="rounded-md bg-red px-3 py-1 text-sm font-semibold text-white hover:bg-red-dark disabled:opacity-40"
           >
             Use instead
           </button>
@@ -236,7 +219,7 @@ export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCard
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track("card_maps_click", { placeId: place.id, alternative: true })}
-            className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1 text-sm text-ink hover:border-red hover:text-red"
+            className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1 text-sm text-ink hover:border-red hover:text-red"
           >
             Maps <ExternalLink size={12} strokeWidth={1.5} aria-hidden="true" />
           </a>

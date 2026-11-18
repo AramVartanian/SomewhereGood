@@ -61,7 +61,7 @@ export function SelectField({ icon: FieldIcon, text, filled, ariaLabel, panelLab
         aria-controls={open ? panelId : undefined}
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
-        className={`press inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border pl-3 pr-2.5 ${CHIP_TEXT} transition-colors ${tone}`}
+        className={`press inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-md border pl-3 pr-2.5 ${CHIP_TEXT} transition-colors ${tone}`}
       >
         <FieldIcon size={16} strokeWidth={1.5} className="flex-none" aria-hidden="true" />
         <span className="truncate">{text}</span>

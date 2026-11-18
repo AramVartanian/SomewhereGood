@@ -96,7 +96,7 @@ export function OccasionCard() {
 
   return (
     <form
-      className="mx-auto max-w-[760px] rounded-[28px] border border-line bg-paper p-5 text-left shadow-[var(--shadow-card)] transition-colors focus-within:border-red/40 sm:p-6"
+      className="mx-auto max-w-[760px] rounded-xl border border-line bg-paper p-5 text-left shadow-[var(--shadow-card)] transition-colors focus-within:border-red/40 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         go();
@@ -150,7 +150,7 @@ export function OccasionCard() {
           ref={submitRef}
           type="submit"
           disabled={!ready}
-          className="press inline-flex min-h-11 flex-none items-center gap-2 whitespace-nowrap rounded-full bg-red px-6 text-sm font-semibold text-paper transition-colors hover:bg-red-dark disabled:opacity-40"
+          className="press inline-flex min-h-11 flex-none items-center gap-2 whitespace-nowrap rounded-md bg-red px-6 text-sm font-semibold text-paper transition-colors hover:bg-red-dark disabled:opacity-40"
         >
           Plan it <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
         </button>

@@ -34,7 +34,7 @@ function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
   };
   return (
     <form
-      className="flex items-end gap-2 rounded-2xl border-[1.5px] border-line bg-white p-2 focus-within:border-red"
+      className="flex items-end gap-2 rounded-lg border-[1.5px] border-line bg-white p-2 focus-within:border-red"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -58,7 +58,7 @@ function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
         placeholder="Ask anything, or say what to change"
         className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-base outline-none"
       />
-      <button type="submit" disabled={busy || text.trim().length < 3} aria-label="Send" className="grid size-9 flex-none place-items-center rounded-full bg-red text-white disabled:opacity-40">
+      <button type="submit" disabled={busy || text.trim().length < 3} aria-label="Send" className="grid size-9 flex-none place-items-center rounded-md bg-red text-white disabled:opacity-40">
         <ArrowUp size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
     </form>
@@ -78,7 +78,7 @@ function FollowUps({ followUps, busy, onSend }: { followUps: FollowUp[]; busy: b
                 type="button"
                 disabled={busy}
                 onClick={() => onSend(o, answerRequest(f.question, o))}
-                className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-line bg-white px-3 py-1.5 text-sm text-ink transition hover:border-red hover:text-red disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md border-[1.5px] border-line bg-white px-3 py-1.5 text-sm text-ink transition hover:border-red hover:text-red disabled:opacity-50"
               >
                 <Plus size={14} strokeWidth={1.5} aria-hidden="true" /> {o}
               </button>
@@ -108,10 +108,10 @@ function Feedback({ value, onPick }: { value: ChatMessage["feedback"]; onPick: (
   return (
     <div className="mt-3 flex items-center gap-2 text-xs text-muted">
       Was this helpful?
-      <button type="button" onClick={() => onPick("yes")} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 hover:border-red hover:text-red">
+      <button type="button" onClick={() => onPick("yes")} className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 hover:border-red hover:text-red">
         <ThumbsUp size={12} strokeWidth={1.5} aria-hidden="true" /> Yes
       </button>
-      <button type="button" onClick={() => onPick("no")} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 hover:border-red hover:text-red">
+      <button type="button" onClick={() => onPick("no")} className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 hover:border-red hover:text-red">
         <ThumbsDown size={12} strokeWidth={1.5} aria-hidden="true" /> No
       </button>
     </div>
@@ -142,7 +142,7 @@ function Thread({ messages, steps, busy, onSend, onFeedback }: Omit<ChatPanelPro
     <div className="space-y-4">
       {messages.map((m, i) =>
         m.role === "user" ? (
-          <p key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl bg-red-soft px-3.5 py-2 text-base text-ink">
+          <p key={i} className="ml-auto w-fit max-w-[85%] rounded-lg bg-red-soft px-3.5 py-2 text-base text-ink">
             {m.text}
           </p>
         ) : (
@@ -165,7 +165,7 @@ export function ChatPanel(props: ChatPanelProps) {
 
   if (variant === "sidebar") {
     return (
-      <aside className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col rounded-[20px] border border-line bg-paper" aria-label="Chat with your planner">
+      <aside className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col rounded-xl border border-line bg-paper" aria-label="Chat with your planner">
         <div className="border-b border-line px-4 py-3">
           <h2 className="t-heading">Your planner</h2>
           <p className="text-xs text-muted">Ask anything or tap an answer to change the plan.</p>
@@ -177,7 +177,7 @@ export function ChatPanel(props: ChatPanelProps) {
           {!busy && messages.length <= 1 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {STARTERS.map((s) => (
-                <button key={s} type="button" onClick={() => onSend(s, s)} className="rounded-full border border-line bg-white px-3 py-1 text-xs hover:border-red hover:text-red">
+                <button key={s} type="button" onClick={() => onSend(s, s)} className="rounded-md border border-line bg-white px-3 py-1 text-xs hover:border-red hover:text-red">
                   {s}
                 </button>
               ))}
@@ -192,14 +192,14 @@ export function ChatPanel(props: ChatPanelProps) {
   const latest = messages.findLast((m) => m.role === "assistant");
   return (
     <section
-      className="fixed inset-x-0 bottom-0 z-30 rounded-t-[22px] border-t border-line bg-cream/97 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2 shadow-[0_-8px_30px_rgba(42,28,28,0.10)] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-30 rounded-t-xl border-t border-line bg-cream/97 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2 shadow-[0_-8px_30px_rgba(42,28,28,0.10)] backdrop-blur"
       aria-label="Chat with your planner"
     >
       <button
         type="button"
         onClick={() => setExpanded((e) => !e)}
         aria-expanded={expanded}
-        className="mx-auto mb-1 flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-muted"
+        className="mx-auto mb-1 flex items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold text-muted"
       >
         {expanded ? <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" /> : <ChevronUp size={14} strokeWidth={1.5} aria-hidden="true" />}
         {expanded ? "Hide chat" : "Show chat"}
@@ -226,7 +226,7 @@ export function ChatPanel(props: ChatPanelProps) {
                         key={o}
                         type="button"
                         onClick={() => onSend(o, answerRequest(latest.followUps?.[0]?.question ?? "", o))}
-                        className="inline-flex flex-none items-center gap-1 rounded-full border-[1.5px] border-line bg-white px-3 py-1.5 text-sm"
+                        className="inline-flex flex-none items-center gap-1 rounded-md border-[1.5px] border-line bg-white px-3 py-1.5 text-sm"
                       >
                         <Plus size={14} strokeWidth={1.5} aria-hidden="true" /> {o}
                       </button>
