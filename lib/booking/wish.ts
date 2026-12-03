@@ -1,7 +1,22 @@
 import type { BookingLink, BookingWish } from "@/lib/booking/types";
 
-/** Places where a table is something you book. Matched on Google's category label. */
-const BOOKABLE_CATEGORY = /restaurant|bar\b|bars\b|caf[eé]|bistro|brasserie|pub\b|grill|pizz|sushi|steak|kitchen|diner|eatery|tavern|wine|trattoria|osteria|beer|brew/i;
+/**
+ * Places where a table is something you book, matched on Google's category
+ * label in English or German. "bar" also ends German compounds such as Weinbar.
+ */
+const BOOKABLE_CATEGORY =
+  /restaurant|gasthaus|gasthof|wirtschaft|wirtshaus|bars?\b|caf[eé]|kaffee|coffee|bistro|brasserie|pub\b|grill|pizz|sushi|steak|diner|eatery|tavern|trattoria|osteria|brauerei|brewery|brewpub|biergarten|beer (?:garden|hall)/i;
+/** Places that sell or teach rather than seat guests, whatever else their label says. */
+const NOT_A_VENUE = /\b(?:store|supply|supplies|supplier|wholesaler|school|museum|barber)\b/i;
+const SHOP = /\bshop\b/i;
+/** The shops where you sit down: a coffee shop is a café. */
+const SIT_DOWN_SHOP = /\b(?:coffee|espresso|tea)\b/i;
+
+function isBookableCategory(category: string): boolean {
+  if (NOT_A_VENUE.test(category)) return false;
+  if (SHOP.test(category) && !SIT_DOWN_SHOP.test(category)) return false;
+  return BOOKABLE_CATEGORY.test(category);
+}
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ZONE = "Europe/Zurich";
@@ -10,7 +25,7 @@ const MAX_PARTY = 20;
 const DAYS_IN_WEEK = 7;
 
 export function isBookable(place: { category: string | null; websiteUri: string | null }): boolean {
-  return Boolean(place.websiteUri) && place.category !== null && BOOKABLE_CATEGORY.test(place.category);
+  return Boolean(place.websiteUri) && place.category !== null && isBookableCategory(place.category);
 }
 
 /** Calendar date and weekday in Zurich for a moment in time. */

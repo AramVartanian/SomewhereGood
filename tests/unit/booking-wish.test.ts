@@ -20,6 +20,18 @@ describe("isBookable", () => {
   });
 });
 
+describe("isBookable by category", () => {
+  const withSite = (category: string) => isBookable({ category, websiteUri: "https://example.ch" });
+
+  test.each(["Wine bar", "Weinbar", "Kaffeehaus", "Brauerei", "Brewery", "Gastropub", "Bar & Grill", "Café", "Cafe", "Coffee shop", "Italian restaurant", "Bars"])("offers Reserve for %s", (category) => {
+    expect(withSite(category)).toBe(true);
+  });
+
+  test.each(["Wine shop", "Kitchen supply store", "Barber shop", "Bar stool store", "Bakery", "Museum", "Restaurant supply store", "Beer store", "Cooking school"])("does not offer Reserve for %s", (category) => {
+    expect(withSite(category)).toBe(false);
+  });
+});
+
 describe("nextDateFor", () => {
   test("returns today when the plan is for today's weekday", () => {
     expect(nextDateFor("Thursday", NOW)).toBe("2026-12-03");
