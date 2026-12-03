@@ -9,22 +9,35 @@ const isDev = process.env.NODE_ENV !== "production";
  * app moves to nonce-based scripts; the rest of the policy still blocks plugins,
  * framing, foreign form targets, base-tag hijacks and unknown hosts.
  */
-const csp = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://va.vercel-scripts.com`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com",
-  "font-src 'self' https://fonts.gstatic.com",
-  `connect-src 'self' https://*.googleapis.com https://*.google.com https://*.gstatic.com https://va.vercel-scripts.com data: blob:${isDev ? " ws: wss:" : ""}`,
-  "frame-src https://*.google.com",
-  "worker-src 'self' blob:",
-  "manifest-src 'self'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
-].join("; ");
+const cspWith = (frameAncestors: string): string =>
+  [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    `frame-ancestors ${frameAncestors}`,
+    "form-action 'self'",
+    `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://va.vercel-scripts.com`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    `connect-src 'self' https://*.googleapis.com https://*.google.com https://*.gstatic.com https://va.vercel-scripts.com data: blob:${isDev ? " ws: wss:" : ""}`,
+    "frame-src 'self' https://*.google.com",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+
+const csp = cspWith("'none'");
+
+/*
+ * Practice booking pages (test tools, 404 unless PRACTICE_SITES=1). They are never
+ * indexed, and the embedded practice flow may be framed by this site only.
+ */
+const practiceHeaders = [{ key: "X-Robots-Tag", value: "noindex" }];
+const practiceFrameHeaders = [
+  { key: "Content-Security-Policy", value: cspWith("'self'") },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+];
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
@@ -43,7 +56,11 @@ const nextConfig: NextConfig = {
   // Place photos come through our own redirect route with a query string.
   images: { localPatterns: [{ pathname: "/api/photo" }] },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/practice/:path*", headers: practiceHeaders },
+      { source: "/practice/widget/frame", headers: practiceFrameHeaders },
+    ];
   },
 };
 
