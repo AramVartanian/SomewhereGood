@@ -24,5 +24,5 @@ export const slotsTheme: PracticeTheme = {
   slot: `${SLOT} border-emerald-800 bg-white font-semibold text-emerald-900 hover:bg-emerald-50`,
   slotSelected: `${SLOT} border-emerald-800 bg-emerald-800 font-semibold text-white`,
   slotSoldOut: `${SLOT} cursor-not-allowed border-stone-300 bg-stone-200 text-stone-600`,
-  summary: "grid gap-1 border-l-4 border-emerald-800 bg-white p-4 text-sm text-stone-800",
+  summary: "grid gap-1 border-2 border-stone-400 bg-white p-4 text-sm text-stone-800",
 };
