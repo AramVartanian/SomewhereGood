@@ -1,10 +1,10 @@
 /** Reading the run stream and the site's record in the browser. Nothing from the network is used unchecked. */
 import { z } from "zod";
 import { RUN_ID_PATTERN } from "@/lib/booking/practice/runId";
-import { PERSONAL_FIELDS, PRACTICE_SITES, PRACTICE_STEPS, type BookingEvent, type PracticeState } from "@/lib/booking/types";
+import { BLOCKED_REASONS, PERSONAL_FIELDS, PRACTICE_SITES, PRACTICE_STEPS, type BookingEvent, type PracticeState } from "@/lib/booking/types";
 
-/** The stream's own events, plus the run id once the route sends it. */
-export type LabEvent = BookingEvent | { type: "run"; runId: string };
+/** The run stream's events. The first one names the run, so the site's record can be looked up. */
+export type LabEvent = BookingEvent;
 
 const DATA_PREFIX = "data: ";
 const FRAME_BREAK = "\n\n";
@@ -15,6 +15,7 @@ const resultSchema = z.object({
   outcome: z.enum(["ready", "booked", "blocked", "failed"]),
   chosen: wishSchema.nullable(),
   summary: z.string(),
+  blockedReason: z.enum(BLOCKED_REASONS).nullable(),
   steps: z.number(),
   toolCalls: z.number(),
   inputTokens: z.number(),
@@ -29,7 +30,7 @@ const labEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("result"), result: resultSchema }),
   z.object({ type: z.literal("error"), code: errorCodeSchema, message: z.string() }),
   z.object({ type: z.literal("done") }),
-  z.object({ type: z.literal("run"), runId: z.string().regex(RUN_ID_PATTERN) }),
+  z.object({ type: z.literal("run"), runId: z.string().regex(RUN_ID_PATTERN), site: z.enum(PRACTICE_SITES) }),
 ]);
 
 const practiceStateSchema = z.object({

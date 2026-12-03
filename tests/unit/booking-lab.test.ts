@@ -12,6 +12,7 @@ const RUN_ID = "0b0e1c1a-7a3f-4d0e-9f5e-2f1f6a9d1c11";
 
 const RESULT: BookingResult = {
   outcome: "ready",
+  blockedReason: null,
   chosen: { date: "2026-12-12", time: "19:15", partySize: 3 },
   summary: "The table is held at the details step.",
   steps: 9,
@@ -205,7 +206,7 @@ describe("lab run reducer", () => {
   });
 
   it("keeps the result and stays running until done arrives", () => {
-    const withResult = runThrough([{ type: "run", runId: RUN_ID }, { type: "result", result: RESULT }]);
+    const withResult = runThrough([{ type: "run", runId: RUN_ID, site: "calendar" }, { type: "result", result: RESULT }]);
     const done = runThrough([{ type: "done" }], withResult);
 
     expect(withResult).toMatchObject({ phase: "running", runId: RUN_ID, result: RESULT, error: null });
@@ -264,7 +265,7 @@ describe("lab stream decoder", () => {
 
   it("accepts every event of the route and a run id event", () => {
     const events = [
-      { type: "run", runId: RUN_ID },
+      { type: "run", runId: RUN_ID, site: "calendar" },
       { type: "step", id: "t1", text: "Refused", status: "refused" },
       { type: "result", result: RESULT },
       { type: "error", code: "rate_limited", message: "Too many runs right now." },
@@ -279,7 +280,7 @@ describe("lab stream decoder", () => {
       "data: {not json\n\n",
       frame({ type: "step", id: "t1", text: "No status" }),
       frame({ type: "step", id: "t1", text: "Bad status", status: "skipped" }),
-      frame({ type: "run", runId: "NOT A RUN ID" }),
+      frame({ type: "run", runId: "NOT A RUN ID", site: "calendar" }),
       frame({ type: "result", result: { ...RESULT, outcome: "maybe" } }),
       frame({ type: "surprise" }),
       "event: note\n\n",

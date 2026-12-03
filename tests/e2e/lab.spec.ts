@@ -11,6 +11,7 @@ const RUN_DELAY_MS = 600;
 
 const RESULT: BookingResult = {
   outcome: "ready",
+  blockedReason: null,
   chosen: { date: "2026-12-12", time: "19:15", partySize: 2 },
   summary: "The table is held at the details step and nothing was confirmed.",
   steps: 9,
@@ -34,8 +35,8 @@ const RECORD: PracticeState = {
 };
 
 /** Three steps, one of them refused, then the result. The run id frame is what the route is expected to add. */
-const CANNED_EVENTS: ReadonlyArray<BookingEvent | { type: "run"; runId: string }> = [
-  { type: "run", runId: RUN_ID },
+const CANNED_EVENTS: ReadonlyArray<BookingEvent> = [
+  { type: "run", runId: RUN_ID, site: "calendar" },
   { type: "step", id: "open", text: "Opening the booking page", status: "active" },
   { type: "step", id: "open", text: "Opening the booking page", status: "done" },
   { type: "step", id: "t2", text: "Choosing 2 guests", status: "done" },
