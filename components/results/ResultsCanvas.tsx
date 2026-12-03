@@ -119,6 +119,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
                 {section.subtitle && <p className="mt-0.5 text-sm text-muted">{section.subtitle}</p>}
                 <div className="mt-4">
                   <PlaceCard
+                    key={main.id}
                     place={main}
                     dayName={plan.dayName}
                     leg={legTo.get(main.id)}
