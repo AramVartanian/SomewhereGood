@@ -19,9 +19,11 @@ function getClient(): Anthropic {
 /**
  * One streamed model call. Low effort keeps a full plan within the 25 second
  * budget; server-side fallbacks reroute a safety decline instead of failing.
+ * The model comes from the environment unless one is passed in (the eval's
+ * --model flag does that to compare models without touching the environment).
  */
-export function anthropicTurn(): ModelTurn {
-  const model = serverEnv().ANTHROPIC_MODEL;
+export function anthropicTurn(modelOverride?: string): ModelTurn {
+  const model = modelOverride ?? serverEnv().ANTHROPIC_MODEL;
   return async (messages, hooks, signal) => {
     const stream = getClient().beta.messages.stream(
       {

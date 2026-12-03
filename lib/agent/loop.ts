@@ -5,13 +5,13 @@ import { PlacesError, type LatLng, type PlaceRecord, type PlaceSummary, type Res
 import { cityById } from "@/lib/plan/cities";
 import { localDay, plannedJsDay, weekdayName, type ValidPlanRequest } from "@/lib/plan/request";
 import type { Plan, PlanErrorCode, PlanEvent } from "@/lib/plan/types";
+import { walkHints } from "./distances";
 import { cleanText, leaksInternals } from "./guard";
 import { buildUserMessage, NUDGE_MESSAGE } from "./prompt";
 import {
   MAX_SEARCHES,
   noteNeedsInput,
   playfulLine,
-  presentInput,
   searchInput,
   searchStepText,
   toGooglePriceLevels,
@@ -20,14 +20,16 @@ import {
   TOOL_PRESENT,
   TOOL_SEARCH,
 } from "./tools";
-import { PlaceRefs, resolvePlanRefs } from "./refs";
-import { NoValidPlacesError, validatePlan } from "./validate";
-import { forecastForPrompt, weatherForPlan } from "@/lib/weather/forecast";
+import { readPresent, type PresentContext } from "./present";
+import { PlaceRefs } from "./refs";
+import { limitsFor, reviewMessage } from "./review";
+import { forecastForPrompt } from "@/lib/weather/forecast";
 import type { DayForecast } from "@/lib/weather/types";
 
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
 type ToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
 type ToolResult = Anthropic.Beta.Messages.BetaToolResultBlockParam;
+type TextBlock = Anthropic.Beta.Messages.BetaTextBlockParam;
 type Message = Anthropic.Beta.Messages.BetaMessage;
 
 const MAX_TURNS = 6;
@@ -87,6 +89,8 @@ interface LoopState {
   understood: boolean;
   announced: Set<string>;
   refs: PlaceRefs;
+  /** How many allowed places the model already has walking distances for. */
+  hinted: number;
 }
 
 /** Adds a place to the allowed set and returns what the model sees, keyed by short ref. */
@@ -177,12 +181,24 @@ function mapError(error: unknown): PlanFailure {
   return new PlanFailure("internal", error instanceof Error ? error.message : "Unknown error");
 }
 
+/**
+ * Walking minutes between the places this turn's searches added and every
+ * place found before, as one text block after the tool results.
+ */
+function distanceHints(state: LoopState): TextBlock[] {
+  const places = [...state.allowed.values()].map((p) => ({ ref: state.refs.refFor(p.id), location: p.location }));
+  const text = walkHints(places.slice(0, state.hinted), places.slice(state.hinted));
+  state.hinted = places.length;
+  return text ? [{ type: "text", text }] : [];
+}
+
 /** Fixed step lines. Each one still stands for real work in this file. */
 export const STEP = {
   understand: "Reading the vibe",
   weather: "Checking if you need an umbrella",
   noWeather: "No forecast right now, planning without it",
   build: "Putting the finishing touches on your plan",
+  fix: "Double-checking a stop that did not fit",
   compare: (count: number) => `Weighing up ${count} spots on rating, price and distance`,
 } as const;
 
@@ -217,7 +233,7 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
   const forecast = await checkWeather(location.center, deps, emit);
   const now = deps.now();
   const jsDay = plannedJsDay(req.context.when, now);
-  const state: LoopState = { allowed: new Map(), searches: 0, searchFailures: 0, toolCalls: 0, understood: false, announced: new Set(), refs: new PlaceRefs() };
+  const state: LoopState = { allowed: new Map(), searches: 0, searchFailures: 0, toolCalls: 0, understood: false, announced: new Set(), refs: new PlaceRefs(), hinted: 0 };
   const previousPlaces = (previous?.places ?? []).map((p) => admit(state, p, location.center, jsDay));
   const ref = (id: string) => state.refs.refFor(id);
 
@@ -241,9 +257,16 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
     },
   ];
 
-  const searchId = deps.newId();
+  const presentCtx: PresentContext = { allowed: state.allowed, refs: state.refs, pinnedIds, jsDay, searchId: deps.newId(), request: req.request, location: location.label, limits: limitsFor(req.context), forecast };
   let nudged = false;
   let lastDropped: string[] = [];
+  /** A valid plan the review sent back once; shown if the model does not come up with a better one. */
+  let reviewed: PlanResult | null = null;
+  const finish = (result: PlanResult): PlanResult => {
+    if (reviewed) emit({ type: "step", id: "fix", text: STEP.fix, status: "done" });
+    emit({ type: "step", id: "build", text: STEP.build, status: "done" });
+    return result;
+  };
   const hooks: TurnHooks = {
     onToolUseStart: (name) => {
       if (name !== TOOL_PRESENT) return;
@@ -258,7 +281,9 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
   };
 
   for (let turn = 0; turn < MAX_TURNS; turn += 1) {
-    const message = await deps.modelTurn(messages, hooks, signal);
+    // Once a valid plan exists, a failed or cut-off corrective turn falls back to it.
+    const message = await deps.modelTurn(messages, hooks, signal).catch((error: unknown) => (reviewed ? null : Promise.reject(error)));
+    if (!message || (reviewed && message.stop_reason !== "tool_use")) return finish(reviewed as PlanResult);
     if (message.stop_reason === "refusal") throw new PlanFailure("off_topic", "Model refused the request");
     if (message.stop_reason === "max_tokens") throw new PlanFailure("no_plan", "Model output was cut off");
 
@@ -297,41 +322,33 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
 
     const present = toolUses.find((b) => b.name === TOOL_PRESENT);
     if (present) {
-      const parsed = presentInput.safeParse(present.input);
-      if (!parsed.success) {
-        results.push(toolResult(present.id, `Invalid plan: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`, true));
+      const outcome = readPresent(present, presentCtx);
+      if (!outcome.ok) {
+        if (outcome.droppedIds.length > 0) lastDropped = outcome.droppedIds;
+        results.push(toolResult(present.id, outcome.error, true));
       } else {
-        try {
-          const { plan, droppedIds } = validatePlan(resolvePlanRefs(parsed.data, state.refs), {
-            allowed: state.allowed,
-            pinnedPlaceIds: pinnedIds,
-            plannedJsDay: jsDay,
-            searchId,
-            request: req.request,
-            location: location.label,
-          });
-          const weather = weatherForPlan(forecast, plan.dayName, plan.timeline[0]?.time ?? null);
-          finished = { plan: { ...plan, weather }, places: [...state.allowed.values()], toolCalls: state.toolCalls, droppedIds };
-        } catch (error: unknown) {
-          if (!(error instanceof NoValidPlacesError)) throw error;
-          lastDropped = error.droppedIds;
-          results.push(toolResult(present.id, "None of those placeIds came from search_places. Use only ids from the search results.", true));
+        const result = { plan: outcome.plan, places: [...state.allowed.values()], toolCalls: state.toolCalls, droppedIds: outcome.droppedIds };
+        if (outcome.problems.length === 0 || reviewed) {
+          finished = result;
+        } else {
+          // One corrective turn, only for a broken hard limit; the second plan is shown as it comes.
+          reviewed = result;
+          emit({ type: "step", id: "fix", text: STEP.fix, status: "active" });
+          results.push(toolResult(present.id, reviewMessage(outcome.problems), true));
         }
       }
     }
 
-    if (finished) {
-      emit({ type: "step", id: "build", text: STEP.build, status: "done" });
-      return finished;
-    }
+    if (finished) return finish(finished);
 
     const searched = toolUses.some((b) => b.name === TOOL_SEARCH);
     if (searched && state.allowed.size > 0) {
       emit({ type: "step", id: "compare", text: STEP.compare(state.allowed.size), status: "active" });
     }
-    messages.push({ role: "user", content: results });
+    messages.push({ role: "user", content: [...results, ...(searched ? distanceHints(state) : [])] });
   }
 
+  if (reviewed) return finish(reviewed);
   if (state.allowed.size === 0 && state.searchFailures > 0) throw new PlanFailure("places_unavailable", "Every search failed");
   if (lastDropped.length > 0) throw new PlanFailure("no_valid_places", `Dropped ${lastDropped.length} invented place ids`);
   throw new PlanFailure("no_plan", "Model did not present a plan");

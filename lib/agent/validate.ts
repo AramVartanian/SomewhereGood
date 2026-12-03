@@ -1,5 +1,5 @@
 import { walkingMinutes } from "@/lib/geo";
-import { hoursForDay, openWindowAt, priceLabel } from "@/lib/places/mapping";
+import { hoursForDay, openWindowAt, priceLabel, priceLevelNumber } from "@/lib/places/mapping";
 import type { PlaceRecord } from "@/lib/places/types";
 import type { FollowUp, Plan, PlanPlace, PlanSection, TimelineStop } from "@/lib/plan/types";
 import { cleanText, leaksInternals } from "./guard";
@@ -29,6 +29,8 @@ export interface ValidateContext {
   searchId: string;
   request: string;
   location: string;
+  /** Highest Google price level the visitor's budget setting allows; null or missing means no limit. */
+  maxPriceLevel?: number | null;
 }
 
 export class NoValidPlacesError extends Error {
@@ -77,10 +79,22 @@ function hydrate(record: PlaceRecord, why: string, highlight: string | null, jsD
   };
 }
 
+/**
+ * An alternative priced above the visitor's budget setting is left out. The
+ * first pick of a section, timeline stops and pinned places always stay; a
+ * first pick over budget is handled by the plan review instead.
+ */
+function overBudgetAlternative(record: PlaceRecord, index: number, input: RawPlanInput, ctx: ValidateContext): boolean {
+  const level = priceLevelNumber(record.priceLevel);
+  if (index === 0 || level === null || ctx.maxPriceLevel === null || ctx.maxPriceLevel === undefined) return false;
+  if (ctx.pinnedPlaceIds.includes(record.id) || input.timeline.some((t) => t.placeId === record.id)) return false;
+  return level > ctx.maxPriceLevel;
+}
+
 function buildSections(input: RawPlanInput, ctx: ValidateContext, jsDay: number, dropped: string[]): DraftSection[] {
   const seen = new Set<string>();
   const sections = input.sections.map((section) => {
-    const places = section.places.flatMap((p) => {
+    const found = section.places.flatMap((p) => {
       const record = ctx.allowed.get(p.placeId);
       if (!record) {
         dropped.push(p.placeId);
@@ -88,8 +102,10 @@ function buildSections(input: RawPlanInput, ctx: ValidateContext, jsDay: number,
       }
       if (seen.has(record.id)) return [];
       seen.add(record.id);
-      return [hydrate(record, p.why, p.highlight, jsDay)];
+      return [{ record, why: p.why, highlight: p.highlight }];
     });
+    const kept = found.filter((p, index) => !overBudgetAlternative(p.record, index, input, ctx));
+    const places = kept.map((p) => hydrate(p.record, p.why, p.highlight, jsDay));
     return { heading: cleanText(section.heading.trim()), subtitle: cleanText(section.subtitle.trim()), places };
   });
 
@@ -147,6 +163,27 @@ function assignPins(sections: DraftSection[], timeline: DraftStop[]): Map<string
   return pins;
 }
 
+const TIMELINE_CLOCK = /^(\d{1,2}):(\d{2})$/;
+const DAYS_PER_WEEK = 7;
+
+/**
+ * Days after the planned day for each timeline stop. A time earlier than the
+ * stop before it means the evening ran past midnight: 00:30 after 23:45 is
+ * the next calendar day, so its opening hours are read there.
+ */
+export function dayOffsets(times: readonly string[]): number[] {
+  let offset = 0;
+  let previous: number | null = null;
+  return times.map((time) => {
+    const match = TIMELINE_CLOCK.exec(time.trim());
+    if (!match) return offset;
+    const minutes = Number(match[1]) * 60 + Number(match[2]);
+    if (previous !== null && minutes < previous) offset += 1;
+    previous = minutes;
+    return offset;
+  });
+}
+
 function resolveDay(input: RawPlanInput, fallbackJsDay: number): number {
   const index = input.plannedDay ? WEEKDAY_NAMES.indexOf(input.plannedDay) : -1;
   return index >= 0 ? index : fallbackJsDay;
@@ -166,7 +203,8 @@ export function validatePlan(input: RawPlanInput, ctx: ValidateContext): { plan:
   const timeline = buildTimeline(input, ctx, sectionIds, dropped);
   const sections = promoteTimelinePlaces(built, new Set(timeline.map((t) => t.placeId)));
   const pins = assignPins(sections, timeline);
-  const timeById = new Map(timeline.map((t) => [t.placeId, t.time]));
+  const offsets = dayOffsets(timeline.map((t) => t.time));
+  const timeById = new Map(timeline.map((t, i) => [t.placeId, { time: t.time, jsDay: (jsDay + offsets[i]) % DAYS_PER_WEEK }]));
 
   const plan: Plan = {
     searchId: ctx.searchId,
@@ -182,8 +220,9 @@ export function validatePlan(input: RawPlanInput, ctx: ValidateContext): { plan:
     sections: sections.map((s) => ({
       ...s,
       places: s.places.map(({ record, ...p }) => {
-        const plannedTime = timeById.get(p.id) ?? null;
-        const window = plannedTime ? openWindowAt(record.periods, jsDay, plannedTime) : null;
+        const planned = timeById.get(p.id) ?? null;
+        const plannedTime = planned?.time ?? null;
+        const window = planned ? openWindowAt(record.periods, planned.jsDay, planned.time) : null;
         return {
           ...p,
           ...(pins.get(p.id) as { number: number; pinLabel: string; isMain: boolean }),

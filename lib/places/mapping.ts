@@ -93,6 +93,11 @@ export function priceLabel(level: PriceLevel | null): string | null {
   return level ? PRICE_LABEL[level] : null;
 }
 
+/** Google's price level as a number: 0 free to 4 very expensive; null when Google has none. */
+export function priceLevelNumber(level: PriceLevel | null): number | null {
+  return level ? PRICE_LEVELS.indexOf(level) : null;
+}
+
 /**
  * Google returns weekday descriptions Monday first. JS getDay() is Sunday = 0.
  * Returns the hours part only ("9:00 AM – 5:00 PM", or "Closed").
