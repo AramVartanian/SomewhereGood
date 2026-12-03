@@ -2,12 +2,16 @@ import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
 import { getRedis } from "@/lib/redis";
 
-type Bucket = "plan" | "planDaily" | "paid" | "admin" | "events" | "photo";
+type Bucket = "plan" | "planDaily" | "paid" | "admin" | "events" | "photo" | "booking" | "bookingRun" | "bookingRunDaily";
 
 const DEFAULT_PLANS_PER_HOUR = 10;
 const MAX_PLANS_PER_HOUR = 500;
 const DEFAULT_PLANS_PER_DAY = 500;
 const MAX_PLANS_PER_DAY = 20_000;
+const DEFAULT_BOOKING_LOOKUPS_PER_HOUR = 30;
+const MAX_BOOKING_LOOKUPS_PER_HOUR = 500;
+const BOOKING_RUNS_PER_HOUR = 5;
+const BOOKING_RUNS_PER_DAY = 100;
 
 function boundedInt(raw: string | undefined, fallback: number, max: number): number {
   const n = Number(raw);
@@ -24,6 +28,11 @@ export function plansPerDay(raw: string | undefined): number {
   return boundedInt(raw, DEFAULT_PLANS_PER_DAY, MAX_PLANS_PER_DAY);
 }
 
+/** BOOKING_RATE_LIMIT_PER_HOUR: booking system lookups per visitor per hour. Each one fetches a restaurant website. */
+export function bookingLookupsPerHour(raw: string | undefined): number {
+  return boundedInt(raw, DEFAULT_BOOKING_LOOKUPS_PER_HOUR, MAX_BOOKING_LOOKUPS_PER_HOUR);
+}
+
 /** Plans cost money (Claude + Places), so they get the tightest limits. Photos cost a Places call each. */
 const LIMITS: Record<Bucket, { requests: number; window: `${number} ${"m" | "h" | "d"}` }> = {
   plan: { requests: plansPerHour(process.env.PLAN_RATE_LIMIT_PER_HOUR), window: "1 h" },
@@ -32,6 +41,10 @@ const LIMITS: Record<Bucket, { requests: number; window: `${number} ${"m" | "h" 
   admin: { requests: 10, window: "15 m" },
   events: { requests: 120, window: "10 m" },
   photo: { requests: 300, window: "1 h" },
+  booking: { requests: bookingLookupsPerHour(process.env.BOOKING_RATE_LIMIT_PER_HOUR), window: "1 h" },
+  // A browser agent run costs many model turns, so it is limited like a plan and capped per day.
+  bookingRun: { requests: BOOKING_RUNS_PER_HOUR, window: "1 h" },
+  bookingRunDaily: { requests: BOOKING_RUNS_PER_DAY, window: "1 d" },
 };
 
 /** Key for limits that apply to everyone together rather than per visitor. */
@@ -78,6 +91,13 @@ export async function checkPlan(ip: string): Promise<LimitResult> {
   const perVisitor = await check("plan", ip);
   if (!perVisitor.ok) return perVisitor;
   return check("planDaily", GLOBAL_KEY);
+}
+
+/** Per visitor first, then the overall daily cap, like plans. */
+export async function checkBookingRun(ip: string): Promise<LimitResult> {
+  const perVisitor = await check("bookingRun", ip);
+  if (!perVisitor.ok) return perVisitor;
+  return check("bookingRunDaily", GLOBAL_KEY);
 }
 
 /** The AI_ENABLED kill switch: "false" turns planning off without a deploy. */

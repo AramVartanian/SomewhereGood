@@ -91,6 +91,11 @@ Simple internal page `/admin` (password via env `ADMIN_PASSWORD`) listing search
 - Dive deeper form saved to DB, admin page
 - Analytics events, rate limiting, error states (no results, API down), OG image for Instagram link previews
 
+**Booking and measurement (built 4 Dec, see `docs/specs/booking-agent.md`)**
+- Reserve on place cards: detects the restaurant's booking system and opens its own booking page with date and party size set
+- Practice booking sites and a browser agent that books on them and stops before confirming
+- Eval sets and reports for the planner, the booking agent and detection (`docs/evals/`)
+
 **Phase 1**
 - Pin and regenerate unpinned
 - Share link per plan (`/p/[id]`) and PDF export

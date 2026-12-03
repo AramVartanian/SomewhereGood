@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Map as MapIcon, X } from "lucide-react";
 import { newPlaceIds, type PlanViewState } from "@/lib/plan/state";
 import type { PlanContext, PlanPlace } from "@/lib/plan/types";
+import { wishFor } from "@/lib/booking/wish";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { NeedsChips } from "@/components/thinking/NeedsChips";
 import { ContextBar } from "@/components/plan/ContextBar";
@@ -118,6 +119,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
                 {section.subtitle && <p className="mt-0.5 text-sm text-muted">{section.subtitle}</p>}
                 <div className="mt-4">
                   <PlaceCard
+                    key={main.id}
                     place={main}
                     dayName={plan.dayName}
                     leg={legTo.get(main.id)}
@@ -125,6 +127,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
                     isNew={isNew.has(main.id)}
                     onTogglePin={onTogglePin}
                     onFocus={setActiveId}
+                    reserve={{ searchId: plan.searchId, wish: wishFor(main, plan.dayName, context.size, new Date()) }}
                     priority={si === 0}
                   />
                 </div>

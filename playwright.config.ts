@@ -18,6 +18,6 @@ export default defineConfig({
     command: `npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
-    env: { PLAN_FIXTURES: "1" },
+    env: { PLAN_FIXTURES: "1", PRACTICE_SITES: "1" },
   },
 });
