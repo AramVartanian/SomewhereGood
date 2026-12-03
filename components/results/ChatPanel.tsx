@@ -78,9 +78,10 @@ function FollowUps({ followUps, busy, onSend }: { followUps: FollowUp[]; busy: b
                 type="button"
                 disabled={busy}
                 onClick={() => onSend(o, answerRequest(f.question, o))}
-                className="inline-flex items-center gap-1 rounded-md border-[1.5px] border-line bg-white px-3 py-1.5 text-sm text-ink transition hover:border-red hover:text-red disabled:opacity-50"
+                className="pill border border-line bg-white text-sm text-ink transition hover:border-red hover:text-red disabled:opacity-50"
               >
-                <Plus size={14} strokeWidth={1.5} aria-hidden="true" /> {o}
+                <Plus strokeWidth={1.5} aria-hidden="true" />
+                <span>{o}</span>
               </button>
             ))}
           </div>
@@ -108,11 +109,13 @@ function Feedback({ value, onPick }: { value: ChatMessage["feedback"]; onPick: (
   return (
     <div className="mt-3 flex items-center gap-2 text-xs text-muted">
       Was this helpful?
-      <button type="button" onClick={() => onPick("yes")} className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 hover:border-red hover:text-red">
-        <ThumbsUp size={12} strokeWidth={1.5} aria-hidden="true" /> Yes
+      <button type="button" onClick={() => onPick("yes")} className="pill pill-sm border border-line hover:border-red hover:text-red">
+        <ThumbsUp strokeWidth={1.5} aria-hidden="true" />
+        <span>Yes</span>
       </button>
-      <button type="button" onClick={() => onPick("no")} className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 hover:border-red hover:text-red">
-        <ThumbsDown size={12} strokeWidth={1.5} aria-hidden="true" /> No
+      <button type="button" onClick={() => onPick("no")} className="pill pill-sm border border-line hover:border-red hover:text-red">
+        <ThumbsDown strokeWidth={1.5} aria-hidden="true" />
+        <span>No</span>
       </button>
     </div>
   );
@@ -177,8 +180,8 @@ export function ChatPanel(props: ChatPanelProps) {
           {!busy && messages.length <= 1 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {STARTERS.map((s) => (
-                <button key={s} type="button" onClick={() => onSend(s, s)} className="rounded-md border border-line bg-white px-3 py-1 text-xs hover:border-red hover:text-red">
-                  {s}
+                <button key={s} type="button" onClick={() => onSend(s, s)} className="pill pill-sm border border-line bg-white text-xs hover:border-red hover:text-red">
+                  <span>{s}</span>
                 </button>
               ))}
             </div>
@@ -226,9 +229,10 @@ export function ChatPanel(props: ChatPanelProps) {
                         key={o}
                         type="button"
                         onClick={() => onSend(o, answerRequest(latest.followUps?.[0]?.question ?? "", o))}
-                        className="inline-flex flex-none items-center gap-1 rounded-md border-[1.5px] border-line bg-white px-3 py-1.5 text-sm"
+                        className="pill flex-none border border-line bg-white text-sm"
                       >
-                        <Plus size={14} strokeWidth={1.5} aria-hidden="true" /> {o}
+                        <Plus strokeWidth={1.5} aria-hidden="true" />
+                <span>{o}</span>
                       </button>
                     ))}
                   </div>
