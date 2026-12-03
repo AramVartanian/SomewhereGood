@@ -114,9 +114,24 @@ async function readPage(url: string, deadline: number, deps: DetectDeps): Promis
   }
 }
 
+/**
+ * Google often lists a restaurant's website with an http address. Pages are only
+ * ever read over https, so the same address is asked for securely instead.
+ */
+export function secureAddress(websiteUri: string): string {
+  try {
+    const url = new URL(websiteUri);
+    if (url.protocol !== "http:") return websiteUri;
+    url.protocol = "https:";
+    return url.toString();
+  } catch {
+    return websiteUri;
+  }
+}
+
 async function readSite(websiteUri: string, deps: DetectDeps): Promise<SiteReading | null> {
   const deadline = deps.now() + TOTAL_BUDGET_MS;
-  const home = await readPage(websiteUri, deadline, deps);
+  const home = await readPage(secureAddress(websiteUri), deadline, deps);
   if (!home) return null;
   const first = detectProvider(home.html, home.url);
   if (hasBookingSystem(first)) return { detection: first, isComplete: true };
