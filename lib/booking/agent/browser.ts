@@ -65,5 +65,15 @@ export interface BrowserSession {
   close(): Promise<void>;
 }
 
+export const BROWSER_ERROR_NAME = "BrowserUnavailableError";
+
+/** The browser could not be started, or stopped answering and was shut down. */
+export class BrowserUnavailableError extends Error {
+  constructor(detail: string) {
+    super(detail);
+    this.name = BROWSER_ERROR_NAME;
+  }
+}
+
 /** Shape of a ref, checked before it is used in a selector. */
 export const REF_PATTERN = /^e\d{1,7}$/;

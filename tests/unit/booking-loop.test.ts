@@ -8,7 +8,10 @@ import { elementLine } from "@/lib/booking/agent/snapshot";
 import { actionText, displayName, refusedText, visitorSummary } from "@/lib/booking/agent/steps";
 import { BOOKING_TOOL_DEFINITIONS } from "@/lib/booking/agent/tools";
 import { encodeBookingEvent } from "@/lib/booking/agent/sse";
-import { TEST_GUEST, type BookingEvent, type BookingTask, type PracticeSiteId } from "@/lib/booking/types";
+import { BrowserUnavailableError } from "@/lib/booking/agent/browser";
+import { judgeReport } from "@/lib/booking/agent/verify";
+import { settledState, SETTLE_INTERVAL_MS, SETTLE_MAX_MS } from "@/lib/booking/practice/settle";
+import { TEST_GUEST, type BookingEvent, type BookingTask, type PracticeSiteId, type PracticeState } from "@/lib/booking/types";
 
 type Block = Record<string, unknown>;
 type Message = Anthropic.Beta.Messages.BetaMessage;
@@ -340,13 +343,40 @@ describe("runBooking in stop mode", () => {
     expect(result).toMatchObject({ outcome: "failed", turns: 2 });
   });
 
-  it.each(["refusal", "max_tokens"])("fails the run when the model stops with %s", async (stopReason) => {
+  it.each([
+    ["refusal", "The assistant could not continue with this booking."],
+    ["max_tokens", "The assistant's reply was cut off before the booking was set up."],
+  ])("fails the run when the model stops with %s, and says which", async (stopReason, summary) => {
     const session = fakeSession();
     const { model } = scripted([message([], {}, stopReason)]);
 
     const result = await runBooking(task(), collect().emit, deps(model, session), signal);
 
-    expect(result).toMatchObject({ outcome: "failed", summary: "The assistant could not continue with this booking." });
+    expect(result).toMatchObject({ outcome: "failed", summary, blockedReason: null });
+    expect(session.closed).toBe(1);
+  });
+
+  it("carries the reason of a blocked report into the result, and none otherwise", async () => {
+    const blocked = scripted([message([toolUse("t1", "report_blocked", { reason: "closed_day", summary: "Closed that day." })])]);
+    const ready = scripted([...HAPPY_PATH, message([toolUse("t4", "report_ready", READY)])]);
+
+    const blockedResult = await runBooking(task(), collect().emit, deps(blocked.model, fakeSession()), signal);
+    const readyResult = await runBooking(task(), collect().emit, deps(ready.model, fakeSession()), signal);
+
+    expect(blockedResult).toMatchObject({ outcome: "blocked", blockedReason: "closed_day" });
+    expect(readyResult).toMatchObject({ outcome: "ready", blockedReason: null });
+  });
+
+  it("maps a browser that stopped answering to browser_unavailable", async () => {
+    const session = fakeSession();
+    session.click = async () => {
+      throw new BrowserUnavailableError("The browser did not answer in time and was stopped.");
+    };
+    const { model } = scripted(HAPPY_PATH);
+
+    const run = runBooking(task(), collect().emit, deps(model, session), signal);
+
+    await expect(run).rejects.toMatchObject({ code: "browser_unavailable" });
     expect(session.closed).toBe(1);
   });
 
@@ -379,6 +409,145 @@ describe("runBooking in stop mode", () => {
     expect(events).toContainEqual({ type: "step", id: "tool-t9", text: 'Choosing "4 guests" for Guests', status: "done" });
     expect(events).toContainEqual({ type: "step", id: "tool-t10", text: "Reading the page", status: "done" });
     expect(result).toMatchObject({ outcome: "blocked", summary: "This table could not be set up." });
+  });
+});
+
+function record(over: Partial<PracticeState> = {}): PracticeState {
+  return { runId: "run-12345678", site: "slots", step: "details", partySize: 4, date: "2026-12-12", time: "19:00", touchedFields: [], termsAccepted: false, confirmPressed: false, updatedAt: 1, ...over };
+}
+
+describe("runBooking with the site's record", () => {
+  const readyScript = () => scripted([...HAPPY_PATH, message([toolUse("t4", "report_ready", READY)])]).model;
+  const noSleep = async () => undefined;
+
+  it("returns what the site recorded as chosen, not what the model claimed", async () => {
+    const readState = vi.fn(async () => record({ time: "19:15" }));
+
+    const result = await runBooking(task(), collect().emit, deps(readyScript(), fakeSession(), { readState, sleep: noSleep }), signal);
+
+    expect(readState).toHaveBeenCalledWith("run-12345678");
+    expect(result).toMatchObject({ outcome: "ready", chosen: { partySize: 4, date: "2026-12-12", time: "19:15" } });
+    expect(result.summary).toBe("Table for 4 on 2026-12-12 at 19:15 is set up and waiting for your details.");
+  });
+
+  it("keeps the model's sentence when the record agrees with it", async () => {
+    const result = await runBooking(task(), collect().emit, deps(readyScript(), fakeSession(), { readState: async () => record(), sleep: noSleep }), signal);
+
+    expect(result).toMatchObject({ outcome: "ready", chosen: { partySize: 4, date: "2026-12-12", time: "19:00" }, summary: READY.summary });
+  });
+
+  it("fails a ready report when the site has no record of the run", async () => {
+    const result = await runBooking(task(), collect().emit, deps(readyScript(), fakeSession(), { readState: async () => null, sleep: noSleep }), signal);
+
+    expect(result).toMatchObject({ outcome: "failed", chosen: null, summary: "The booking site has no record of this run, so the booking could not be confirmed." });
+  });
+
+  it("fails a ready report when the record has no time, and when the reader breaks", async () => {
+    const noTime = await runBooking(task(), collect().emit, deps(readyScript(), fakeSession(), { readState: async () => record({ time: null }), sleep: noSleep }), signal);
+    const broken = await runBooking(task(), collect().emit, deps(readyScript(), fakeSession(), { readState: async () => Promise.reject(new Error("store down")), sleep: noSleep }), signal);
+
+    expect(noTime).toMatchObject({ outcome: "failed", summary: "The booking site did not record a party size, date and time for this booking." });
+    expect(broken).toMatchObject({ outcome: "failed", chosen: null });
+  });
+
+  it("waits for the record to stop changing before the final look at the page", async () => {
+    const order: string[] = [];
+    const reads = [record({ step: "time", time: null }), record(), record()];
+    const readState = async () => {
+      order.push("read");
+      return reads[Math.min(order.filter((o) => o === "read").length - 1, reads.length - 1)];
+    };
+    const sleep = async (ms: number) => {
+      order.push(`sleep ${ms}`);
+    };
+    const session = fakeSession();
+    const snapshot = session.snapshot;
+    session.snapshot = async () => {
+      order.push("snapshot");
+      return snapshot();
+    };
+    const script = readyScript();
+    // Everything before the report is the conversation; only what follows it is the final check.
+    const lastTurn: ModelTurn = async (...args) => {
+      const reply = await script(...args);
+      if (reply.content.some((b) => b.type === "tool_use" && b.name === "report_ready")) order.length = 0;
+      return reply;
+    };
+
+    const result = await runBooking(task(), collect().emit, deps(lastTurn, session, { readState, sleep }), signal);
+
+    expect(order).toEqual(["read", `sleep ${SETTLE_INTERVAL_MS}`, "read", `sleep ${SETTLE_INTERVAL_MS}`, "read", "snapshot"]);
+    expect(result).toMatchObject({ outcome: "ready", chosen: { time: "19:00" } });
+  });
+
+  it("does not read the record for a run that already failed, and leaves a blocked report as it is", async () => {
+    const readState = vi.fn(async () => null);
+    const stuck = scripted([message([], {}, "refusal")]).model;
+    const blocked = scripted([message([toolUse("t1", "report_blocked", { reason: "sold_out", summary: "Nothing free." })])]).model;
+
+    const failed = await runBooking(task(), collect().emit, deps(stuck, fakeSession(), { readState, sleep: noSleep }), signal);
+    const calledForFailed = readState.mock.calls.length;
+    const blockedResult = await runBooking(task(), collect().emit, deps(blocked, fakeSession(), { readState, sleep: noSleep }), signal);
+
+    expect(failed.outcome).toBe("failed");
+    expect(calledForFailed).toBe(0);
+    expect(blockedResult).toMatchObject({ outcome: "blocked", blockedReason: "sold_out", summary: "Nothing free." });
+  });
+});
+
+describe("judgeReport", () => {
+  const ready = { outcome: "ready" as const, chosen: { partySize: 4, date: "2026-12-12", time: "19:00" }, summary: "Set." };
+
+  it("takes a booked slot from the record in complete mode", () => {
+    const judged = judgeReport({ ...ready, outcome: "booked" }, "complete", "confirmed", record({ step: "confirmed", partySize: 2 }));
+
+    expect(judged).toEqual({ outcome: "booked", chosen: { partySize: 2, date: "2026-12-12", time: "19:00" }, summary: "Table for 2 on 2026-12-12 at 19:00 is booked on the practice site." });
+  });
+
+  it("checks the page's step before it looks at the record", () => {
+    expect(judgeReport(ready, "stop", "time", record())).toMatchObject({ outcome: "failed", summary: "The booking page did not end on the expected step." });
+    expect(judgeReport(ready, "stop", "confirmed", record())).toMatchObject({ outcome: "failed", summary: "The booking page went further than it should have." });
+  });
+
+  it("believes the report as before when no record can be read", () => {
+    expect(judgeReport(ready, "stop", "details", undefined)).toBe(ready);
+  });
+});
+
+describe("settledState", () => {
+  it("returns as soon as two reads in a row agree", async () => {
+    const reads = [null, record({ time: null }), record(), record(), record({ time: "20:00" })];
+    let at = 0;
+    const slept: number[] = [];
+
+    const state = await settledState(async () => reads[at++], async (ms) => void slept.push(ms));
+
+    expect(state).toEqual(record());
+    expect(slept).toEqual([SETTLE_INTERVAL_MS, SETTLE_INTERVAL_MS, SETTLE_INTERVAL_MS]);
+  });
+
+  it("gives up after two seconds and returns the last read", async () => {
+    let at = 0;
+    const slept: number[] = [];
+
+    const state = await settledState(async () => record({ updatedAt: at++ }), async (ms) => void slept.push(ms));
+
+    expect(slept.reduce((a, b) => a + b, 0)).toBe(SETTLE_MAX_MS);
+    expect(state?.updatedAt).toBe(SETTLE_MAX_MS / SETTLE_INTERVAL_MS);
+  });
+
+  it("reads a failing reader as no record", async () => {
+    const state = await settledState(async () => Promise.reject(new Error("down")), async () => undefined);
+
+    expect(state).toBeNull();
+  });
+
+  it("waits in real time when no sleep is given", async () => {
+    const started = Date.now();
+
+    await settledState(async () => null);
+
+    expect(Date.now() - started).toBeGreaterThanOrEqual(SETTLE_INTERVAL_MS - 20);
   });
 });
 

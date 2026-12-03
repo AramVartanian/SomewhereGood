@@ -1,30 +1,43 @@
 import "server-only";
 import { chromium, type Browser, type BrowserContext, type Frame, type Locator, type Page, type Route } from "playwright-core";
-import { REF_PATTERN, type ActionResult, type BrowserSession, type PageSnapshot } from "./browser";
+import { BrowserUnavailableError, REF_PATTERN, type ActionResult, type BrowserSession, type PageSnapshot } from "./browser";
 import { buildSnapshot, REF_ATTRIBUTE, safetyFingerprint, walkPage, type FrameWalk, type RawElement, type WalkRequest, type WalkResult } from "./snapshot";
 
 const ACTION_TIMEOUT_MS = 10_000;
 /** How long to wait for the page to go quiet after an action before reading it anyway. */
 const SETTLE_TIMEOUT_MS = 1_500;
+/** No single call into the browser may take longer than this; past it the browser is shut down. */
+export const HARD_TIMEOUT_MS = 15_000;
+/** How long shutting the browser down may take before we stop waiting for it. */
+const CLOSE_TIMEOUT_MS = 5_000;
 const NO_CONTENT = 204;
 
 const CHANGED = "The page changed since it was read, so nothing was done. Read the page again.";
 const UNKNOWN = "No element with that ref is on the page. Read the page again.";
 const TIMED_OUT = "The control did not respond in time. It may be hidden or covered.";
 const FAILED = "The action could not be carried out.";
+const STOPPED = "The browser did not answer in time and was stopped.";
 
-export class BrowserUnavailableError extends Error {
-  constructor(detail: string) {
-    super(detail);
-    this.name = "BrowserUnavailableError";
-  }
-}
+export { BrowserUnavailableError };
 
 export interface SessionOptions {
   /** The only origin the browser may talk to. */
   origin: string;
   /** Decides page and frame navigations; the guard's allowUrl in production. */
   allowNavigation: (url: string) => boolean;
+  /** Cap for one call into the browser; HARD_TIMEOUT_MS unless a test shortens it. */
+  hardTimeoutMs?: number;
+}
+
+function waitAtMost(work: Promise<unknown>, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    const finish = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    work.then(finish, finish);
+  });
 }
 
 /**
@@ -98,6 +111,7 @@ class PlaywrightSession implements BrowserSession {
   private nextRef = 0;
   private frames = new Map<string, Frame>();
   private fingerprints = new Map<string, string>();
+  private stopped = false;
 
   constructor(
     private readonly browser: Browser,
@@ -108,7 +122,7 @@ class PlaywrightSession implements BrowserSession {
 
   async goto(url: string): Promise<void> {
     if (!this.options.allowNavigation(url)) throw new Error("Navigation refused: address is not allowed");
-    await this.page.goto(url, { waitUntil: "domcontentloaded" });
+    await this.bounded(() => this.page.goto(url, { waitUntil: "domcontentloaded" }));
     await this.settle();
   }
 
@@ -144,10 +158,35 @@ class PlaywrightSession implements BrowserSession {
   }
 
   async close(): Promise<void> {
+    if (this.stopped) return;
+    this.stopped = true;
+    // A page stuck in a loop can keep the context from closing; the browser is closed either way.
+    await waitAtMost(this.context.close(), CLOSE_TIMEOUT_MS);
+    await waitAtMost(this.browser.close(), CLOSE_TIMEOUT_MS);
+  }
+
+  /**
+   * Races one call into the browser against the hard timeout. A page stuck in
+   * a script never answers an evaluate, so on expiry the browser is shut down
+   * and the call fails; the run ends with a browser error instead of hanging.
+   */
+  private async bounded<T>(work: () => Promise<T>): Promise<T> {
+    if (this.stopped) throw new BrowserUnavailableError(STOPPED);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expiry = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        this.stopped = true;
+        void waitAtMost(this.browser.close(), CLOSE_TIMEOUT_MS);
+        reject(new BrowserUnavailableError(STOPPED));
+      }, this.options.hardTimeoutMs ?? HARD_TIMEOUT_MS);
+    });
+    const running = work();
+    // Once the browser is shut down the losing call rejects too; that rejection is already answered.
+    running.catch(() => undefined);
     try {
-      await this.context.close();
+      return await Promise.race([running, expiry]);
     } finally {
-      await this.browser.close();
+      clearTimeout(timer);
     }
   }
 
@@ -158,22 +197,22 @@ class PlaywrightSession implements BrowserSession {
     try {
       const parentRef = isMain ? null : await this.frameRef(frame);
       if (!isMain && parentRef === null) return null;
-      const walk = await frame.evaluate<WalkResult>(pageExpression({ start: this.nextRef }));
+      const walk = await this.bounded(() => frame.evaluate<WalkResult>(pageExpression({ start: this.nextRef })));
       this.nextRef = walk.next;
       return { walk, parentRef };
     } catch (error: unknown) {
       // A frame that navigated or went away mid-read is left out; the next snapshot picks it up.
-      if (isMain) throw error;
+      if (isMain || error instanceof BrowserUnavailableError) throw error;
       return null;
     }
   }
 
   private async frameRef(frame: Frame): Promise<string | null> {
-    const element = await frame.frameElement();
+    const element = await this.bounded(() => frame.frameElement());
     try {
-      return await element.getAttribute(REF_ATTRIBUTE);
+      return await this.bounded(() => element.getAttribute(REF_ATTRIBUTE));
     } finally {
-      await element.dispose();
+      await element.dispose().catch(() => undefined);
     }
   }
 
@@ -186,10 +225,11 @@ class PlaywrightSession implements BrowserSession {
     const frame = REF_PATTERN.test(ref) ? this.frames.get(ref) : undefined;
     if (!frame) return { ok: false, detail: UNKNOWN };
     try {
-      const current = await frame.evaluate<RawElement | null>(pageExpression({ describe: ref }));
+      const current = await this.bounded(() => frame.evaluate<RawElement | null>(pageExpression({ describe: ref })));
       if (!current || safetyFingerprint(current) !== this.fingerprints.get(ref)) return { ok: false, detail: CHANGED };
-      await run(frame.locator(`[${REF_ATTRIBUTE}="${ref}"]`));
+      await this.bounded(() => run(frame.locator(`[${REF_ATTRIBUTE}="${ref}"]`)));
     } catch (error: unknown) {
+      if (error instanceof BrowserUnavailableError) throw error;
       // Playwright's message can quote page text, so the model gets a fixed sentence instead.
       return { ok: false, detail: error instanceof Error && error.name === "TimeoutError" ? TIMED_OUT : FAILED };
     }

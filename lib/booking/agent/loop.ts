@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { ModelTurn, TurnHooks } from "@/lib/agent/loop";
-import type { BookingErrorCode, BookingEvent, BookingOutcome, BookingResult, BookingTask, BookingWish } from "@/lib/booking/types";
-import type { ActionResult, BrowserSession, PageSnapshot } from "./browser";
+import { settledState, type Sleep } from "@/lib/booking/practice/settle";
+import type { BookingErrorCode, BookingEvent, BookingResult, BookingTask, PracticeState } from "@/lib/booking/types";
+import { BROWSER_ERROR_NAME, type ActionResult, type BrowserSession, type PageSnapshot } from "./browser";
 import { allowUrl, checkAction, isSafetyRefusal, type GuardAction } from "./guard";
 import { BOOKING_NUDGE_MESSAGE, buildTaskMessage, pageResult } from "./prompt";
 import { actionText, FAILED_SUMMARY, refusedText, STEP_TEXT, visitorSummary } from "./steps";
@@ -19,6 +20,7 @@ import {
   TOOL_REPORT_READY,
   TOOL_SELECT,
 } from "./tools";
+import { judgeReport, type Report } from "./verify";
 
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
 type ToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
@@ -38,6 +40,13 @@ export interface BookingDeps {
   /** The app's own origin, for example http://localhost:4747. */
   origin: string;
   now: () => Date;
+  /**
+   * Reads what the practice site recorded for a run. When given, a finished
+   * run is judged from that record and `chosen` is taken from it.
+   */
+  readState?: (runId: string) => Promise<PracticeState | null>;
+  /** Waits between reads of the record; real time unless a test replaces it. */
+  sleep?: Sleep;
 }
 
 /** Counters an evaluation needs on top of the shared result. */
@@ -73,11 +82,6 @@ export class BookingFailure extends Error {
 }
 
 type Emit = (event: BookingEvent) => void;
-
-type Report =
-  | { outcome: "ready" | "booked"; chosen: BookingWish; summary: string }
-  | { outcome: "blocked"; summary: string }
-  | { outcome: "failed"; summary: string };
 
 interface RunContext {
   task: BookingTask;
@@ -179,7 +183,7 @@ function runReport(block: ToolUseBlock, ctx: RunContext): ToolOutcome {
     const parsed = blockedInput.safeParse(block.input);
     if (!parsed.success) return { result: toolResult(block.id, `Invalid report: ${parsed.error.issues[0]?.message}`, true), report: null };
     const summary = visitorSummary(parsed.data.summary, "This table could not be set up.");
-    return { result: toolResult(block.id, "Reported."), report: { outcome: "blocked", summary } };
+    return { result: toolResult(block.id, "Reported."), report: { outcome: "blocked", reason: parsed.data.reason, summary } };
   }
   const outcome = block.name === TOOL_REPORT_READY ? "ready" : "booked";
   const wanted = ctx.task.mode === "stop" ? "ready" : "booked";
@@ -229,7 +233,8 @@ async function converse(ctx: RunContext, modelTurn: ModelTurn, signal: AbortSign
     const message = await modelTurn(messages, NO_HOOKS, signal);
     ctx.counters.turns += 1;
     addUsage(ctx.counters, message);
-    if (message.stop_reason === "refusal" || message.stop_reason === "max_tokens") return { outcome: "failed", summary: FAILED_SUMMARY.declined };
+    if (message.stop_reason === "refusal") return { outcome: "failed", summary: FAILED_SUMMARY.declined };
+    if (message.stop_reason === "max_tokens") return { outcome: "failed", summary: FAILED_SUMMARY.cutOff };
 
     const toolUses = message.content.filter((b): b is ToolUseBlock => b.type === "tool_use");
     messages.push({ role: "assistant", content: message.content });
@@ -247,21 +252,21 @@ async function converse(ctx: RunContext, modelTurn: ModelTurn, signal: AbortSign
   return { outcome: "failed", summary: FAILED_SUMMARY.noReport };
 }
 
-const EXPECTED_STEP: Record<"ready" | "booked", string> = { ready: "details", booked: "confirmed" };
-
-/** Never take the model's word for it: read the page once more and compare its step with the report. */
-async function verify(report: Report, ctx: RunContext): Promise<Report> {
+/**
+ * Never take the model's word for it. The site's record is read first, until
+ * it stops changing, which also gives the page's last reports time to arrive;
+ * then the page is read once more and both are held against the report.
+ */
+async function verify(report: Report, ctx: RunContext, deps: BookingDeps): Promise<Report> {
   if (report.outcome === "failed") return report;
   const stepId = "verify";
   const text = report.outcome === "booked" ? STEP_TEXT.verifyBooked : STEP_TEXT.verifyReady;
   ctx.emit({ type: "step", id: stepId, text, status: "active" });
+  const { readState } = deps;
+  const record = readState ? await settledState(() => readState(ctx.task.runId), deps.sleep) : undefined;
   ctx.snapshot = await ctx.session.snapshot();
   ctx.emit({ type: "step", id: stepId, text, status: "done" });
-
-  const step = ctx.snapshot.step;
-  if (ctx.task.mode === "stop" && step === "confirmed") return { outcome: "failed", summary: FAILED_SUMMARY.confirmed };
-  if (report.outcome === "blocked") return report;
-  return step === EXPECTED_STEP[report.outcome] ? report : { outcome: "failed", summary: FAILED_SUMMARY.wrongStep };
+  return judgeReport(report, ctx.task.mode, ctx.snapshot.step, record);
 }
 
 function mapError(error: unknown, stats: RunStats): BookingFailure {
@@ -269,6 +274,7 @@ function mapError(error: unknown, stats: RunStats): BookingFailure {
   if (error instanceof Anthropic.APIUserAbortError) return new BookingFailure("timeout", "Request aborted", stats);
   if (error instanceof Anthropic.RateLimitError) return new BookingFailure("rate_limited", "Model API rate limit", stats);
   if (error instanceof Anthropic.APIError) return new BookingFailure("ai_unavailable", `Model API error ${error.status ?? ""}`.trim(), stats);
+  if (error instanceof Error && error.name === BROWSER_ERROR_NAME) return new BookingFailure("browser_unavailable", error.message, stats);
   if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return new BookingFailure("timeout", error.message, stats);
   return new BookingFailure("internal", error instanceof Error ? error.message : "Unknown error", stats);
 }
@@ -282,14 +288,15 @@ async function closeSession(session: BrowserSession): Promise<void> {
 }
 
 function toResult(report: Report, stats: RunStats): BookingRunResult {
-  const outcome: BookingOutcome = report.outcome;
   const chosen = report.outcome === "ready" || report.outcome === "booked" ? report.chosen : null;
-  return { outcome, chosen, summary: report.summary, ...stats };
+  const blockedReason = report.outcome === "blocked" ? report.reason : null;
+  return { outcome: report.outcome, chosen, blockedReason, summary: report.summary, ...stats };
 }
 
 /**
  * Runs one booking on a practice site: open the page, let the model act on it
- * through guarded tools, then check the page itself before believing the report.
+ * through guarded tools, then check the page itself, and the site's record when
+ * it can be read, before believing the report.
  * Agent-side failures come back as outcome "failed"; a broken run (timeout,
  * no browser, model API down) throws a BookingFailure carrying its counters.
  */
@@ -319,7 +326,7 @@ export async function runBooking(task: BookingTask, emit: Emit, deps: BookingDep
     await session.goto(entry);
     const ctx: RunContext = { task, emit, session, counters, snapshot: await session.snapshot(), checkTime };
     emit({ type: "step", id: "open", text: STEP_TEXT.open, status: "done" });
-    const report = await verify(await converse(ctx, deps.modelTurn, runSignal), ctx);
+    const report = await verify(await converse(ctx, deps.modelTurn, runSignal), ctx, deps);
     return toResult(report, stats());
   } catch (error: unknown) {
     throw mapError(error, stats());

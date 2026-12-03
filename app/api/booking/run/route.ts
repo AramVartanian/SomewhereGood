@@ -4,9 +4,11 @@ import { z } from "zod";
 import { allowUrl } from "@/lib/booking/agent/guard";
 import { BookingFailure, runBooking } from "@/lib/booking/agent/loop";
 import { bookingTurn } from "@/lib/booking/agent/model";
+import { pinnedOrigin } from "@/lib/booking/agent/origin";
 import { openPlaywrightSession } from "@/lib/booking/agent/playwrightSession";
 import { encodeBookingEvent } from "@/lib/booking/agent/sse";
-import { PRACTICE_SITES, type BookingErrorCode, type BookingEvent, type BookingTask } from "@/lib/booking/types";
+import { readPracticeState } from "@/lib/booking/practice/stateStore";
+import { PRACTICE_SITES, type BookingErrorCode, type BookingEvent, type BookingTask, type PracticeState } from "@/lib/booking/types";
 import { practiceSitesEnabled } from "@/lib/env";
 import { aiEnabled, checkBookingRun, clientIp } from "@/lib/ratelimit";
 
@@ -58,9 +60,26 @@ function errorStream(code: BookingErrorCode, status: number, retryAfterS = 0): R
   return new Response(body, { status, headers });
 }
 
+function notFound(): Response {
+  return new Response(null, { status: 404, headers: { "X-Robots-Tag": "noindex" } });
+}
+
+/** The site's record, read in process from the store the state route writes to. A store error reads as no record. */
+async function readRecord(runId: string): Promise<PracticeState | null> {
+  try {
+    return await readPracticeState(runId);
+  } catch (error: unknown) {
+    console.error("practice state read failed", { detail: error instanceof Error ? error.message : String(error) });
+    return null;
+  }
+}
+
 export async function POST(req: NextRequest) {
   // Practice sites and this route do not exist unless switched on, and never on production.
-  if (!practiceSitesEnabled()) return new Response(null, { status: 404, headers: { "X-Robots-Tag": "noindex" } });
+  if (!practiceSitesEnabled()) return notFound();
+  // The browser is only ever sent to this machine or this deployment, whatever the Host header says.
+  const origin = pinnedOrigin(req.url, { VERCEL_URL: process.env.VERCEL_URL, VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL });
+  if (!origin) return notFound();
 
   // Kill switch: AI_ENABLED=false turns every model call off without a deploy.
   if (!aiEnabled(process.env.AI_ENABLED)) return errorStream("ai_unavailable", 503);
@@ -79,7 +98,6 @@ export async function POST(req: NextRequest) {
 
   const { site, seed, date, time, partySize, mode } = parsed.data;
   const task: BookingTask = { site, runId: randomUUID(), seed, wish: { date, time, partySize }, mode };
-  const origin = new URL(req.url).origin;
   const stream = new ReadableStream<Uint8Array>({
     start: (controller) => streamRun(task, origin, controller, req.signal),
   });
@@ -101,6 +119,8 @@ async function streamRun(task: BookingTask, origin: string, controller: Readable
   // SSE comment lines are ignored by clients; they only keep the connection open.
   const heartbeat = setInterval(() => send(HEARTBEAT), HEARTBEAT_MS);
 
+  // The run id is made on the server; the page gets it first so it can show what the site recorded.
+  emit({ type: "run", runId: task.runId, site: task.site });
   try {
     const result = await runBooking(
       task,
@@ -110,6 +130,7 @@ async function streamRun(task: BookingTask, origin: string, controller: Readable
         openSession: () => openPlaywrightSession({ origin, allowNavigation: (url) => allowUrl(url, origin) }),
         origin,
         now: () => new Date(),
+        readState: readRecord,
       },
       clientSignal,
     );

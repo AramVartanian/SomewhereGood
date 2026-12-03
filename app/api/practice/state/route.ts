@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { emptyState, isValidRunId, mergeState, practiceKey, practicePostSchema, PRACTICE_STATE_TTL_S } from "@/lib/booking/practice/state";
+import { readPracticeState } from "@/lib/booking/practice/stateStore";
 import type { PracticeState } from "@/lib/booking/types";
 import { practiceSitesEnabled } from "@/lib/env";
 import { check, clientIp } from "@/lib/ratelimit";
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const runId = req.nextUrl.searchParams.get("run");
   if (!isValidRunId(runId)) return answer({ error: "Invalid run" }, 400);
 
-  const state = await kv().get<PracticeState>(practiceKey(runId));
+  const state = await readPracticeState(runId);
   return state ? answer(state, 200) : answer({ error: "Not found" }, 404);
 }
 

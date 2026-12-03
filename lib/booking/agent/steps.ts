@@ -22,6 +22,9 @@ export const STEP_TEXT = {
 export const FAILED_SUMMARY = {
   noReport: "The booking could not be set up in the steps allowed.",
   declined: "The assistant could not continue with this booking.",
+  cutOff: "The assistant's reply was cut off before the booking was set up.",
+  noRecord: "The booking site has no record of this run, so the booking could not be confirmed.",
+  incompleteRecord: "The booking site did not record a party size, date and time for this booking.",
   wrongStep: "The booking page did not end on the expected step.",
   confirmed: "The booking page went further than it should have.",
 } as const;

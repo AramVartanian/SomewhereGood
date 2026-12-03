@@ -98,10 +98,16 @@ export interface BookingTask {
 
 export type BookingOutcome = "ready" | "booked" | "blocked" | "failed";
 
+/** Why a booking could not go ahead, as the agent reports it. */
+export const BLOCKED_REASONS = ["sold_out", "closed_day", "party_too_large", "page_problem", "refused"] as const;
+export type BlockedReason = (typeof BLOCKED_REASONS)[number];
+
 export interface BookingResult {
   outcome: BookingOutcome;
-  /** The slot the agent ended on, which may differ from the wish when it was sold out. */
+  /** The slot the run ended on, which may differ from the wish when it was sold out. Taken from the site's record when one can be read. */
   chosen: BookingWish | null;
+  /** Null unless the outcome is "blocked". */
+  blockedReason: BlockedReason | null;
   /** One plain sentence for the visitor. */
   summary: string;
   steps: number;
@@ -114,6 +120,8 @@ export interface BookingResult {
 export type BookingErrorCode = "ai_unavailable" | "rate_limited" | "invalid_request" | "not_allowed" | "browser_unavailable" | "timeout" | "internal";
 
 export type BookingEvent =
+  /** First event of a stream: the server-made run id, so a page can show what the site recorded. */
+  | { type: "run"; runId: string; site: PracticeSiteId }
   | { type: "step"; id: string; text: string; status: "active" | "done" | "refused" }
   | { type: "result"; result: BookingResult }
   | { type: "error"; code: BookingErrorCode; message: string }

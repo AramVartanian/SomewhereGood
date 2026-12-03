@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { BLOCKED_REASONS, type BlockedReason } from "@/lib/booking/types";
 import { REF_PATTERN } from "./browser";
 
 export const TOOL_READ = "read_page";
@@ -10,8 +11,7 @@ export const TOOL_REPORT_READY = "report_ready";
 export const TOOL_REPORT_BOOKED = "report_booked";
 export const TOOL_REPORT_BLOCKED = "report_blocked";
 
-export const BLOCKED_REASONS = ["sold_out", "closed_day", "party_too_large", "page_problem", "refused"] as const;
-export type BlockedReason = (typeof BLOCKED_REASONS)[number];
+export { BLOCKED_REASONS, type BlockedReason };
 
 const MAX_FILL_CHARS = 200;
 const MAX_SUMMARY_CHARS = 400;

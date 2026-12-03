@@ -68,6 +68,10 @@ const HOME_WITH_STEP = `<!doctype html><html><body><main data-step="start"><h1>C
 const DETAILS_FRAME = `<!doctype html><html><body><section data-step="details"><h2>Your details</h2>
 <label for="n">Full name</label><input id="n" autocomplete="name" data-personal="name"></section></body></html>`;
 
+/** A page whose button never returns: its script spins for good once pressed. */
+const STUCK_PAGE = `<!doctype html><html><body><main data-step="party"><h2>How many guests?</h2>
+<button onclick="for (;;) {}">2 guests</button></main></body></html>`;
+
 interface Fixture {
   server: Server;
   origin: string;
@@ -122,6 +126,7 @@ describe.skipIf(!process.env.BROWSER_TESTS)("playwright session", { timeout: TES
       if (path === "/practice/widget") return widgetPage(other.origin);
       if (path === "/practice/widget/frame") return FRAME_PAGE;
       if (path === "/practice/widget-home") return HOME_WITH_STEP;
+      if (path === "/practice/stuck") return STUCK_PAGE;
       if (path === "/practice/widget/frame-details") return DETAILS_FRAME;
       if (path === "/outside") return "<h1>Outside the practice sites</h1>";
       return null;
@@ -252,6 +257,21 @@ describe.skipIf(!process.env.BROWSER_TESTS)("playwright session", { timeout: TES
     expect(snapshot.step).toBe("details");
     expect(snapshot.text.split("\n").slice(0, 2)).toEqual(["Page: /practice/widget-home", "Step: details"]);
     expect(snapshot.text).toContain('frame "Book a table" at /practice/widget/frame-details:');
+  });
+
+  it("stops the browser and fails the call when a page hangs in a script", async () => {
+    const hardTimeoutMs = 2_000;
+    session = await openPlaywrightSession({ origin: app.origin, allowNavigation: (url) => allowUrl(url, app.origin), hardTimeoutMs });
+    await session.goto(`${app.origin}/practice/stuck`);
+    const snapshot = await session.snapshot();
+    const started = Date.now();
+
+    const stuck = session.click(refOf(snapshot, "2 guests")).then(() => session?.snapshot());
+
+    await expect(stuck).rejects.toMatchObject({ name: "BrowserUnavailableError" });
+    expect(Date.now() - started).toBeLessThan(hardTimeoutMs * 3);
+    await expect(session.snapshot()).rejects.toMatchObject({ name: "BrowserUnavailableError" });
+    await expect(session.close()).resolves.toBeUndefined();
   });
 
   it("holds the guard end to end: no personal input and no confirm, whatever the model asks", async () => {
