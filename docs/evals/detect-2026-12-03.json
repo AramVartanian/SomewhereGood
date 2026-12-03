@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-03",
+  "rows": [
+    {
+      "name": "Hiltl",
+      "expected": "aleno",
+      "got": "aleno",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Kronenhalle",
+      "expected": "aleno",
+      "got": "aleno",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Widder Hotel",
+      "expected": "aleno",
+      "got": "aleno",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Storchen",
+      "expected": "aleno",
+      "got": "aleno",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Clouds",
+      "expected": "aleno",
+      "got": "could not read the site",
+      "hasLink": false,
+      "verdict": "unreadable"
+    },
+    {
+      "name": "Brasserie Lipp",
+      "expected": "aleno",
+      "got": "aleno",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Bodega Española",
+      "expected": "aleno",
+      "got": "aleno",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Kindli",
+      "expected": "foratable",
+      "got": "foratable",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Restaurant Markthalle",
+      "expected": "foratable",
+      "got": "foratable",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Zunfthaus zur Waag",
+      "expected": "foratable",
+      "got": "foratable",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Zum Königstuhl",
+      "expected": "guestplan",
+      "got": "guestplan",
+      "hasLink": true,
+      "verdict": "right"
+    },
+    {
+      "name": "Zeughauskeller",
+      "expected": "none or contact",
+      "got": "contact",
+      "hasLink": false,
+      "verdict": "right"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ const serverSchema = z.object({
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
   ADMIN_PASSWORD: z.string().min(8).optional(),
   PLAN_FIXTURES: z.enum(["0", "1"]).default("0"),
+  PRACTICE_SITES: z.enum(["0", "1"]).default("0"),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;
@@ -35,4 +36,12 @@ export function serverEnv(): ServerEnv {
 
 export function isFixtureMode(): boolean {
   return process.env.PLAN_FIXTURES === "1";
+}
+
+/**
+ * The practice booking sites and the browser agent that books on them are test
+ * tools. They are off unless asked for, and never served from production.
+ */
+export function practiceSitesEnabled(): boolean {
+  return process.env.PRACTICE_SITES === "1" && process.env.VERCEL_ENV !== "production";
 }

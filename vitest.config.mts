@@ -9,14 +9,24 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["tests/unit/**/*.test.ts"],
+    include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
     environment: "node",
     coverage: {
       provider: "v8",
       reporter: ["text"],
       include: ["lib/**/*.ts"],
       // Thin wrappers around external services and the e2e fixture replay.
-      exclude: ["lib/db/**", "lib/redis.ts", "lib/ratelimit.ts", "lib/agent/model.ts", "lib/plan/fixture.ts", "lib/searches.ts"],
+      exclude: [
+        "lib/db/**",
+        "lib/redis.ts",
+        "lib/ratelimit.ts",
+        "lib/agent/model.ts",
+        "lib/plan/fixture.ts",
+        "lib/searches.ts",
+        // The model API wrapper and the real browser, covered by tests/integration with BROWSER_TESTS=1.
+        "lib/booking/agent/model.ts",
+        "lib/booking/agent/playwrightSession.ts",
+      ],
       thresholds: { lines: 80, functions: 80, branches: 75, statements: 80 },
     },
   },

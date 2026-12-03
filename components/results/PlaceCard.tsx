@@ -6,7 +6,9 @@ import { track } from "@/lib/analytics";
 import type { PlanPlace } from "@/lib/plan/types";
 import { legChip } from "@/lib/routes/describe";
 import type { RouteLeg } from "@/lib/routes/types";
+import { isBookable } from "@/lib/booking/wish";
 import type { SendFn } from "./ChatPanel";
+import { ReserveButton, ReservePanel, useReserve, type ReserveContext } from "./Reserve";
 
 interface PlaceCardProps {
   place: PlanPlace;
@@ -17,6 +19,8 @@ interface PlaceCardProps {
   isNew: boolean;
   onTogglePin: (id: string) => void;
   onFocus: (id: string) => void;
+  /** The saved plan and what to book, for the Reserve lookup. */
+  reserve: ReserveContext;
   /** First card loads its photo eagerly for LCP. */
   priority?: boolean;
 }
@@ -71,8 +75,9 @@ function OpenStatus({ place, dayName }: { place: PlanPlace; dayName: string }) {
   );
 }
 
-export function PlaceCard({ place, dayName, leg, pinned, isNew, onTogglePin, onFocus, priority = false }: PlaceCardProps) {
+export function PlaceCard({ place, dayName, leg, pinned, isNew, onTogglePin, onFocus, reserve, priority = false }: PlaceCardProps) {
   const photoAuthor = place.photo?.authors[0] ?? null;
+  const booking = useReserve(place.id, reserve);
   return (
     <article
       id={`card-${place.id}`}
@@ -165,7 +170,9 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, onTogglePin, onF
               Website
             </a>
           )}
+          {isBookable(place) && <ReserveButton onClick={booking.start} busy={booking.state.phase === "checking"} />}
         </div>
+        <ReservePanel state={booking.state} placeId={place.id} placeName={place.name} wish={reserve.wish} />
       </div>
     </article>
   );

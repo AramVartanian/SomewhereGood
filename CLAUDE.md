@@ -24,6 +24,8 @@ Next.js App Router, TypeScript, Tailwind, Anthropic SDK (tool use), Google Place
 - `AI_ENABLED` (kill switch: `false` turns planning off without a deploy; on by default)
 - `PLAN_RATE_LIMIT_PER_HOUR` (plans per visitor per hour, default 10)
 - `PLAN_DAILY_CAP` (plans per day across all visitors, default 500)
+- `PRACTICE_SITES` (`1` serves the practice booking sites and the browser agent; local and tests only, refused on Vercel production)
+- `BOOKING_RATE_LIMIT_PER_HOUR` (booking system lookups per visitor per hour, default 30)
 
 Keep `.env.example` up to date. Never commit real keys.
 
