@@ -58,8 +58,8 @@ function PlanningFor({ request, ownWords, chips }: { request: string; ownWords: 
       {chips.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {chips.map((chip) => (
-            <li key={chip} className="rounded-md bg-red-soft px-3.5 py-1.5 text-sm font-medium text-red">
-              {chip}
+            <li key={chip} className="pill bg-red-soft text-sm font-medium text-red [--h:2rem]">
+              <span>{chip}</span>
             </li>
           ))}
         </ul>

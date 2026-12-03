@@ -240,3 +240,69 @@ body::before {
     padding-bottom: 6rem;
   }
 }
+
+/*
+ * Pills (chips, tags, map labels). Geometry from _standards/pills.md:
+ * a real radius of half the height, text pushed in by r x (1 - pi/4) because the round end
+ * cuts the corners away, and icons centred on the round end. Text must sit in an element.
+ */
+@layer components {
+  .pill {
+    --h: 2.25rem;
+    --r: calc(var(--h) / 2);
+    --pad: 1em;
+    --icon: 0.875rem;
+    --bw: 0px; /* border width, so the spacing is measured from the outer edge */
+    --text-edge: calc(var(--pad) + var(--r) * 0.2146 - var(--bw));
+    --icon-edge: calc(var(--r) - var(--icon) / 2 - var(--bw));
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    height: var(--h);
+    padding-inline: 0;
+    border-radius: var(--r);
+    white-space: nowrap;
+  }
+  .pill-sm {
+    --h: 1.75rem;
+    --pad: 0.75em;
+    --icon: 0.75rem;
+  }
+  .pill-xs {
+    --h: 1.375rem;
+    --pad: 0.5em;
+    --icon: 0.6875rem;
+    font-variant-numeric: tabular-nums; /* minutes on map labels keep one width */
+  }
+  .pill.border {
+    --bw: 1px;
+  }
+  .pill > * {
+    --edge: var(--text-edge);
+  }
+  .pill > svg {
+    --edge: var(--icon-edge);
+    width: var(--icon);
+    height: var(--icon);
+    flex: none;
+  }
+  .pill > :first-child {
+    margin-inline-start: var(--edge);
+  }
+  .pill > :last-child {
+    margin-inline-end: var(--edge);
+  }
+  /* On touch screens a small pill still gets a 44px tall tap area. */
+  @media (pointer: coarse) {
+    button.pill::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: 50%;
+      height: max(100%, 44px);
+      transform: translateY(-50%);
+    }
+  }
+}
