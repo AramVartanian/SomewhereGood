@@ -1,4 +1,5 @@
 import type { PageSnapshot, SnapshotElement, SnapshotOption } from "./browser";
+import { PRACTICE_STEPS, type PracticeStep } from "@/lib/booking/types";
 import { personalKind } from "./guard";
 
 /**
@@ -382,12 +383,28 @@ function capLines(lines: string[]): { text: string; truncated: boolean } {
   return { text: [...kept, note].join("\n"), truncated: true };
 }
 
+function stepRank(step: string): number {
+  return PRACTICE_STEPS.indexOf(step as PracticeStep);
+}
+
+/**
+ * The step of the booking flow. The flow may live in an iframe while the page
+ * around it carries a step of its own (the widget site's homepage says "start"),
+ * so the furthest known step among the page and its frames is the flow's step.
+ * A step outside the known list only counts when nothing known is there.
+ */
+function flowStep(main: FrameWalk, frames: readonly FrameWalk[]): string | null {
+  const steps = [main, ...frames.filter((f) => f !== main)].flatMap((f) => (f.walk.step === null ? [] : [f.walk.step]));
+  const known = steps.filter((s) => stepRank(s) !== -1);
+  if (known.length === 0) return steps[0] ?? null;
+  return known.reduce((best, next) => (stepRank(next) > stepRank(best) ? next : best));
+}
+
 /** Joins the walks of the top page and its same-origin frames into one snapshot. */
 export function buildSnapshot(frames: FrameWalk[]): PageSnapshot {
   const main = frames.find((f) => f.parentRef === null);
   if (!main) return { path: "", step: null, text: "Page: (nothing readable)", elements: [], truncated: false };
-  // The flow container may live in an iframe (the widget site), so a frame's step wins over none.
-  const step = main.walk.step ?? frames.map((f) => f.walk.step).find((s) => s !== null) ?? null;
+  const step = flowStep(main, frames);
   const elements = frames.flatMap((f) => f.walk.items.flatMap((item) => (item.kind === "element" ? [toSnapshotElement(item.element)] : [])));
   const header = [`Page: ${main.walk.path}`, `Step: ${step ?? "unknown"}`];
   const { text, truncated } = capLines([...header, ...frameLines(main, frames, "")]);

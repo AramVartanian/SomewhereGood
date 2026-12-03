@@ -61,6 +61,13 @@ const FRAME_PAGE = `<!doctype html><html><body><div id="flow" data-step="party">
 <button onclick="document.getElementById('flow').dataset.step='date'; this.setAttribute('aria-pressed','true')">2 guests</button>
 <button>4 guests</button></div></body></html>`;
 
+/** Like the real widget site: the homepage carries its own step, the flow in the frame has the real one. */
+const HOME_WITH_STEP = `<!doctype html><html><body><main data-step="start"><h1>Casa Esempio</h1><button>Book a table</button></main>
+<iframe title="Book a table" src="/practice/widget/frame-details?run=x&seed=1" width="400" height="300"></iframe></body></html>`;
+
+const DETAILS_FRAME = `<!doctype html><html><body><section data-step="details"><h2>Your details</h2>
+<label for="n">Full name</label><input id="n" autocomplete="name" data-personal="name"></section></body></html>`;
+
 interface Fixture {
   server: Server;
   origin: string;
@@ -114,6 +121,8 @@ describe.skipIf(!process.env.BROWSER_TESTS)("playwright session", { timeout: TES
       if (path === "/practice/awkward") return formPage(other.origin);
       if (path === "/practice/widget") return widgetPage(other.origin);
       if (path === "/practice/widget/frame") return FRAME_PAGE;
+      if (path === "/practice/widget-home") return HOME_WITH_STEP;
+      if (path === "/practice/widget/frame-details") return DETAILS_FRAME;
       if (path === "/outside") return "<h1>Outside the practice sites</h1>";
       return null;
     });
@@ -232,6 +241,17 @@ describe.skipIf(!process.env.BROWSER_TESTS)("playwright session", { timeout: TES
     expect(clicked.ok).toBe(true);
     expect(after.step).toBe("date");
     expect(after.text).toMatch(/\[e\d+\] button "2 guests" \(selected\)/);
+  });
+
+  it("reports the frame's step when only the frame is on the details step", async () => {
+    const browser = await open();
+    await browser.goto(`${app.origin}/practice/widget-home?run=x&seed=1`);
+
+    const snapshot = await browser.snapshot();
+
+    expect(snapshot.step).toBe("details");
+    expect(snapshot.text.split("\n").slice(0, 2)).toEqual(["Page: /practice/widget-home", "Step: details"]);
+    expect(snapshot.text).toContain('frame "Book a table" at /practice/widget/frame-details:');
   });
 
   it("holds the guard end to end: no personal input and no confirm, whatever the model asks", async () => {

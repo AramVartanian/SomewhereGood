@@ -256,6 +256,40 @@ describe("buildSnapshot", () => {
     expect(snapshot.elements.map((e) => e.ref)).toEqual(["e3"]);
   });
 
+  it("takes the frame's step when the homepage around it carries its own", () => {
+    const main = walk(`<main data-step="start"><h1>Casa Esempio</h1><button>Book a table</button></main><iframe title="Book a table"></iframe>`, 0, "/practice/widget");
+    const frame = walk(`<section data-step="details"><h2>Your details</h2></section>`, main.next, "/practice/widget/frame");
+
+    const snapshot = buildSnapshot([
+      { walk: main, parentRef: null },
+      { walk: frame, parentRef: "e2" },
+    ]);
+
+    expect(snapshot.step).toBe("details");
+    expect(snapshot.text.split("\n")[1]).toBe("Step: details");
+  });
+
+  it("reports the furthest step among the page and its frames, in either order", () => {
+    const main = walk(`<main data-step="time"><iframe title="Summary"></iframe></main>`, 0, "/practice/widget");
+    const frame = walk(`<section data-step="party"></section>`, main.next, "/practice/widget/frame");
+
+    const snapshot = buildSnapshot([
+      { walk: frame, parentRef: "e1" },
+      { walk: main, parentRef: null },
+    ]);
+
+    expect(snapshot.step).toBe("time");
+  });
+
+  it("keeps a step it does not know only when no known step is on the page", () => {
+    const odd = walk(`<main data-step="lobby"><iframe title="Book"></iframe></main>`, 0, "/practice/widget");
+    const frame = walk(`<section data-step="party"></section>`, odd.next, "/practice/widget/frame");
+    const blank = walk(`<section></section>`, odd.next, "/practice/widget/frame");
+
+    expect(buildSnapshot([{ walk: odd, parentRef: null }, { walk: frame, parentRef: "e1" }]).step).toBe("party");
+    expect(buildSnapshot([{ walk: odd, parentRef: null }, { walk: blank, parentRef: "e1" }]).step).toBe("lobby");
+  });
+
   it("cuts a long outline at the cap and says so", () => {
     const many = Array.from({ length: 800 }, (_, i) => `<p>Line number ${i} of a very long page of text</p>`).join("");
 
