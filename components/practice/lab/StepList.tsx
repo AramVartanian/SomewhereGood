@@ -18,7 +18,7 @@ interface StatusLook {
 const STATUS_LOOK: Record<LabStepStatus, StatusLook> = {
   active: { icon: LoaderCircle, word: "in progress", iconClass: "animate-spin text-neutral-700 motion-reduce:animate-none", rowClass: "text-neutral-900" },
   done: { icon: Check, word: "done", iconClass: "text-neutral-500", rowClass: "text-neutral-800" },
-  refused: { icon: Ban, word: "refused", iconClass: "text-red-700", rowClass: "border-l-2 border-red-700 bg-red-50 text-red-900" },
+  refused: { icon: Ban, word: "refused", iconClass: "text-red-700", rowClass: "bg-red-50 text-red-900" },
   stopped: { icon: Minus, word: "not finished", iconClass: "text-neutral-400", rowClass: "text-neutral-500" },
 };
 

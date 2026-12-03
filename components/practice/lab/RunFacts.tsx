@@ -77,12 +77,12 @@ export function OutcomeLine({ run }: { run: LabRunState }) {
   return (
     <div className="grid gap-2 empty:hidden" aria-live="polite">
       {run.result && (
-        <p data-outcome={run.result.outcome} className={`rounded border-l-4 px-4 py-3 text-sm ${OUTCOME_CLASS[run.result.outcome]}`}>
+        <p data-outcome={run.result.outcome} className={`rounded border px-4 py-3 text-sm ${OUTCOME_CLASS[run.result.outcome]}`}>
           <strong className="font-semibold">{OUTCOME_LABELS[run.result.outcome]}.</strong> {run.result.summary}
         </p>
       )}
       {run.error && (
-        <p role="alert" className={`rounded border-l-4 px-4 py-3 text-sm ${OUTCOME_CLASS.failed}`}>
+        <p role="alert" className={`rounded border px-4 py-3 text-sm ${OUTCOME_CLASS.failed}`}>
           <strong className="font-semibold">Error.</strong> {run.error}
         </p>
       )}

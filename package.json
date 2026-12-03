@@ -9,6 +9,7 @@
     "lint": "eslint app components lib tests scripts evals middleware.ts",
     "eval:planner": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/eval-planner.ts",
     "eval:booking": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/eval-booking.ts",
+    "eval:detect": "tsx --conditions=react-server scripts/eval-detect.ts",
     "eval:planner:dry": "tsx --conditions=react-server scripts/eval-planner.ts --dry",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
