@@ -6,7 +6,9 @@ import { track } from "@/lib/analytics";
 import type { PlanPlace } from "@/lib/plan/types";
 import { legChip } from "@/lib/routes/describe";
 import type { RouteLeg } from "@/lib/routes/types";
+import { isBookable } from "@/lib/booking/wish";
 import type { SendFn } from "./ChatPanel";
+import { ReserveButton, ReservePanel, useReserve, type ReserveContext } from "./Reserve";
 
 interface PlaceCardProps {
   place: PlanPlace;
@@ -19,6 +21,8 @@ interface PlaceCardProps {
   onTogglePin: (id: string) => void;
   onFocus: (id: string) => void;
   onAction: SendFn;
+  /** The saved plan and what to book, for the Reserve lookup. */
+  reserve: ReserveContext;
   /** First card loads its photo eagerly for LCP. */
   priority?: boolean;
 }
@@ -73,8 +77,9 @@ function OpenStatus({ place, dayName }: { place: PlanPlace; dayName: string }) {
   );
 }
 
-export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePin, onFocus, onAction, priority = false }: PlaceCardProps) {
+export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePin, onFocus, onAction, reserve, priority = false }: PlaceCardProps) {
   const photoAuthor = place.photo?.authors[0] ?? null;
+  const booking = useReserve(place.id, reserve);
   const swap = () => onAction(`Swap ${place.name}`, `Replace ${place.name} with a different option for the same part of the plan. Keep every other stop.`);
   const cheaper = () => onAction(`Cheaper than ${place.name}`, `Find something like ${place.name} but cheaper. Keep every other stop.`);
   return (
@@ -174,6 +179,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
               <Globe size={13} strokeWidth={1.5} aria-hidden="true" /> Website
             </a>
           )}
+          {isBookable(place) && <ReserveButton onClick={booking.start} busy={booking.state.phase === "checking"} />}
           <span className="ml-auto flex gap-1">
             <button type="button" disabled={busy} onClick={swap} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-red-soft hover:text-red disabled:opacity-40">
               <ArrowLeftRight size={14} strokeWidth={1.5} aria-hidden="true" /> Swap
@@ -183,6 +189,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
             </button>
           </span>
         </div>
+        <ReservePanel state={booking.state} placeId={place.id} placeName={place.name} wish={reserve.wish} />
       </div>
     </article>
   );
