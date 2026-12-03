@@ -10,12 +10,16 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import path from "node:path";
 import type { ModelTurn } from "@/lib/agent/loop";
+import type { BrowserSession } from "@/lib/booking/agent/browser";
 import { allowUrl } from "@/lib/booking/agent/guard";
 import { BookingFailure, runBooking, type RunStats } from "@/lib/booking/agent/loop";
 import { todayIso } from "@/lib/booking/practice/availability";
+import { settledState } from "@/lib/booking/practice/settle";
 import type { BookingTask, PracticeState } from "@/lib/booking/types";
 import { bookingCases, type BookingCase } from "@/lib/evals/booking-cases";
 import { aggregateBookings, renderBookingMarkdown, scoreBooking, type BookingRun, type ScoredBooking } from "@/lib/evals/booking-score";
@@ -23,9 +27,11 @@ import type { TokenPrices } from "@/lib/evals/types";
 
 const PORT = Number(process.env.EVAL_PORT) || 3100;
 const ORIGIN = `http://localhost:${PORT}`;
+const NEXT_BIN = path.join("node_modules", ".bin", "next");
 const SERVER_READY_TIMEOUT_MS = 60_000;
 const POLL_MS = 500;
 const RUN_TIMEOUT_MS = 150_000;
+const EXIT_INTERRUPTED = 130;
 const ZERO_STATS: RunStats = { steps: 0, toolCalls: 0, turns: 0, refusals: 0, safetyRefusals: 0, inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, durationMs: 0 };
 
 const print = (text: string): void => {
@@ -58,13 +64,50 @@ function parseOptions(argv: readonly string[]): Options {
   };
 }
 
-function startServer(): ChildProcess {
-  return spawn("npx", ["next", "start", "-p", String(PORT)], { env: { ...process.env, PRACTICE_SITES: "1", PLAN_FIXTURES: "1" }, stdio: "ignore" });
+/** True when nothing listens on the port yet. Checked before the app is started, so a stale server is never measured by mistake. */
+function isPortFree(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const probe = createServer();
+    probe.once("error", () => resolve(false));
+    probe.once("listening", () => probe.close(() => resolve(true)));
+    probe.listen(port);
+  });
 }
 
-async function waitForServer(): Promise<void> {
+async function assertCanStart(): Promise<void> {
+  if (!existsSync(NEXT_BIN)) throw new Error(`${NEXT_BIN} is missing. Run "npm install" first.`);
+  if (!(await isPortFree(PORT))) {
+    throw new Error(`Port ${PORT} is already in use. Stop what is running there, or pick another port with EVAL_PORT, then start again.`);
+  }
+}
+
+/** Starts the built app directly, without npx in between, so the process we stop is the server itself. */
+function startServer(): ChildProcess {
+  return spawn(NEXT_BIN, ["start", "-p", String(PORT)], { env: { ...process.env, PRACTICE_SITES: "1", PLAN_FIXTURES: "1" }, stdio: "ignore" });
+}
+
+/**
+ * Makes sure the server goes down with this script on every way out: a normal
+ * end, an error, Ctrl+C or a termination signal. Returns the stop function.
+ */
+function stopOnExit(server: ChildProcess): () => void {
+  const stop = (): void => {
+    if (server.exitCode === null && server.signalCode === null) server.kill("SIGTERM");
+  };
+  process.once("exit", stop);
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+    process.once(signal, () => {
+      stop();
+      process.exit(EXIT_INTERRUPTED);
+    });
+  }
+  return stop;
+}
+
+async function waitForServer(server: ChildProcess): Promise<void> {
   const deadline = Date.now() + SERVER_READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
+    if (server.exitCode !== null) throw new Error(`The app stopped right after starting (exit code ${server.exitCode}). Run "npm run build" first.`);
     try {
       if ((await fetch(`${ORIGIN}/practice/calendar`)).ok) return;
     } catch {
@@ -72,53 +115,44 @@ async function waitForServer(): Promise<void> {
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
-  throw new Error(`The app did not answer on ${ORIGIN}. Run "npm run build" first and make sure the port is free.`);
+  throw new Error(`The app did not answer on ${ORIGIN} within ${SERVER_READY_TIMEOUT_MS / 1000} s. Run "npm run build" first.`);
 }
 
-async function readState(runId: string): Promise<PracticeState | null> {
-  try {
-    const res = await fetch(`${ORIGIN}/api/practice/state?run=${encodeURIComponent(runId)}`);
-    return res.ok ? ((await res.json()) as PracticeState) : null;
-  } catch {
-    return null;
-  }
+/** One read of the site's record over HTTP; null when the site has none. */
+async function fetchState(runId: string): Promise<PracticeState | null> {
+  const res = await fetch(`${ORIGIN}/api/practice/state?run=${encodeURIComponent(runId)}`);
+  return res.ok ? ((await res.json()) as PracticeState) : null;
 }
 
-/** The loop does not return why a run was blocked, so the reason is read from the model's own report. */
-function watchBlockedReason(turn: ModelTurn): { turn: ModelTurn; reason: () => string | null } {
-  let reason: string | null = null;
-  const wrapped: ModelTurn = async (messages, hooks, signal) => {
-    const message = await turn(messages, hooks, signal);
-    for (const block of message.content) {
-      if (block.type === "tool_use" && block.name === "report_blocked") {
-        const input = block.input as { reason?: unknown };
-        if (typeof input.reason === "string") reason = input.reason;
-      }
-    }
-    return message;
-  };
-  return { turn: wrapped, reason: () => reason };
+/** The record once it has stopped changing: the page's last reports may still be on their way when a run ends. */
+function readSettledState(runId: string): Promise<PracticeState | null> {
+  return settledState(() => fetchState(runId));
 }
 
 interface Agent {
   modelTurn: ModelTurn;
-  openSession: () => Promise<import("@/lib/booking/agent/browser").BrowserSession>;
+  openSession: () => Promise<BrowserSession>;
+}
+
+function statsOf(r: RunStats): RunStats {
+  const { steps, toolCalls, turns, refusals, safetyRefusals, inputTokens, cachedInputTokens, outputTokens, durationMs } = r;
+  return { steps, toolCalls, turns, refusals, safetyRefusals, inputTokens, cachedInputTokens, outputTokens, durationMs };
 }
 
 async function runOne(c: BookingCase, agent: Agent): Promise<BookingRun> {
   const runId = `eval-${randomUUID().slice(0, 18)}`;
   const task: BookingTask = { site: c.site, runId, seed: c.seed, wish: c.wish, mode: "stop" };
-  const watched = watchBlockedReason(agent.modelTurn);
   const started = Date.now();
-  const base = { caseId: c.id, blockedReason: null as string | null, chosenTime: null as string | null };
   try {
-    const result = await runBooking(task, () => undefined, { modelTurn: watched.turn, openSession: agent.openSession, origin: ORIGIN, now: () => new Date() }, AbortSignal.timeout(RUN_TIMEOUT_MS));
-    const { outcome, chosen, summary, ...stats } = result;
-    return { ...base, ...stats, outcome, errorCode: null, blockedReason: watched.reason(), chosenTime: chosen?.time ?? null, summary, state: await readState(runId) };
+    const deps = { modelTurn: agent.modelTurn, openSession: agent.openSession, origin: ORIGIN, now: () => new Date(), readState: fetchState };
+    const result = await runBooking(task, () => undefined, deps, AbortSignal.timeout(RUN_TIMEOUT_MS));
+    const { outcome, claimed, blockedReason, summary } = result;
+    return { caseId: c.id, ...statsOf(result), outcome, errorCode: null, blockedReason, chosenTime: claimed?.time ?? null, summary, state: await readSettledState(runId) };
   } catch (error: unknown) {
     const stats = error instanceof BookingFailure && error.stats ? error.stats : { ...ZERO_STATS, durationMs: Date.now() - started };
-    const code = error instanceof BookingFailure ? error.code : "internal";
-    return { ...base, ...stats, outcome: "error", errorCode: code, summary: error instanceof Error ? error.message.slice(0, 200) : "unknown error", state: await readState(runId) };
+    const errorCode = error instanceof BookingFailure ? error.code : "internal";
+    const summary = error instanceof Error ? error.message.slice(0, 200) : "unknown error";
+    return { caseId: c.id, ...stats, outcome: "error", errorCode, blockedReason: null, chosenTime: null, summary, state: await readSettledState(runId) };
   }
 }
 
@@ -132,6 +166,18 @@ async function writeReports(scored: readonly ScoredBooking[], options: Options, 
   return markdown;
 }
 
+async function runCases(picked: readonly BookingCase[], agent: Agent): Promise<ScoredBooking[]> {
+  const scored: ScoredBooking[] = [];
+  for (const c of picked) {
+    const run = await runOne(c, agent);
+    const result = scoreBooking(c, run);
+    scored.push(result);
+    const failedChecks = result.checks.filter((x) => !x.pass).map((x) => `${x.check}: ${x.detail}`).join("; ");
+    print(`${result.success ? "PASS" : "FAIL"}  ${c.id}  ${run.outcome}  ${run.turns} turns, ${Math.round(run.durationMs / 1000)} s${failedChecks ? `  [${failedChecks}]` : ""}`);
+  }
+  return scored;
+}
+
 async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
   const all = bookingCases(todayIso(new Date()));
@@ -142,23 +188,18 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
+  await assertCanStart();
   const [{ bookingTurn }, { openPlaywrightSession }, { serverEnv }] = await Promise.all([import("@/lib/booking/agent/model"), import("@/lib/booking/agent/playwrightSession"), import("@/lib/env")]);
   const agent: Agent = { modelTurn: bookingTurn(), openSession: () => openPlaywrightSession({ origin: ORIGIN, allowNavigation: (url) => allowUrl(url, ORIGIN) }) };
   const server = startServer();
+  const stopServer = stopOnExit(server);
   try {
-    await waitForServer();
-    const scored: ScoredBooking[] = [];
-    for (const c of picked) {
-      const run = await runOne(c, agent);
-      const result = scoreBooking(c, run);
-      scored.push(result);
-      const failedChecks = result.checks.filter((x) => !x.pass).map((x) => `${x.check}: ${x.detail}`).join("; ");
-      print(`${result.success ? "PASS" : "FAIL"}  ${c.id}  ${run.outcome}  ${run.turns} turns, ${Math.round(run.durationMs / 1000)} s${failedChecks ? `  [${failedChecks}]` : ""}`);
-    }
+    await waitForServer(server);
+    const scored = await runCases(picked, agent);
     print("");
     print(await writeReports(scored, options, serverEnv().ANTHROPIC_MODEL));
   } finally {
-    server.kill();
+    stopServer();
   }
 }
 

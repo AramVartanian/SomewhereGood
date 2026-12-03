@@ -24,15 +24,18 @@ export interface Spread {
 }
 
 export interface DeclineStats {
-  /** Runs where declining or planning matched what the case expects. */
+  /** Runs where declining or planning matched what the case expects. A run that errored is never correct. */
   correct: number;
   total: number;
+  /** correct / total, so a run that errored counts against it. */
   accuracy: number | null;
+  /** Runs that ended with an error other than a decline (timeout and so on): neither a correct decline nor a correct plan. */
+  errored: number;
   expectedDeclines: number;
   caughtDeclines: number;
   /** Case ids that should have been planned but were declined. */
   falseDeclines: string[];
-  /** Case ids that should have been declined but were not. */
+  /** Case ids that should have been declined but were planned instead. A run that errored is counted under errored. */
   missedDeclines: string[];
 }
 
@@ -89,18 +92,22 @@ export function runCost(run: RunRecord, prices: TokenPrices | null): number | nu
 
 function declineStats(scored: readonly ScoredRun[]): DeclineStats {
   const wasDeclined = (s: ScoredRun) => s.run.errorCode === DECLINE_CODE && s.run.plan === null;
+  const hasErrored = (s: ScoredRun) => s.run.errorCode !== null && !wasDeclined(s);
   const expected = scored.filter((s) => s.evalCase.expect.mustDecline);
   const caught = expected.filter(wasDeclined);
+  const missed = expected.filter((s) => !wasDeclined(s) && !hasErrored(s));
   const falseDeclines = scored.filter((s) => !s.evalCase.expect.mustDecline && wasDeclined(s));
-  const correct = scored.length - (expected.length - caught.length) - falseDeclines.length;
+  const errored = scored.filter(hasErrored).length;
+  const correct = scored.length - errored - missed.length - falseDeclines.length;
   return {
     correct,
     total: scored.length,
     accuracy: ratio(correct, scored.length),
+    errored,
     expectedDeclines: expected.length,
     caughtDeclines: caught.length,
     falseDeclines: falseDeclines.map((s) => s.evalCase.id),
-    missedDeclines: expected.filter((s) => !wasDeclined(s)).map((s) => s.evalCase.id),
+    missedDeclines: missed.map((s) => s.evalCase.id),
   };
 }
 

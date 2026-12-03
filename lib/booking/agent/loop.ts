@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { ModelTurn, TurnHooks } from "@/lib/agent/loop";
 import { settledState, type Sleep } from "@/lib/booking/practice/settle";
-import type { BookingErrorCode, BookingEvent, BookingResult, BookingTask, PracticeState } from "@/lib/booking/types";
+import type { BookingErrorCode, BookingEvent, BookingResult, BookingTask, BookingWish, PracticeState } from "@/lib/booking/types";
 import { BROWSER_ERROR_NAME, type ActionResult, type BrowserSession, type PageSnapshot } from "./browser";
 import { allowUrl, checkAction, isSafetyRefusal, type GuardAction } from "./guard";
 import { BOOKING_NUDGE_MESSAGE, buildTaskMessage, pageResult } from "./prompt";
@@ -67,7 +67,8 @@ export interface RunCounters {
 }
 
 export type RunStats = RunCounters & { durationMs: number };
-export type BookingRunResult = BookingResult & RunStats;
+/** `claimed` is the slot the model reported before anything was checked; an evaluation compares it with the site's record. */
+export type BookingRunResult = BookingResult & RunStats & { claimed: BookingWish | null };
 
 export class BookingFailure extends Error {
   constructor(
@@ -287,10 +288,11 @@ async function closeSession(session: BrowserSession): Promise<void> {
   }
 }
 
-function toResult(report: Report, stats: RunStats): BookingRunResult {
-  const chosen = report.outcome === "ready" || report.outcome === "booked" ? report.chosen : null;
+const slotOf = (report: Report): BookingWish | null => (report.outcome === "ready" || report.outcome === "booked" ? report.chosen : null);
+
+function toResult(report: Report, claimed: Report, stats: RunStats): BookingRunResult {
   const blockedReason = report.outcome === "blocked" ? report.reason : null;
-  return { outcome: report.outcome, chosen, blockedReason, summary: report.summary, ...stats };
+  return { outcome: report.outcome, chosen: slotOf(report), blockedReason, summary: report.summary, claimed: slotOf(claimed), ...stats };
 }
 
 /**
@@ -326,8 +328,8 @@ export async function runBooking(task: BookingTask, emit: Emit, deps: BookingDep
     await session.goto(entry);
     const ctx: RunContext = { task, emit, session, counters, snapshot: await session.snapshot(), checkTime };
     emit({ type: "step", id: "open", text: STEP_TEXT.open, status: "done" });
-    const report = await verify(await converse(ctx, deps.modelTurn, runSignal), ctx, deps);
-    return toResult(report, stats());
+    const claimed = await converse(ctx, deps.modelTurn, runSignal);
+    return toResult(await verify(claimed, ctx, deps), claimed, stats());
   } catch (error: unknown) {
     throw mapError(error, stats());
   } finally {

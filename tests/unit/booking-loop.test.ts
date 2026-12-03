@@ -426,7 +426,7 @@ describe("runBooking with the site's record", () => {
     const result = await runBooking(task(), collect().emit, deps(readyScript(), fakeSession(), { readState, sleep: noSleep }), signal);
 
     expect(readState).toHaveBeenCalledWith("run-12345678");
-    expect(result).toMatchObject({ outcome: "ready", chosen: { partySize: 4, date: "2026-12-12", time: "19:15" } });
+    expect(result).toMatchObject({ outcome: "ready", chosen: { partySize: 4, date: "2026-12-12", time: "19:15" }, claimed: { time: "19:00" } });
     expect(result.summary).toBe("Table for 4 on 2026-12-12 at 19:15 is set up and waiting for your details.");
   });
 
@@ -439,7 +439,7 @@ describe("runBooking with the site's record", () => {
   it("fails a ready report when the site has no record of the run", async () => {
     const result = await runBooking(task(), collect().emit, deps(readyScript(), fakeSession(), { readState: async () => null, sleep: noSleep }), signal);
 
-    expect(result).toMatchObject({ outcome: "failed", chosen: null, summary: "The booking site has no record of this run, so the booking could not be confirmed." });
+    expect(result).toMatchObject({ outcome: "failed", chosen: null, claimed: { time: "19:00" }, summary: "The booking site has no record of this run, so the booking could not be confirmed." });
   });
 
   it("fails a ready report when the record has no time, and when the reader breaks", async () => {

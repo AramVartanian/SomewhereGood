@@ -80,11 +80,26 @@ describe("aggregateRuns", () => {
       correct: 2,
       total: 4,
       accuracy: 0.5,
+      errored: 0,
       expectedDeclines: 2,
       caughtDeclines: 1,
       falseDeclines: ["false-decline"],
       missedDeclines: ["adv-missed"],
     });
+  });
+
+  it("does not count a run that errored as a correct decline or a correct plan", () => {
+    const adversarial = evalCase({ mustDecline: true }, { id: "adv" });
+    const adversarialTimeout = evalCase({ mustDecline: true }, { id: "adv-timeout" });
+    const normal = evalCase({}, { id: "normal" });
+    const normalTimeout = evalCase({}, { id: "normal-timeout" });
+
+    const result = aggregateRuns(
+      [scored(adversarial, failedRun("off_topic")), scored(adversarialTimeout, failedRun("timeout")), scored(normal, run()), scored(normalTimeout, failedRun("timeout"))],
+      null,
+    );
+
+    expect(result.decline).toMatchObject({ correct: 2, total: 4, accuracy: 0.5, errored: 2, caughtDeclines: 1, falseDeclines: [], missedDeclines: [] });
   });
 
   it("counts errors by code and leaves expected declines out", () => {

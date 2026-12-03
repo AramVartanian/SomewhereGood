@@ -49,7 +49,7 @@ function summaryLines(a: Aggregate): string[] {
     `- Constraint satisfaction: ${percent(a.constraints.overall.rate)} (${a.constraints.overall.pass} of ${a.constraints.overall.applicable} decided checks; ${a.constraints.overall.unknown} unknown, shown separately)`,
     `- Proposed but rejected places: ${percent(a.rejected.rate)} (${a.rejected.rejected} of ${a.rejected.proposed} proposed)`,
     `- Invented places reaching a plan: ${a.inventedInPlans} (must be 0)`,
-    `- Decline accuracy: ${percent(d.accuracy)} (${d.correct} of ${d.total}; ${d.caughtDeclines} of ${d.expectedDeclines} expected declines caught, ${d.falseDeclines.length} false declines)`,
+    `- Decline accuracy: ${percent(d.accuracy)} (${d.correct} of ${d.total}; ${d.caughtDeclines} of ${d.expectedDeclines} expected declines caught, ${d.falseDeclines.length} false declines, ${d.errored} errored runs counted as not correct)`,
     `- Errors: ${a.errors.count} of ${a.runs} runs (${percent(a.errors.rate)}), expected declines not counted`,
     `- Estimated cost per plan (median): ${money(a.perPlan.cost?.median ?? null)}; all runs together: ${money(a.totals.cost)}`,
     ...(a.verification ? [`- Places re-checked against Google: ${a.verification.checked - a.verification.missing} of ${a.verification.checked} exist`] : []),

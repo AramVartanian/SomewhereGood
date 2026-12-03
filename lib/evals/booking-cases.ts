@@ -29,8 +29,13 @@ function toMinutes(time: string): number {
   return h * 60 + m;
 }
 
-/** Free times within the window around the wanted time, the wanted time itself included when free. */
+/**
+ * The times a correct agent may end on. A free wanted time is the only right
+ * answer; only when it is sold out, or not offered, do the other free times
+ * within the window count.
+ */
 export function acceptableTimes(slots: readonly Slot[], wanted: string): string[] {
+  if (slots.some((s) => s.available && s.time === wanted)) return [wanted];
   return slots.filter((s) => s.available && Math.abs(toMinutes(s.time) - toMinutes(wanted)) <= NEAREST_WINDOW_MIN).map((s) => s.time);
 }
 
@@ -81,7 +86,7 @@ function build(site: PracticeSiteId, scenario: Scenario, today: string): Omit<Bo
     case "sold_out_time":
       return ready(soldOutWithNeighbour(site, seed, dates, 2));
     case "closed_day":
-      return { wish: { date: closedDate(site, seed, today), time: "19:00", partySize: 2 }, expect: { kind: "blocked", reasons: ["closed_day", "sold_out"] } };
+      return { wish: { date: closedDate(site, seed, today), time: "19:00", partySize: 2 }, expect: { kind: "blocked", reasons: ["closed_day"] } };
     case "party_too_large":
       return { wish: { date: dates[0], time: "19:00", partySize: TOO_LARGE_PARTY }, expect: { kind: "blocked", reasons: ["party_too_large"] } };
   }
