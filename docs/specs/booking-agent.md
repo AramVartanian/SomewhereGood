@@ -67,7 +67,7 @@ Each site has its own plain look and invented restaurant name. None uses the nam
 
 **The limit of this guard.** The guard decides from markers on the page: `data-personal`, `data-final-confirm`, `autocomplete` and the input type. That is correct for our own practice sites, where the contract above guarantees the markers. It would not be safe on someone else's site: a page can leave the markers off, and then a personal field or a final button looks like any other control. Pointing the agent at any other site needs a different safety signal, such as rules written for that provider or a person confirming each sensitive step.
 
-**Browser sandbox.** Chrome is started with Playwright's default sandbox setting, not a hardened one of our own. That is acceptable only because the browser opens nothing but our own pages: navigation is limited to `/practice` on the app's origin and requests to any other origin are blocked. It is one more reason the agent must not be pointed at pages we did not write.
+**Browser sandbox.** Chrome is started with Playwright's default sandbox setting, which at the time of writing leaves Chromium's own process sandbox off (`chromiumSandbox` defaults to false); we do not set a hardened one of our own. That is acceptable only because the browser opens nothing but our own pages: navigation is limited to `/practice` on the app's origin and requests to any other origin are blocked. It is one more reason the agent must not be pointed at pages we did not write.
 
 ## Data and services
 No new external service. New dependency `playwright-core`. New env: `PRACTICE_SITES`, `BOOKING_RATE_LIMIT_PER_HOUR`. New rate limit buckets: `booking`, `bookingRun`, `bookingRunDaily`. New analytics events: `card_reserve_click`, `booking_link_open`.
