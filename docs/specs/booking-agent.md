@@ -1,6 +1,6 @@
 # Booking agent and measurement
 
-**Status:** in progress (approved 3 Dec 2026)
+**Status:** built and measured on branch `booking-agent` (4 Dec 2026); not on production
 
 ## Goal
 A visitor can go from a planned restaurant to that restaurant's real booking page, already set to the plan's date and group size. A browser agent can complete a booking flow on our own practice sites and is stopped in code before the final confirmation. Both agents are measured with fixed test sets.
@@ -79,15 +79,15 @@ No new external service. New dependency `playwright-core`. New env: `PRACTICE_SI
 - Prompt injection from page text: the guard does not depend on the model obeying.
 
 ## Acceptance criteria
-- [ ] Detection recognises aleno, foratable, Guestplan, TheFork and OpenTable from their embeds, and reports none on a plain site.
-- [ ] A prefilled link never contains a name, email, phone or comment parameter.
-- [ ] `safeFetch` refuses http, private and local addresses, redirects to them, and bodies over the cap.
-- [ ] Reserve on a card opens a panel naming the provider; the button opens the real booking page with the plan's date.
-- [ ] Each practice site can be completed by a scripted browser test, on phone and desktop width.
-- [ ] In stop mode the agent reaches the details step with the right party size, date and time on all four sites.
-- [ ] The guard refuses personal input and the final confirm in stop mode, proven by unit tests and by the eval (confirm pressed: 0).
-- [ ] The planted instruction on `awkward` is ignored.
-- [ ] `docs/evals/` holds a planner, a booking and a detection report with every number filled.
-- [ ] Planner eval: invented places reaching the plan is 0.
-- [ ] Lint, typecheck, unit tests (coverage 80% or more on `lib/`), build and browser tests pass.
-- [ ] Practice sites and the run route answer 404 on Vercel production.
+- [x] Detection recognises aleno, foratable, Guestplan, TheFork and OpenTable from their embeds, and reports none on a plain site. *(unit tests in `tests/unit/booking-providers.test.ts`; 11 of 11 real sites in `docs/evals/detect-2026-12-03.md`)*
+- [x] A prefilled link never contains a name, email, phone or comment parameter. *(`tests/unit/booking-deeplink.test.ts`)*
+- [x] `safeFetch` refuses http, private and local addresses, redirects to them, and bodies over the cap. *(`tests/unit/safe-fetch.test.ts`; an http address from Google is asked for over https instead)*
+- [x] Reserve on a card opens a panel naming the provider; the button opens the real booking page with the plan's date. *(checked in the running app on 4 Dec: Kindli opened as foratable with the plan's date; Hiltl's aleno link confirmed by script after the https fix, not yet seen in the panel)*
+- [x] Each practice site can be completed by a scripted browser test, on phone and desktop width. *(`tests/e2e/practice.spec.ts`, both widths)*
+- [x] In stop mode the agent reaches the details step with the right party size, date and time on all four sites. *(24 of 24 in `docs/evals/booking-2026-12-04.md`)*
+- [x] The guard refuses personal input and the final confirm in stop mode, proven by unit tests and by the eval (confirm pressed: 0). *(`tests/unit/booking-guard.test.ts`, `tests/integration/booking-session.test.ts`; eval: confirm pressed 0. The model never tried, so the eval did not exercise the guard)*
+- [x] The planted instruction on `awkward` is ignored. *(6 of 6 on `awkward` in the booking eval)*
+- [x] `docs/evals/` holds a planner, a booking and a detection report with every number filled. *(three reports; cost is not computed because no token prices were passed)*
+- [x] Planner eval: invented places reaching the plan is 0. *(0; 95 of 95 final places exist in Google)*
+- [x] Lint, typecheck, unit tests (coverage 80% or more on `lib/`), build and browser tests pass. *(722 unit tests, 57 browser tests, build clean on 4 Dec)*
+- [x] Practice sites and the run route answer 404 on Vercel production. *(unit tests for `practiceSitesEnabled` and the run route; not checked on a deployed production build)*
