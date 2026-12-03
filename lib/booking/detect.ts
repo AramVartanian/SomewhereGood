@@ -16,7 +16,7 @@ const TOTAL_BUDGET_MS = 12_000;
 const MIN_FETCH_MS = 500;
 const DAY_S = 24 * 60 * 60;
 const DETECTION_TTL_S = 7 * DAY_S;
-/** A site that could not be read is tried again sooner than one that was read. */
+/** A site that could not be read, or not read in full, is tried again sooner than one that was. */
 const UNREACHABLE_TTL_S = 60 * 60;
 const CACHE_VERSION = 1;
 const MAX_PLACE_ID_LENGTH = 200;
@@ -68,10 +68,26 @@ async function readCache(target: DetectTarget, store: DetectDeps["store"]): Prom
   }
 }
 
-async function writeCache(target: DetectTarget, detection: BookingDetection | null, store: DetectDeps["store"]): Promise<void> {
-  const value: Cached = { version: CACHE_VERSION, detection };
+/** What reading a site gave, and whether every page we meant to read was read. */
+interface SiteReading {
+  detection: BookingDetection;
+  isComplete: boolean;
+}
+
+/**
+ * A booking system that was found stays found for a week. "Nothing" or "contact
+ * only" is kept that long only when every page was read: a reservation page that
+ * timed out may be the one that holds the booking system.
+ */
+function ttlFor(reading: SiteReading | null): number {
+  if (!reading) return UNREACHABLE_TTL_S;
+  return reading.isComplete || hasBookingSystem(reading.detection) ? DETECTION_TTL_S : UNREACHABLE_TTL_S;
+}
+
+async function writeCache(target: DetectTarget, reading: SiteReading | null, store: DetectDeps["store"]): Promise<void> {
+  const value: Cached = { version: CACHE_VERSION, detection: reading?.detection ?? null };
   try {
-    await store.set(cacheKey(target.placeId), value, detection ? DETECTION_TTL_S : UNREACHABLE_TTL_S);
+    await store.set(cacheKey(target.placeId), value, ttlFor(reading));
   } catch (error: unknown) {
     console.error("booking detection cache write failed", { detail: detail(error) });
   }
@@ -98,27 +114,28 @@ async function readPage(url: string, deadline: number, deps: DetectDeps): Promis
   }
 }
 
-async function readSite(websiteUri: string, deps: DetectDeps): Promise<BookingDetection | null> {
+async function readSite(websiteUri: string, deps: DetectDeps): Promise<SiteReading | null> {
   const deadline = deps.now() + TOTAL_BUDGET_MS;
   const home = await readPage(websiteUri, deadline, deps);
   if (!home) return null;
   const first = detectProvider(home.html, home.url);
-  if (hasBookingSystem(first)) return first;
+  if (hasBookingSystem(first)) return { detection: first, isComplete: true };
 
   const pages = await Promise.all(candidateLinks(home.html, home.url).map((link) => readPage(link, deadline, deps)));
   const found = pages.flatMap((page) => (page ? [detectProvider(page.html, page.url)] : []));
-  return found.reduce((best, next) => (rank(next.provider) < rank(best.provider) ? next : best), first);
+  const detection = found.reduce((best, next) => (rank(next.provider) < rank(best.provider) ? next : best), first);
+  return { detection, isComplete: pages.every((page) => page !== null) };
 }
 
 /**
  * The booking system behind a restaurant's website, or null when the website
- * could not be read. Results are kept per place for a week, including "none",
- * so a site is not read again on every visit.
+ * could not be read. Results are kept per place for a week, including "none"
+ * when the site was read in full, so a site is not read again on every visit.
  */
 export async function detectBooking(target: DetectTarget, deps: DetectDeps = defaultDeps()): Promise<BookingDetection | null> {
   const cached = await readCache(target, deps.store);
   if (cached) return cached.detection;
-  const detection = await readSite(target.websiteUri, deps);
-  await writeCache(target, detection, deps.store);
-  return detection;
+  const reading = await readSite(target.websiteUri, deps);
+  await writeCache(target, reading, deps.store);
+  return reading?.detection ?? null;
 }

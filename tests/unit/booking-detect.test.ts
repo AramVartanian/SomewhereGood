@@ -105,6 +105,56 @@ describe("detectBooking", () => {
     expect(nothing.saved.get("booking:detect:place-1")?.ttl).toBe(WEEK_S);
   });
 
+  it("keeps nothing found for an hour only when a second-look page could not be read", async () => {
+    const h = harness({
+      [HOME]: page(HOME, HOME_WITH_LINKS),
+      "https://restaurant.example/reservation": page("https://restaurant.example/reservation", pages.PLAIN_HTML),
+      "https://restaurant.example/tisch": { ok: false, reason: "timeout" },
+    });
+
+    const result = await detectBooking(TARGET, h.deps);
+
+    expect(result).toEqual({ provider: "none", bookingUrl: null, contactHref: null });
+    expect(h.saved.get("booking:detect:place-1")?.ttl).toBe(HOUR_S);
+  });
+
+  it("keeps contact details for an hour only when the budget ran out before the second look", async () => {
+    const h = harness({});
+    h.fetchPage.mockImplementationOnce(async (url) => {
+      h.clock.now += 11_800;
+      return page(url, `${pages.CONTACT_HTML}${HOME_WITH_LINKS}`);
+    });
+
+    const result = await detectBooking(TARGET, h.deps);
+
+    expect(result?.provider).toBe("contact");
+    expect(h.saved.get("booking:detect:place-1")?.ttl).toBe(HOUR_S);
+  });
+
+  it("keeps a booking system for a week even when another second-look page failed", async () => {
+    const h = harness({
+      [HOME]: page(HOME, HOME_WITH_LINKS),
+      "https://restaurant.example/reservation": page("https://restaurant.example/reservation", pages.GUESTPLAN_HTML),
+    });
+
+    const result = await detectBooking(TARGET, h.deps);
+
+    expect(result?.provider).toBe("guestplan");
+    expect(h.saved.get("booking:detect:place-1")?.ttl).toBe(WEEK_S);
+  });
+
+  it("keeps nothing found for a week when every second-look page was read", async () => {
+    const h = harness({
+      [HOME]: page(HOME, HOME_WITH_LINKS),
+      "https://restaurant.example/reservation": page("https://restaurant.example/reservation", pages.PLAIN_HTML),
+      "https://restaurant.example/tisch": page("https://restaurant.example/tisch", pages.PLAIN_HTML),
+    });
+
+    await detectBooking(TARGET, h.deps);
+
+    expect(h.saved.get("booking:detect:place-1")?.ttl).toBe(WEEK_S);
+  });
+
   it("answers from the store without reading the site again", async () => {
     const { deps, fetchPage } = harness({ [HOME]: page(HOME, pages.PLAIN_HTML) });
 
