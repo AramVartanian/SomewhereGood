@@ -57,7 +57,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     const detection = await detectBooking({ placeId, websiteUri: place.websiteUri });
     if (!detection) return reply({ status: "unavailable", link: null });
-    return reply({ status: "ok", link: buildBookingLink(detection, wish) });
+    return reply({ status: "ok", link: buildBookingLink(detection, wish, place.websiteUri) });
   } catch (error: unknown) {
     console.error("booking detect failed", { detail: detail(error) });
     return reply({ status: "unavailable", link: null }, 500);

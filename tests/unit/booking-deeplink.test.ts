@@ -4,6 +4,9 @@ import { BOOKING_PROVIDERS, PROVIDER_LABELS, type BookingDetection, type Booking
 
 const WISH: BookingWish = { date: "2026-12-19", time: "19:30", partySize: 4 };
 const ALENO_URL = "https://mytools.aleno.me/reservations/v2.0/reservations.html?k=eyJrIjoiZXhhbXBsZSJ9%2B%3D&locale=de";
+/** The restaurant's website as the place record has it; the site itself answers without "www.". */
+const WEBSITE = "https://www.restaurant.example/";
+const NO_BOOKING = { provider: "none", label: "no online booking", url: null, contactHref: null, prefilled: [] };
 const FORATABLE_URL = "https://foratable.com/reserve/restaurant/0123456789abcdef0123456789abcdef/";
 
 function detection(provider: BookingProvider, bookingUrl: string | null, contactHref: string | null = null): BookingDetection {
@@ -50,8 +53,8 @@ describe("buildBookingLink", () => {
   });
 
   it("does not prefill when the address is the restaurant's own page", () => {
-    const aleno = buildBookingLink(detection("aleno", "https://restaurant.example/reservieren"), WISH);
-    const foratable = buildBookingLink(detection("foratable", "https://restaurant.example/"), WISH);
+    const aleno = buildBookingLink(detection("aleno", "https://restaurant.example/reservieren"), WISH, WEBSITE);
+    const foratable = buildBookingLink(detection("foratable", "https://restaurant.example/"), WISH, WEBSITE);
 
     expect(aleno).toMatchObject({ url: "https://restaurant.example/reservieren", prefilled: [] });
     expect(foratable).toMatchObject({ url: "https://restaurant.example/", prefilled: [] });
@@ -91,9 +94,39 @@ describe("buildBookingLink", () => {
     expect(link.prefilled).toEqual([]);
   });
 
+  it.each([
+    ["aleno", "https://mytools.aleno.me.evil.example/reservations/v2.0/reservations.html?k=abcd1234"],
+    ["foratable", "https://evil.example/reserve/restaurant/0123456789abcdef"],
+    ["guestplan", "https://www.guestplan.io/"],
+    ["guestplan", "https://guestplan.io.evil.example/"],
+    ["thefork", "https://thefork.evil.example/restaurant/x"],
+    ["opentable", "https://opentable.com.evil.example/r/x"],
+  ] as const)("turns a stored %s address on a host that is not the system's into no online booking", (provider, bookingUrl) => {
+    expect(buildBookingLink(detection(provider, bookingUrl), WISH, WEBSITE)).toEqual(NO_BOOKING);
+  });
+
+  it("keeps the restaurant's own page only on the website the detection came from", () => {
+    const own = detection("foratable", "https://restaurant.example/reservieren");
+
+    expect(buildBookingLink(own, WISH, WEBSITE).url).toBe("https://restaurant.example/reservieren");
+    expect(buildBookingLink(own, WISH, "https://other.example/")).toEqual(NO_BOOKING);
+    expect(buildBookingLink(own, WISH, "not a url")).toEqual(NO_BOOKING);
+    expect(buildBookingLink(own, WISH)).toEqual(NO_BOOKING);
+    expect(buildBookingLink(detection("opentable", "https://restaurant.example/"), WISH, WEBSITE)).toEqual(NO_BOOKING);
+  });
+
+  it.each(["javascript:alert(1)", "https://evil.example/", "tel:", "", null])("turns the stored contact target %s into no online booking", (contactHref) => {
+    expect(buildBookingLink(detection("contact", null, contactHref), WISH)).toEqual(NO_BOOKING);
+  });
+
+  it("keeps a stored email target", () => {
+    expect(buildBookingLink(detection("contact", null, "mailto:info@restaurant.example"), WISH).contactHref).toBe("mailto:info@restaurant.example");
+  });
+
   it("uses the visitor-facing label of every provider", () => {
     for (const provider of BOOKING_PROVIDERS) {
-      expect(buildBookingLink(detection(provider, null), WISH).label).toBe(PROVIDER_LABELS[provider]);
+      // A contact detection always carries its phone or email target; without one it reads as no online booking.
+      expect(buildBookingLink(detection(provider, null, "tel:+41440000000"), WISH).label).toBe(PROVIDER_LABELS[provider]);
     }
   });
 });
@@ -110,7 +143,7 @@ describe("personal data never reaches a booking link", () => {
   ];
 
   it.each(withPersonal)("strips every personal parameter from a detected %s address", (provider, bookingUrl) => {
-    const link = buildBookingLink(detection(provider, bookingUrl), WISH);
+    const link = buildBookingLink(detection(provider, bookingUrl), WISH, WEBSITE);
 
     const url = new URL(link.url ?? "");
     const names = [...url.searchParams.keys()].map((name) => name.toLowerCase());

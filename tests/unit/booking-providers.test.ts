@@ -124,6 +124,39 @@ describe("detectProvider: contact details and nothing", () => {
     expect(detectProvider(`<a href="mailto:hello@restaurant.example?subject=Hi&body=x">m</a>`, BASE).contactHref).toBe("mailto:hello@restaurant.example");
   });
 
+  it("takes an email address that reads like the restaurant's own, by address or by link text", () => {
+    const byText = `<a href="mailto:anna@restaurant.example">Reservations by email</a>`;
+    const byAddress = `<a href="mailto:tisch@restaurant.example">Mail</a>`;
+    const plainMailbox = `<a href="mailto:mail@restaurant.example"><img src="x.png"></a>`;
+
+    expect(detectProvider(byText, BASE).contactHref).toBe("mailto:anna@restaurant.example");
+    expect(detectProvider(byAddress, BASE).contactHref).toBe("mailto:tisch@restaurant.example");
+    expect(detectProvider(plainMailbox, BASE).contactHref).toBe("mailto:mail@restaurant.example");
+  });
+
+  it("skips email addresses of other people and takes the next fitting one", () => {
+    const html = `
+      <a href="mailto:webmaster@agency.example">Site by Agency</a>
+      <a href="mailto:press@group.example">Press</a>
+      <a href="mailto:jobs@osteria.example">Jobs</a>
+      <a href="mailto:reservation@restaurant.example">Write</a>`;
+
+    expect(detectProvider(html, BASE).contactHref).toBe("mailto:reservation@restaurant.example");
+    expect(detectProvider(`<a href="mailto:webmaster@agency.example">Site by Agency</a>`, BASE)).toEqual(NOTHING);
+  });
+
+  it("never takes an email link with several recipients", () => {
+    const html = `<a href="mailto:info@restaurant.example,boss@other.example">Contact</a><a href="mailto:info@restaurant.example;x@other.example">Contact</a><a href="mailto:info@restaurant.example%2Cy@other.example">Contact</a>`;
+
+    expect(detectProvider(html, BASE)).toEqual(NOTHING);
+  });
+
+  it("still takes the first phone number anywhere, before any email", () => {
+    const html = `<a href="mailto:info@restaurant.example">Info</a>${"<a href='/x'>x</a>".repeat(300)}<a href="tel:+41 44 000 00 00">Call</a>`;
+
+    expect(detectProvider(html, BASE).contactHref).toBe("tel:+41440000000");
+  });
+
   it("ignores contact links that are not a plain number or address", () => {
     const html = `<a href="tel:call-us-now">x</a><a href="tel:%E0%A4%A">y</a><a href="mailto:?subject=x">z</a><a href="mailto:a@b">w</a>`;
 
@@ -205,6 +238,31 @@ describe("candidateLinks", () => {
   it("returns nothing for a page without matching links or a bad page address", () => {
     expect(candidateLinks(pages.PLAIN_HTML, BASE)).toEqual([]);
     expect(candidateLinks(pages.CANDIDATES_HTML, "http://restaurant.example/")).toEqual([]);
+  });
+
+  it("looks at the first 200 links only", () => {
+    const filler = `<a href="/menu">Menu</a>`.repeat(200);
+
+    expect(candidateLinks(`<a href="/reservieren">Tisch</a>${filler}`, BASE)).toEqual(["https://restaurant.example/reservieren"]);
+    expect(candidateLinks(`${filler}<a href="/reservieren">Tisch</a>`, BASE)).toEqual([]);
+  });
+
+  it("does not read the text of the next link as its own", () => {
+    const html = `<a href="/menu"></A><a href="/kontakt">Reservation</a>`;
+
+    expect(candidateLinks(html, BASE)).toEqual(["https://restaurant.example/kontakt"]);
+  });
+
+  it("stays fast on a huge page of links that are never closed", () => {
+    const html = `<a href="/reservieren-xx">Tisch `.repeat(100_000);
+    const started = performance.now();
+
+    const links = candidateLinks(html, BASE);
+    const contact = detectProvider(html.replaceAll('href="/reservieren-xx">Tisch', 'href="mailto:someone@other.example">Mail'), BASE);
+
+    expect(performance.now() - started).toBeLessThan(700);
+    expect(links).toEqual(["https://restaurant.example/reservieren-xx"]);
+    expect(contact).toEqual(NOTHING);
   });
 
   it("copes with a link that is never closed", () => {

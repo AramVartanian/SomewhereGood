@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ALENO_HOST, FORATABLE_HOSTS } from "@/lib/booking/providers";
+import { ALENO_HOST, FORATABLE_HOSTS, isOwnSitePage, isProviderHost } from "@/lib/booking/providers";
 import { PROVIDER_LABELS, type BookingDetection, type BookingLink, type BookingWish } from "@/lib/booking/types";
 
 /**
@@ -60,15 +60,31 @@ function foratableLink(url: URL, wish: BookingWish): string {
   return next.href;
 }
 
+const NO_BOOKING_LINK: BookingLink = { provider: "none", label: PROVIDER_LABELS.none, url: null, contactHref: null, prefilled: [] };
+const CONTACT_HREF = /^(?:tel|mailto):\S/i;
+
+function contactLink(contactHref: string | null): BookingLink {
+  if (!contactHref || !CONTACT_HREF.test(contactHref)) return NO_BOOKING_LINK;
+  return { provider: "contact", label: PROVIDER_LABELS.contact, url: null, contactHref, prefilled: [] };
+}
+
 /**
- * The link for the visitor. An invalid wish never fails the link: the plain
- * booking page is returned and nothing is marked as prefilled.
+ * The link for the visitor. A detection may come out of the cache, so it is
+ * checked again here: the address must be https and on one of the system's own
+ * hosts, or, where only the system's script was found, on the restaurant's own
+ * website (`websiteUri`, from the server-side place record). Contact details
+ * must be a phone or email target. Anything else becomes "no online booking".
+ * An invalid wish never fails the link: the plain booking page is returned and
+ * nothing is marked as prefilled.
  */
-export function buildBookingLink(detection: BookingDetection, wish: BookingWish): BookingLink {
+export function buildBookingLink(detection: BookingDetection, wish: BookingWish, websiteUri: string | null = null): BookingLink {
   const { provider } = detection;
-  const base = { provider, label: PROVIDER_LABELS[provider], contactHref: provider === "contact" ? detection.contactHref : null };
-  const url = provider === "contact" || provider === "none" ? null : cleanUrl(detection.bookingUrl);
-  if (!url) return { ...base, url: null, prefilled: [] };
+  if (provider === "none") return NO_BOOKING_LINK;
+  if (provider === "contact") return contactLink(detection.contactHref);
+  const base = { provider, label: PROVIDER_LABELS[provider], contactHref: null };
+  if (detection.bookingUrl === null) return { ...base, url: null, prefilled: [] };
+  const url = cleanUrl(detection.bookingUrl);
+  if (!url || !(isProviderHost(provider, url.hostname) || isOwnSitePage(provider, url.hostname, websiteUri))) return NO_BOOKING_LINK;
 
   const parsed = bookingWishSchema.safeParse(wish);
   if (parsed.success && provider === "aleno" && url.hostname === ALENO_HOST && url.searchParams.has("k")) {

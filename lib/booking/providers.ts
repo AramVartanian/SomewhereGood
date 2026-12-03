@@ -27,6 +27,12 @@ const OPENTABLE_RID = /^\d{1,12}$/;
 const MAX_URL_LENGTH = 2_000;
 const MAX_LINK_TEXT_LENGTH = 300;
 const MAX_CANDIDATE_LINKS = 2;
+/** How many links of a page are looked at for a reservation page or an email address. */
+const MAX_ANCHORS = 200;
+/** An email address counts as the restaurant's own when it or its link text reads like one of these. */
+const OWN_MAILBOX = /reserv|book|tisch|table|info|kontakt|contact|hello|welcome|restaurant|mail@/i;
+const SEVERAL_RECIPIENTS = /[,;]/;
+const CLOSING_ANCHOR = /<\/a/i;
 const PHONE = /^\+?[0-9][0-9 ()./-]{4,24}$/;
 const EMAIL = /^[^\s@?&<>"']+@[^\s@?&<>"']+\.[a-z]{2,}$/i;
 const STRONG_BOOKING_WORD = /reserv|tisch|buch/i;
@@ -216,27 +222,79 @@ const MATCHERS: ReadonlyArray<readonly [BookingProvider, Matcher]> = [
   ["opentable", matchOpenTable],
 ];
 
+const stripWww = (hostname: string): string => hostname.replace(/^www\./, "");
+
+/** True when the host belongs to the booking system itself. */
+export function isProviderHost(provider: BookingProvider, hostname: string): boolean {
+  if (provider === "aleno") return hostname === ALENO_HOST;
+  if (provider === "foratable") return FORATABLE_HOSTS.has(hostname);
+  if (provider === "thefork") return hostname === THEFORK_WIDGET_HOST || THEFORK_HOST.test(hostname);
+  if (provider === "opentable") return OPENTABLE_HOST.test(hostname);
+  if (provider !== "guestplan") return false;
+  const slug = GUESTPLAN_HOST.exec(hostname)?.[1];
+  return slug !== undefined && !GUESTPLAN_OWN_HOSTS.has(slug);
+}
+
+/** The systems whose script alone can be found, which makes the restaurant's own page the booking address. */
+const SCRIPT_ONLY_PROVIDERS: ReadonlySet<BookingProvider> = new Set<BookingProvider>(["aleno", "foratable"]);
+
+/**
+ * True when the address is the restaurant's own site and that is a valid place
+ * for this system's widget. A leading "www." is ignored on both sides, since
+ * sites commonly redirect between the two.
+ */
+export function isOwnSitePage(provider: BookingProvider, hostname: string, websiteUri: string | null): boolean {
+  if (!SCRIPT_ONLY_PROVIDERS.has(provider) || !websiteUri || !URL.canParse(websiteUri)) return false;
+  return stripWww(new URL(websiteUri).hostname) === stripWww(hostname);
+}
+
 function withoutHash(url: URL): string {
   const copy = new URL(url);
   copy.hash = "";
   return copy.href;
 }
 
-function contactHref(tags: readonly Tag[]): string | null {
-  const hrefs = tags.filter((tag) => tag.name === "a").map((tag) => (tag.attributes.get("href") ?? "").trim());
-  const phones = hrefs.flatMap((href) => {
-    const number = /^tel:(.*)$/i.exec(href)?.[1];
-    if (number === undefined) return [];
-    const plain = decodeURIComponentSafe(number).trim();
-    return PHONE.test(plain) ? [`tel:${plain.replace(/[^\d+]/g, "")}`] : [];
-  });
-  if (phones[0]) return phones[0];
-  const mails = hrefs.flatMap((href) => {
-    const address = /^mailto:([^?]*)/i.exec(href)?.[1];
-    const plain = address === undefined ? "" : decodeURIComponentSafe(address).trim();
-    return EMAIL.test(plain) ? [`mailto:${plain}`] : [];
-  });
-  return mails[0] ?? null;
+const hrefOf = (tag: Tag): string => (tag.attributes.get("href") ?? "").trim();
+
+/** The text of a link, read from a short window after its tag so one page cannot make this slow. */
+function linkText(html: string, tag: Tag): string {
+  const window = html.slice(tag.end, tag.end + MAX_LINK_TEXT_LENGTH);
+  const close = window.search(CLOSING_ANCHOR);
+  return decodeEntities((close === -1 ? window : window.slice(0, close)).replace(/<[^>]*>/g, " "));
+}
+
+function phoneHref(tag: Tag): string | null {
+  const number = /^tel:(.*)$/i.exec(hrefOf(tag))?.[1];
+  if (number === undefined) return null;
+  const plain = decodeURIComponentSafe(number).trim();
+  return PHONE.test(plain) ? `tel:${plain.replace(/[^\d+]/g, "")}` : null;
+}
+
+/**
+ * An email link counts only when it has one recipient and its address or text
+ * suggests the restaurant itself or its reservations, not a web agency or a press contact.
+ */
+function mailHref(html: string, tag: Tag): string | null {
+  const address = /^mailto:([^?]*)/i.exec(hrefOf(tag))?.[1];
+  if (address === undefined) return null;
+  const plain = decodeURIComponentSafe(address).trim();
+  if (SEVERAL_RECIPIENTS.test(plain) || !EMAIL.test(plain)) return null;
+  return OWN_MAILBOX.test(`${plain} ${linkText(html, tag)}`) ? `mailto:${plain}` : null;
+}
+
+/** The first phone link anywhere on the page, else the first email link that reads like the restaurant's own. */
+function contactHref(html: string, tags: readonly Tag[]): string | null {
+  const anchors = tags.filter((tag) => tag.name === "a");
+  for (const tag of anchors) {
+    const phone = phoneHref(tag);
+    if (phone) return phone;
+  }
+  const mailLinks = anchors.filter((tag) => /^mailto:/i.test(hrefOf(tag))).slice(0, MAX_ANCHORS);
+  for (const tag of mailLinks) {
+    const mail = mailHref(html, tag);
+    if (mail) return mail;
+  }
+  return null;
 }
 
 function decodeURIComponentSafe(text: string): string {
@@ -274,34 +332,28 @@ export function detectProvider(html: string, baseUrl: string): BookingDetection 
     const withAddress = matches.find((match) => match.url !== null);
     return { provider, bookingUrl: withAddress?.url ?? base.href, contactHref: null };
   }
-  const contact = contactHref(tags);
+  const contact = contactHref(visible, tags);
   return contact ? { provider: "contact", bookingUrl: null, contactHref: contact } : NOTHING;
-}
-
-/** `lowerHtml` is the same page in lower case, made once by the caller so closing tags are found in any case. */
-function linkText(html: string, lowerHtml: string, tag: Tag): string {
-  const close = lowerHtml.indexOf("</a", tag.end);
-  const inner = html.slice(tag.end, close === -1 ? tag.end + MAX_LINK_TEXT_LENGTH : Math.min(close, tag.end + MAX_LINK_TEXT_LENGTH));
-  return decodeEntities(inner.replace(/<[^>]*>/g, " "));
 }
 
 /**
  * Up to two pages on the same site that look like the reservation page, for a
- * second look when the homepage shows no booking system.
+ * second look when the homepage shows no booking system. Only the first
+ * MAX_ANCHORS links of the page are looked at.
  */
 export function candidateLinks(html: string, baseUrl: string): string[] {
   const base = parseBase(baseUrl);
   if (!base) return [];
   const visible = stripComments(html);
-  const lowerHtml = visible.toLowerCase();
   const scored = readTags(visible)
     .filter((tag) => tag.name === "a")
+    .slice(0, MAX_ANCHORS)
     .flatMap((tag) => {
       const url = toHttpsUrl(tag.attributes.get("href") ?? "", base);
       if (!url || url.origin !== base.origin || NOT_A_PAGE.test(url.pathname)) return [];
       const href = withoutHash(url);
       if (href === base.href) return [];
-      const words = `${linkText(visible, lowerHtml, tag)}${url.pathname}`;
+      const words = `${linkText(visible, tag)}${url.pathname}`;
       if (!BOOKING_WORD.test(words)) return [];
       return [{ href, isStrong: STRONG_BOOKING_WORD.test(words) }];
     });
