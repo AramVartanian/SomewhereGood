@@ -69,6 +69,7 @@ export function plan(overrides: Partial<Plan> = {}): Plan {
 export function run(overrides: Partial<RunRecord> = {}): RunRecord {
   return {
     caseId: "case-one",
+    trial: 1,
     nowIso: NOW_ISO,
     outcome: "plan",
     errorCode: null,

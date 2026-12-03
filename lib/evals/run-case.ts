@@ -110,7 +110,7 @@ function toFailure(error: unknown): { code: PlanErrorCode; detail: string } {
  * Runs one case through the planner and records what happened. Never throws:
  * a failed run comes back as a record with its error code.
  */
-export async function runCase(evalCase: EvalCase, runner: CaseRunner, now: Date): Promise<RunRecord> {
+export async function runCase(evalCase: EvalCase, runner: CaseRunner, now: Date, trial = 1): Promise<RunRecord> {
   const recorder = recordingDeps(runner.deps(evalCase), now);
   const events: PlanEvent[] = [];
   const started = Date.now();
@@ -126,6 +126,7 @@ export async function runCase(evalCase: EvalCase, runner: CaseRunner, now: Date)
 
   return {
     caseId: evalCase.id,
+    trial,
     nowIso: now.toISOString(),
     outcome: finished ? "plan" : "error",
     errorCode: failure?.code ?? null,

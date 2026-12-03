@@ -10,6 +10,8 @@ export interface PlaceVerification {
 /** Everything the harness records about one planner run. Plain data, safe to write as JSON. */
 export interface RunRecord {
   caseId: string;
+  /** Which repeat of the case this is, starting at 1. */
+  trial: number;
   /** Reference time the planner was given (deps.now). */
   nowIso: string;
   outcome: "plan" | "error";

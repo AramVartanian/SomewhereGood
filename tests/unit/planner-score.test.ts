@@ -137,7 +137,7 @@ describe("scoreRun", () => {
       const result = check(scoreRun(evalCase({ maxLegMinutes: 15 }), run({ plan: far })), "travel");
 
       expect(result.status).toBe("fail");
-      expect(result.detail).toContain("longest 25 min");
+      expect(result.detail).toContain("trip 2 takes 25 min (limit 15); 2 legs, longest 25 min");
     });
 
     it("measures the walking part of a transit leg against the walking limit", () => {
@@ -146,7 +146,7 @@ describe("scoreRun", () => {
 
       expect(walkMinutes(transit)).toBe(10);
       expect(check(scoreRun(evalCase({ maxWalkLegMinutes: 10 }), run({ plan: plan({ legs: [transit] }) })), "travel").status).toBe("pass");
-      expect(check(scoreRun(evalCase({ maxWalkLegMinutes: 5 }), run({ plan: plan({ legs: [transit] }) })), "travel").status).toBe("fail");
+      expect(check(scoreRun(evalCase({ maxWalkLegMinutes: 5 }), run({ plan: plan({ legs: [transit] }) })), "travel")).toMatchObject({ status: "fail", detail: "trip 1 has 10 min on foot (limit 5); 1 legs, longest 22 min, 0 estimated" });
     });
 
     it("passes for a single stop and is unknown when several stops have no legs", () => {
