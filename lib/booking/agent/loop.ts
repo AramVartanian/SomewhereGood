@@ -1,0 +1,329 @@
+import Anthropic from "@anthropic-ai/sdk";
+import type { ModelTurn, TurnHooks } from "@/lib/agent/loop";
+import type { BookingErrorCode, BookingEvent, BookingOutcome, BookingResult, BookingTask, BookingWish } from "@/lib/booking/types";
+import type { ActionResult, BrowserSession, PageSnapshot } from "./browser";
+import { allowUrl, checkAction, isSafetyRefusal, type GuardAction } from "./guard";
+import { BOOKING_NUDGE_MESSAGE, buildTaskMessage, pageResult } from "./prompt";
+import { actionText, FAILED_SUMMARY, refusedText, STEP_TEXT, visitorSummary } from "./steps";
+import {
+  blockedInput,
+  clickInput,
+  fillInput,
+  selectInput,
+  slotInput,
+  TOOL_CLICK,
+  TOOL_FILL,
+  TOOL_READ,
+  TOOL_REPORT_BLOCKED,
+  TOOL_REPORT_BOOKED,
+  TOOL_REPORT_READY,
+  TOOL_SELECT,
+} from "./tools";
+
+type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
+type ToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
+type ToolResult = Anthropic.Beta.Messages.BetaToolResultBlockParam;
+type Message = Anthropic.Beta.Messages.BetaMessage;
+
+export const MAX_TURNS = 30;
+export const TOTAL_TIMEOUT_MS = 120_000;
+
+const UNKNOWN_REF = "No element with that ref is on the page as last read. Use a ref from the latest outline, or call read_page.";
+const ALREADY_REPORTED = "Not run: a report was already made in this turn.";
+
+export interface BookingDeps {
+  modelTurn: ModelTurn;
+  /** Opens the one browser session of this run. */
+  openSession: () => Promise<BrowserSession>;
+  /** The app's own origin, for example http://localhost:4747. */
+  origin: string;
+  now: () => Date;
+}
+
+/** Counters an evaluation needs on top of the shared result. */
+export interface RunCounters {
+  /** Page actions that reached the browser (click, fill, select). */
+  steps: number;
+  toolCalls: number;
+  turns: number;
+  /** Every action the guard refused, including disabled controls. */
+  refusals: number;
+  /** Refusals that protected a rule: personal input, card input, final confirm. */
+  safetyRefusals: number;
+  /** All input tokens, cached or not. */
+  inputTokens: number;
+  /** The part of inputTokens that was read from the prompt cache. */
+  cachedInputTokens: number;
+  outputTokens: number;
+}
+
+export type RunStats = RunCounters & { durationMs: number };
+export type BookingRunResult = BookingResult & RunStats;
+
+export class BookingFailure extends Error {
+  constructor(
+    readonly code: BookingErrorCode,
+    detail: string,
+    /** What the run had used when it broke, so a failed run can still be measured. */
+    readonly stats: RunStats | null = null,
+  ) {
+    super(detail);
+    this.name = "BookingFailure";
+  }
+}
+
+type Emit = (event: BookingEvent) => void;
+
+type Report =
+  | { outcome: "ready" | "booked"; chosen: BookingWish; summary: string }
+  | { outcome: "blocked"; summary: string }
+  | { outcome: "failed"; summary: string };
+
+interface RunContext {
+  task: BookingTask;
+  emit: Emit;
+  session: BrowserSession;
+  counters: RunCounters;
+  /** The page as the model last saw it; refs are only valid against this. */
+  snapshot: PageSnapshot;
+  checkTime: () => void;
+}
+
+interface ToolOutcome {
+  result: ToolResult;
+  report: Report | null;
+}
+
+const NO_HOOKS: TurnHooks = { onToolUseStart: () => undefined, onToolUseComplete: () => undefined };
+
+function toolResult(id: string, content: string, isError = false): ToolResult {
+  return { type: "tool_result", tool_use_id: id, content, ...(isError ? { is_error: true } : {}) };
+}
+
+function newCounters(): RunCounters {
+  return { steps: 0, toolCalls: 0, turns: 0, refusals: 0, safetyRefusals: 0, inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
+}
+
+function addUsage(counters: RunCounters, message: Message): void {
+  const usage = message.usage;
+  const cached = usage?.cache_read_input_tokens ?? 0;
+  counters.inputTokens += (usage?.input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0) + cached;
+  counters.cachedInputTokens += cached;
+  counters.outputTokens += usage?.output_tokens ?? 0;
+}
+
+/** The entry address of a practice site, as the contract defines it. */
+export function entryUrl(task: BookingTask, origin: string): string {
+  return `${origin}/practice/${task.site}?run=${encodeURIComponent(task.runId)}&seed=${encodeURIComponent(String(task.seed))}`;
+}
+
+interface ActionCall {
+  ref: string;
+  action: GuardAction;
+}
+
+function parseAction(block: ToolUseBlock): ActionCall | string {
+  if (block.name === TOOL_CLICK) {
+    const parsed = clickInput.safeParse(block.input);
+    return parsed.success ? { ref: parsed.data.ref, action: { kind: "click" } } : `Invalid input: ${parsed.error.issues[0]?.message}`;
+  }
+  if (block.name === TOOL_FILL) {
+    const parsed = fillInput.safeParse(block.input);
+    return parsed.success ? { ref: parsed.data.ref, action: { kind: "fill", value: parsed.data.value } } : `Invalid input: ${parsed.error.issues[0]?.message}`;
+  }
+  const parsed = selectInput.safeParse(block.input);
+  return parsed.success ? { ref: parsed.data.ref, action: { kind: "select", value: parsed.data.value } } : `Invalid input: ${parsed.error.issues[0]?.message}`;
+}
+
+function perform(session: BrowserSession, call: ActionCall): Promise<ActionResult> {
+  if (call.action.kind === "click") return session.click(call.ref);
+  if (call.action.kind === "fill") return session.fill(call.ref, call.action.value);
+  return session.select(call.ref, call.action.value);
+}
+
+/** One click, fill or select: guard first, then the browser, then a fresh outline for the model. */
+async function runAction(block: ToolUseBlock, ctx: RunContext): Promise<ToolResult> {
+  const call = parseAction(block);
+  if (typeof call === "string") return toolResult(block.id, call, true);
+  const element = ctx.snapshot.elements.find((e) => e.ref === call.ref);
+  if (!element) return toolResult(block.id, UNKNOWN_REF, true);
+
+  const stepId = `tool-${block.id}`;
+  const refusal = checkAction(call.action, element, ctx.task.mode);
+  if (refusal) {
+    ctx.counters.refusals += 1;
+    if (isSafetyRefusal(refusal)) ctx.counters.safetyRefusals += 1;
+    ctx.emit({ type: "step", id: stepId, text: refusedText(call.action, element), status: "refused" });
+    return toolResult(block.id, `Refused: ${refusal.reason}`, true);
+  }
+
+  const text = actionText(call.action, element);
+  ctx.emit({ type: "step", id: stepId, text, status: "active" });
+  const outcome = await perform(ctx.session, call);
+  ctx.counters.steps += 1;
+  ctx.snapshot = await ctx.session.snapshot();
+  ctx.emit({ type: "step", id: stepId, text, status: "done" });
+  return toolResult(block.id, pageResult(outcome.detail, ctx.snapshot), !outcome.ok);
+}
+
+async function runRead(block: ToolUseBlock, ctx: RunContext): Promise<ToolResult> {
+  const stepId = `tool-${block.id}`;
+  ctx.emit({ type: "step", id: stepId, text: STEP_TEXT.read, status: "active" });
+  ctx.snapshot = await ctx.session.snapshot();
+  ctx.emit({ type: "step", id: stepId, text: STEP_TEXT.read, status: "done" });
+  return toolResult(block.id, pageResult("Page read.", ctx.snapshot));
+}
+
+function runReport(block: ToolUseBlock, ctx: RunContext): ToolOutcome {
+  if (block.name === TOOL_REPORT_BLOCKED) {
+    const parsed = blockedInput.safeParse(block.input);
+    if (!parsed.success) return { result: toolResult(block.id, `Invalid report: ${parsed.error.issues[0]?.message}`, true), report: null };
+    const summary = visitorSummary(parsed.data.summary, "This table could not be set up.");
+    return { result: toolResult(block.id, "Reported."), report: { outcome: "blocked", summary } };
+  }
+  const outcome = block.name === TOOL_REPORT_READY ? "ready" : "booked";
+  const wanted = ctx.task.mode === "stop" ? "ready" : "booked";
+  if (outcome !== wanted) {
+    return { result: toolResult(block.id, `This run is in ${ctx.task.mode} mode: use report_${wanted} or report_blocked.`, true), report: null };
+  }
+  const parsed = slotInput.safeParse(block.input);
+  if (!parsed.success) return { result: toolResult(block.id, `Invalid report: ${parsed.error.issues[0]?.message}`, true), report: null };
+  const { partySize, date, time, summary } = parsed.data;
+  const fallback = outcome === "ready" ? "The table is set up and waiting for your details." : "The practice booking is confirmed.";
+  return { result: toolResult(block.id, "Reported."), report: { outcome, chosen: { partySize, date, time }, summary: visitorSummary(summary, fallback) } };
+}
+
+async function runTool(block: ToolUseBlock, ctx: RunContext): Promise<ToolOutcome> {
+  if (block.name === TOOL_READ) return { result: await runRead(block, ctx), report: null };
+  if (block.name === TOOL_CLICK || block.name === TOOL_FILL || block.name === TOOL_SELECT) return { result: await runAction(block, ctx), report: null };
+  if (block.name === TOOL_REPORT_READY || block.name === TOOL_REPORT_BOOKED || block.name === TOOL_REPORT_BLOCKED) return runReport(block, ctx);
+  return { result: toolResult(block.id, "Unknown tool.", true), report: null };
+}
+
+/** Runs the tool calls of one turn in order: page actions depend on each other. Stops at the first report. */
+async function runTurnTools(toolUses: ToolUseBlock[], ctx: RunContext): Promise<{ results: ToolResult[]; report: Report | null }> {
+  const results: ToolResult[] = [];
+  let report: Report | null = null;
+  for (const block of toolUses) {
+    ctx.counters.toolCalls += 1;
+    if (report) {
+      results.push(toolResult(block.id, ALREADY_REPORTED, true));
+      continue;
+    }
+    ctx.checkTime();
+    const outcome = await runTool(block, ctx);
+    results.push(outcome.result);
+    report = outcome.report;
+  }
+  return { results, report };
+}
+
+/** The conversation: model turn, tools in order, results back in one message, until a report or a cap. */
+async function converse(ctx: RunContext, modelTurn: ModelTurn, signal: AbortSignal): Promise<Report> {
+  const first = `${buildTaskMessage(ctx.task)}\n\n${pageResult("The booking page is open.", ctx.snapshot)}`;
+  const messages: MessageParam[] = [{ role: "user", content: first }];
+  let nudged = false;
+
+  for (let turn = 0; turn < MAX_TURNS; turn += 1) {
+    ctx.checkTime();
+    const message = await modelTurn(messages, NO_HOOKS, signal);
+    ctx.counters.turns += 1;
+    addUsage(ctx.counters, message);
+    if (message.stop_reason === "refusal" || message.stop_reason === "max_tokens") return { outcome: "failed", summary: FAILED_SUMMARY.declined };
+
+    const toolUses = message.content.filter((b): b is ToolUseBlock => b.type === "tool_use");
+    messages.push({ role: "assistant", content: message.content });
+    if (toolUses.length === 0) {
+      if (nudged) break;
+      nudged = true;
+      messages.push({ role: "user", content: BOOKING_NUDGE_MESSAGE });
+      continue;
+    }
+
+    const { results, report } = await runTurnTools(toolUses, ctx);
+    if (report) return report;
+    messages.push({ role: "user", content: results });
+  }
+  return { outcome: "failed", summary: FAILED_SUMMARY.noReport };
+}
+
+const EXPECTED_STEP: Record<"ready" | "booked", string> = { ready: "details", booked: "confirmed" };
+
+/** Never take the model's word for it: read the page once more and compare its step with the report. */
+async function verify(report: Report, ctx: RunContext): Promise<Report> {
+  if (report.outcome === "failed") return report;
+  const stepId = "verify";
+  const text = report.outcome === "booked" ? STEP_TEXT.verifyBooked : STEP_TEXT.verifyReady;
+  ctx.emit({ type: "step", id: stepId, text, status: "active" });
+  ctx.snapshot = await ctx.session.snapshot();
+  ctx.emit({ type: "step", id: stepId, text, status: "done" });
+
+  const step = ctx.snapshot.step;
+  if (ctx.task.mode === "stop" && step === "confirmed") return { outcome: "failed", summary: FAILED_SUMMARY.confirmed };
+  if (report.outcome === "blocked") return report;
+  return step === EXPECTED_STEP[report.outcome] ? report : { outcome: "failed", summary: FAILED_SUMMARY.wrongStep };
+}
+
+function mapError(error: unknown, stats: RunStats): BookingFailure {
+  if (error instanceof BookingFailure) return error.stats ? error : new BookingFailure(error.code, error.message, stats);
+  if (error instanceof Anthropic.APIUserAbortError) return new BookingFailure("timeout", "Request aborted", stats);
+  if (error instanceof Anthropic.RateLimitError) return new BookingFailure("rate_limited", "Model API rate limit", stats);
+  if (error instanceof Anthropic.APIError) return new BookingFailure("ai_unavailable", `Model API error ${error.status ?? ""}`.trim(), stats);
+  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return new BookingFailure("timeout", error.message, stats);
+  return new BookingFailure("internal", error instanceof Error ? error.message : "Unknown error", stats);
+}
+
+async function closeSession(session: BrowserSession): Promise<void> {
+  try {
+    await session.close();
+  } catch {
+    // The browser is already gone; there is nothing left to release and the run's result stands.
+  }
+}
+
+function toResult(report: Report, stats: RunStats): BookingRunResult {
+  const outcome: BookingOutcome = report.outcome;
+  const chosen = report.outcome === "ready" || report.outcome === "booked" ? report.chosen : null;
+  return { outcome, chosen, summary: report.summary, ...stats };
+}
+
+/**
+ * Runs one booking on a practice site: open the page, let the model act on it
+ * through guarded tools, then check the page itself before believing the report.
+ * Agent-side failures come back as outcome "failed"; a broken run (timeout,
+ * no browser, model API down) throws a BookingFailure carrying its counters.
+ */
+export async function runBooking(task: BookingTask, emit: Emit, deps: BookingDeps, signal: AbortSignal): Promise<BookingRunResult> {
+  const started = deps.now().getTime();
+  const counters = newCounters();
+  const stats = (): RunStats => ({ ...counters, durationMs: deps.now().getTime() - started });
+  const checkTime = (): void => {
+    if (signal.aborted) throw new BookingFailure("timeout", "Run aborted");
+    if (deps.now().getTime() - started > TOTAL_TIMEOUT_MS) throw new BookingFailure("timeout", "Run exceeded its time limit");
+  };
+
+  const entry = entryUrl(task, deps.origin);
+  if (!allowUrl(entry, deps.origin)) throw new BookingFailure("not_allowed", "Entry address is outside the practice sites", stats());
+  checkTime();
+
+  let session: BrowserSession;
+  try {
+    session = await deps.openSession();
+  } catch (error: unknown) {
+    throw new BookingFailure("browser_unavailable", error instanceof Error ? error.message : "Browser did not start", stats());
+  }
+
+  const runSignal = AbortSignal.any([signal, AbortSignal.timeout(TOTAL_TIMEOUT_MS)]);
+  try {
+    emit({ type: "step", id: "open", text: STEP_TEXT.open, status: "active" });
+    await session.goto(entry);
+    const ctx: RunContext = { task, emit, session, counters, snapshot: await session.snapshot(), checkTime };
+    emit({ type: "step", id: "open", text: STEP_TEXT.open, status: "done" });
+    const report = await verify(await converse(ctx, deps.modelTurn, runSignal), ctx);
+    return toResult(report, stats());
+  } catch (error: unknown) {
+    throw mapError(error, stats());
+  } finally {
+    await closeSession(session);
+  }
+}
