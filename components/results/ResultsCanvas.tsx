@@ -9,6 +9,7 @@ import { useMediaQuery } from "@/lib/useMediaQuery";
 import { NeedsChips } from "@/components/thinking/NeedsChips";
 import { ContextBar } from "@/components/plan/ContextBar";
 import { ChatPanel, type SendFn } from "./ChatPanel";
+import { CostLine } from "./CostLine";
 import { DiveDeeper } from "./DiveDeeper";
 import { AltCard, PlaceCard } from "./PlaceCard";
 import { MapLegend, mapsConfigured, PlaceMap } from "./PlaceMap";
@@ -105,6 +106,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
             <div className="mt-4">
               <ContextBar context={context} disabled={busy} applyLabel="Update plan" emptyLabel="Add who, when and budget" onApply={onContextChange} />
             </div>
+            <CostLine plan={plan} context={context} />
           </div>
 
           <Timeline stops={plan.timeline} legs={plan.legs} dayName={plan.dayName} activeLegTo={activeLegTo} onSelectLeg={selectLeg} />
