@@ -58,7 +58,7 @@ export function PlanView() {
   useEffect(() => {
     const base = initial.current;
     if (!base || !context || state.sets.length === 0 || state.refining) return;
-    savePlanState(browserStorage(), { requestKey: requestKeyOf(base), sets: state.sets, index: state.index, chat: state.chat, context, pinned: [...pinned] });
+    savePlanState(browserStorage(), { requestKey: requestKeyOf(base), sets: state.sets, index: state.index, chat: state.chat, context, pinned: [...pinned], savedAt: Date.now() });
   }, [state.sets, state.index, state.chat, state.refining, context, pinned]);
 
   const current = state.sets[state.index];

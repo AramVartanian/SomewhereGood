@@ -16,6 +16,9 @@ function planWith(searchId: string, extra: Partial<Plan> = {}): Plan {
   return { ...samplePlan(), searchId, ...extra };
 }
 
+const SAVED_AT = Date.parse("2026-12-04T10:00:00Z");
+const MINUTE = 60_000;
+
 function withPlace(changes: Partial<PlanPlace>): Plan {
   const plan = planWith("a");
   const [first, ...rest] = plan.sections;
@@ -30,6 +33,7 @@ function saved(overrides: Partial<SavedPlanState> = {}): SavedPlanState {
     chat: [{ role: "user", text: "Make it cheaper" }, { role: "assistant", text: "Done" }],
     context: { ...EMPTY_CONTEXT, size: 4, when: "saturday" },
     pinned: ["ChIJdinner"],
+    savedAt: SAVED_AT,
     ...overrides,
   };
 }
@@ -38,13 +42,33 @@ describe("plan state persistence", () => {
   it("saves and restores plans, chat, settings and pins for the same request", () => {
     const storage = memory();
     expect(savePlanState(storage, saved())).toBe(true);
-    expect(loadPlanState(storage, "q=Sushi&loc=zurich")).toEqual(saved());
+    expect(loadPlanState(storage, "q=Sushi&loc=zurich", SAVED_AT)).toEqual(saved());
+  });
+
+  it("restores a state up to 55 minutes old, while the server still has the search", () => {
+    const storage = memory();
+    savePlanState(storage, saved());
+    expect(loadPlanState(storage, "q=Sushi&loc=zurich", SAVED_AT + 55 * MINUTE)).toEqual(saved());
+  });
+
+  it("drops a state older than 55 minutes, so the page plans again from the request", () => {
+    const storage = memory();
+    savePlanState(storage, saved());
+    expect(loadPlanState(storage, "q=Sushi&loc=zurich", SAVED_AT + 55 * MINUTE + 1)).toBeNull();
+    expect(storage.data.has(PLAN_STATE_KEY)).toBe(false);
+  });
+
+  it("drops a state saved before plans carried a time", () => {
+    const storage = memory();
+    const { savedAt: _dropped, ...old } = saved();
+    storage.setItem(PLAN_STATE_KEY, JSON.stringify(old));
+    expect(loadPlanState(storage, "q=Sushi&loc=zurich", SAVED_AT)).toBeNull();
   });
 
   it("ignores a saved state for a different request", () => {
     const storage = memory();
     savePlanState(storage, saved());
-    expect(loadPlanState(storage, "q=Pizza&loc=zurich")).toBeNull();
+    expect(loadPlanState(storage, "q=Pizza&loc=zurich", SAVED_AT)).toBeNull();
   });
 
   it.each([
@@ -64,7 +88,7 @@ describe("plan state persistence", () => {
   ])("falls back to null for %s and clears it", (_label, raw) => {
     const storage = memory();
     storage.setItem(PLAN_STATE_KEY, raw);
-    expect(loadPlanState(storage, "q=Sushi&loc=zurich")).toBeNull();
+    expect(loadPlanState(storage, "q=Sushi&loc=zurich", SAVED_AT)).toBeNull();
     expect(storage.data.has(PLAN_STATE_KEY)).toBe(false);
   });
 
@@ -90,7 +114,7 @@ describe("plan state persistence", () => {
     const storage = memory();
 
     expect(savePlanState(storage, saved({ sets, index: 7 }))).toBe(true);
-    const back = loadPlanState(storage, "q=Sushi&loc=zurich");
+    const back = loadPlanState(storage, "q=Sushi&loc=zurich", SAVED_AT);
 
     expect(back?.sets.map((s) => s.searchId)).toEqual(["s3", "s4", "s5", "s6", "s7"]);
     expect(back?.index).toBe(4);

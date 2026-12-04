@@ -11,6 +11,8 @@ export const MAX_STATE_CHARS = 1_500_000;
 /** Versions kept when the state gets too large. */
 export const KEEP_SETS = 5;
 const MAX_PINS = 6;
+/** The server keeps a search for 60 minutes; a refinement needs it, so a saved plan is restored for 55 at most. */
+export const MAX_STATE_AGE_MS = 55 * 60 * 1000;
 
 export interface SavedPlanState {
   /** The request these plans answer (its query string); restored only for the same request. */
@@ -20,6 +22,8 @@ export interface SavedPlanState {
   chat: ChatMessage[];
   context: PlanContext;
   pinned: string[];
+  /** When it was saved, in ms since the epoch. */
+  savedAt: number;
 }
 
 type ClearableStorage = SimpleStorage & { removeItem?: (key: string) => void };
@@ -65,6 +69,7 @@ const stateSchema = z
     chat: z.array(chatSchema),
     context: contextSchema,
     pinned: z.array(z.string()).max(MAX_PINS),
+    savedAt: z.number().int().nonnegative(),
   })
   .refine((s) => s.index < s.sets.length);
 
@@ -102,8 +107,17 @@ function parseState(raw: string): SavedPlanState | null {
   }
 }
 
-/** The saved state for this request, or null when there is none or it looks wrong. A state that looks wrong is cleared. */
-export function loadPlanState(storage: ClearableStorage | null, requestKey: string): SavedPlanState | null {
+function isFresh(state: SavedPlanState, now: number): boolean {
+  const age = now - state.savedAt;
+  return age >= 0 && age <= MAX_STATE_AGE_MS;
+}
+
+/**
+ * The saved state for this request, or null when there is none, it looks wrong
+ * or it is older than MAX_STATE_AGE_MS. A state that looks wrong or is too old is cleared,
+ * so the page plans again from the original request.
+ */
+export function loadPlanState(storage: ClearableStorage | null, requestKey: string, now: number = Date.now()): SavedPlanState | null {
   let raw: string | null | undefined;
   try {
     raw = storage?.getItem(PLAN_STATE_KEY);
@@ -112,7 +126,7 @@ export function loadPlanState(storage: ClearableStorage | null, requestKey: stri
   }
   if (raw === null || raw === undefined) return null;
   const state = raw.length > MAX_STATE_CHARS ? null : parseState(raw);
-  if (!state) {
+  if (!state || !isFresh(state, now)) {
     clearPlanState(storage);
     return null;
   }
