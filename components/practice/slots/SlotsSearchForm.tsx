@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { ALL_TIMES, MAX_PARTY_SIZE, MIN_PARTY_SIZE, isOpen, offeredDates } from "@/lib/booking/practice/availability";
 import { shortDate } from "@/lib/booking/practice/calendar";
-import type { PracticeRun } from "@/lib/booking/practice/params";
+import { carriedParams, type PracticeRun } from "@/lib/booking/practice/params";
 import { FlowContainer } from "@/components/practice/shared/FlowContainer";
 import { guestsLabel } from "@/components/practice/shared/theme";
 import { usePracticeRun } from "@/components/practice/shared/usePracticeRun";
@@ -64,7 +64,7 @@ function SelectField({ name, label, value, defaultValue, error, hint, required =
 
 /** First page of the slots site: party, date and a preferred time as selects, sent on with a plain form submit. */
 export function SlotsSearchForm({ run, today }: SlotsSearchFormProps) {
-  const { report, hasReportError } = usePracticeRun(SITE, run.runId, { step: "party" });
+  const { report, hasReportError } = usePracticeRun(SITE, run, { step: "party" });
   const dates = useMemo(() => offeredDates(today).map((date) => ({ date, isOpen: isOpen(SITE, run.seed, date) })), [today, run.seed]);
   const [party, setParty] = useState("");
   const [date, setDate] = useState("");
@@ -91,7 +91,7 @@ export function SlotsSearchForm({ run, today }: SlotsSearchFormProps) {
     <SlotsShell run={run} page={1} hasReportError={hasReportError}>
       <FlowContainer site={SITE} step={hasParty ? "date" : "party"} heading="Find a table" headingClassName={theme.heading} className="grid gap-5">
         <form method="get" action={SLOTS_PATHS.time} noValidate onSubmit={submit} className="grid gap-5">
-          <CarriedFields fields={{ run: run.runId, seed: run.seed }} />
+          <CarriedFields fields={carriedParams(run)} />
           <SelectField name="party" label="Guests" required value={party} error={errors.party} onChange={changeParty}>
             <option value="">Choose guests</option>
             {PARTY_SIZES.map((size) => (

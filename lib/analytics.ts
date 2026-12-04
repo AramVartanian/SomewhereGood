@@ -12,6 +12,11 @@ export const EVENT_NAMES = [
   "plan_feedback",
   "card_reserve_click",
   "booking_link_open",
+  "plan_share",
+  "shared_plan_open",
+  "shared_plan_cta",
+  "book_list_open",
+  "rain_switch",
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];

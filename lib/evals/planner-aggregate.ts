@@ -5,6 +5,13 @@ const TOKENS_PER_MILLION = 1_000_000;
 const MEDIAN = 0.5;
 const P90 = 0.9;
 const DECLINE_CODE = "off_topic";
+/** Normal quantile for a two-sided 95% interval. */
+const Z_95 = 1.96;
+
+export interface Interval {
+  low: number;
+  high: number;
+}
 
 export interface CheckTally {
   pass: number;
@@ -15,6 +22,22 @@ export interface CheckTally {
   applicable: number;
   /** pass / applicable; null when nothing was applicable. */
   rate: number | null;
+  /** 95% Wilson interval around the rate; null when nothing was applicable. */
+  interval: Interval | null;
+}
+
+/** How one case did over all its trials. */
+export interface CaseReliability {
+  caseId: string;
+  trials: number;
+  /** Trials in which no check failed. */
+  cleanTrials: number;
+  /** True when no check failed in any trial. Unknown checks do not count as failures and are listed apart. */
+  allPassed: boolean;
+  /** Checks that failed, with the number of trials they failed in. */
+  failed: { check: CheckName; trials: number }[];
+  /** Checks that could not be decided in at least one trial. */
+  unknown: CheckName[];
 }
 
 export interface Spread {
@@ -42,6 +65,8 @@ export interface DeclineStats {
 export interface Aggregate {
   runs: number;
   plans: number;
+  /** One entry per case, in the order the cases first appear. */
+  cases: CaseReliability[];
   constraints: { overall: CheckTally; perCheck: Record<CheckName, CheckTally> };
   rejected: { proposed: number; rejected: number; rate: number | null };
   /** Place ids in final plans that Google did not return in that run. Must be 0. */
@@ -77,11 +102,38 @@ function spread(values: readonly number[]): Spread {
   return { count: values.length, median: percentile(values, MEDIAN), p90: percentile(values, P90) };
 }
 
+/**
+ * 95% Wilson score interval for `passes` out of `total`. Kept private to the
+ * planner eval for now; the booking eval has its own in lib/evals/stats.ts and
+ * the two can be merged later.
+ */
+export function wilsonInterval(passes: number, total: number): Interval | null {
+  if (total <= 0) return null;
+  const p = passes / total;
+  const z2 = Z_95 ** 2;
+  const centre = (p + z2 / (2 * total)) / (1 + z2 / total);
+  const margin = (Z_95 * Math.sqrt((p * (1 - p)) / total + z2 / (4 * total ** 2))) / (1 + z2 / total);
+  return { low: Math.max(0, centre - margin), high: Math.min(1, centre + margin) };
+}
+
 function tally(statuses: readonly CheckStatus[]): CheckTally {
   const count = (status: CheckStatus) => statuses.filter((s) => s === status).length;
   const pass = count("pass");
   const fail = count("fail");
-  return { pass, fail, unknown: count("unknown"), notApplicable: count("not_applicable"), applicable: pass + fail, rate: ratio(pass, pass + fail) };
+  return { pass, fail, unknown: count("unknown"), notApplicable: count("not_applicable"), applicable: pass + fail, rate: ratio(pass, pass + fail), interval: wilsonInterval(pass, pass + fail) };
+}
+
+function caseReliability(caseId: string, trials: readonly ScoredRun[]): CaseReliability {
+  const withStatus = (status: CheckStatus) => CHECK_NAMES.map((check) => ({ check, trials: trials.filter((t) => t.checks.some((c) => c.check === check && c.status === status)).length })).filter((c) => c.trials > 0);
+  const failed = withStatus("fail");
+  const cleanTrials = trials.filter((t) => t.checks.every((c) => c.status !== "fail")).length;
+  return { caseId, trials: trials.length, cleanTrials, allPassed: failed.length === 0, failed, unknown: withStatus("unknown").map((c) => c.check) };
+}
+
+/** Groups the runs by case: did the case pass every check in every trial? */
+export function reliabilityByCase(scored: readonly ScoredRun[]): CaseReliability[] {
+  const ids = [...new Set(scored.map((s) => s.evalCase.id))];
+  return ids.map((id) => caseReliability(id, scored.filter((s) => s.evalCase.id === id)));
 }
 
 /** Estimated cost of one run; cached input is priced as normal input, so this is an upper estimate. */
@@ -151,6 +203,7 @@ export function aggregateRuns(scored: readonly ScoredRun[], prices: TokenPrices 
   return {
     runs: runs.length,
     plans: plans.length,
+    cases: reliabilityByCase(scored),
     constraints: { overall: tally(scored.flatMap((s) => s.checks.map((c) => c.status))), perCheck },
     rejected: { proposed, rejected, rate: ratio(rejected, proposed) },
     inventedInPlans: sum((r) => inventedIds(r).length),

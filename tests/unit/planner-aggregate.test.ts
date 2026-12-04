@@ -39,7 +39,7 @@ describe("aggregateRuns", () => {
     const result = aggregateRuns([scored(budgetCase, run()), scored(budgetCase, run({ plan: over })), scored(budgetCase, run({ plan: noPrice }))], null);
 
     // Assert
-    expect(result.constraints.perCheck.budget).toEqual({ pass: 1, fail: 1, unknown: 1, notApplicable: 0, applicable: 2, rate: 0.5 });
+    expect(result.constraints.perCheck.budget).toMatchObject({ pass: 1, fail: 1, unknown: 1, notApplicable: 0, applicable: 2, rate: 0.5 });
     expect(result.constraints.perCheck.day).toMatchObject({ applicable: 0, notApplicable: 3, rate: null });
     expect(result.constraints.overall.pass).toBe(1 + 3 + 3 + 3);
     expect(result.constraints.overall.unknown).toBe(1);

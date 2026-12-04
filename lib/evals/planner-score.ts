@@ -122,12 +122,15 @@ const travel: Check = (evalCase, run) => {
   if (legs.length === 0) {
     return mainStops(run.plan).length < 2 ? outcome("pass", "one stop, no trips") : outcome("unknown", "no route legs for a plan with several stops");
   }
-  const tooLong = legs.filter((l) => maxLegMinutes !== undefined && l.minutes > maxLegMinutes);
-  const tooFarOnFoot = legs.filter((l) => maxWalkLegMinutes !== undefined && walkMinutes(l) > maxWalkLegMinutes);
+  // One plain sentence per trip that breaks a limit, numbered in plan order.
+  const broken = legs.flatMap((l, i) => [
+    ...(maxLegMinutes !== undefined && l.minutes > maxLegMinutes ? [`trip ${i + 1} takes ${l.minutes} min (limit ${maxLegMinutes})`] : []),
+    ...(maxWalkLegMinutes !== undefined && walkMinutes(l) > maxWalkLegMinutes ? [`trip ${i + 1} has ${walkMinutes(l)} min on foot (limit ${maxWalkLegMinutes})`] : []),
+  ]);
   const estimated = legs.filter((l) => l.estimated).length;
   const longest = Math.max(...legs.map((l) => l.minutes));
-  const summary = `${legs.length} legs, longest ${longest} min, ${tooLong.length} over ${maxLegMinutes ?? "no"} min limit, ${tooFarOnFoot.length} over ${maxWalkLegMinutes ?? "no"} min walk limit, ${estimated} estimated`;
-  return outcome(tooLong.length + tooFarOnFoot.length === 0 ? "pass" : "fail", summary);
+  const summary = `${legs.length} legs, longest ${longest} min, ${estimated} estimated`;
+  return broken.length === 0 ? outcome("pass", summary) : outcome("fail", `${broken.join("; ")}; ${summary}`);
 };
 
 const stops: Check = (evalCase, run) => {

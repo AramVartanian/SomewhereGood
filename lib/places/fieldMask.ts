@@ -19,9 +19,16 @@ export const SEARCH_FIELD_MASK = [
   "places.rating",
   "places.userRatingCount",
   "places.priceLevel",
+  // Same Enterprise tier as priceLevel, so it adds no cost.
+  "places.priceRange",
   "places.regularOpeningHours",
   "places.websiteUri",
 ].join(",");
+
+/** Place Details takes the same fields as the search, without the "places." prefix. */
+export const DETAILS_FIELD_MASK = SEARCH_FIELD_MASK.split(",")
+  .map((field) => field.replace(/^places\./, ""))
+  .join(",");
 
 /** Location resolve only needs Pro fields. */
 export const LOCATION_FIELD_MASK = ["places.location", "places.viewport", "places.formattedAddress"].join(",");

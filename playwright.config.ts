@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.E2E_PORT ?? 3100);
+const DEFAULT_PORT = 3100;
+/** E2E_PORT lets a second checkout run its browser tests next to another one. */
+const PORT = Number(process.env.E2E_PORT) || DEFAULT_PORT;
 
 /** E2E runs against recorded plan streams (PLAN_FIXTURES=1): no API keys, no cost. */
 export default defineConfig({

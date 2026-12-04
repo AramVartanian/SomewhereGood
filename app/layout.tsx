@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
+import { footerLinks } from "@/lib/footerLinks";
 import { Inter, Playfair_Display } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -48,7 +50,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Grows to fill the screen, so the footer sits at the bottom on short pages and after the content on long ones. */}
         <div className="flex flex-1 flex-col *:w-full">{children}</div>
         <footer className="mt-auto px-5 pb-10 pt-5 text-center text-xs text-muted">
-          Somewhere Good · Zurich · Place data from Google Maps, weather from Google. Opening times can change, check before you go.
+          <p>Somewhere Good · Zurich · Place data from Google Maps, weather from Google. Opening times can change, check before you go.</p>
+          <nav aria-label="About" className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+            {footerLinks().map((link) => (
+              <Link key={link.href} href={link.href} className="underline-offset-2 hover:text-red hover:underline">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </footer>
         <Analytics />
       </body>

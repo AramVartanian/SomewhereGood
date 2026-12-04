@@ -1,7 +1,8 @@
+import { extractContext } from "./extract";
 import type { Budget, PlanContext, When, Who } from "./types";
 
 /** The details of a request that can be read from the text. Distance and energy are never guessed. */
-export type InferredContext = Partial<Pick<PlanContext, "who" | "size" | "budget" | "when">>;
+export type InferredContext = Partial<Pick<PlanContext, "who" | "size" | "budget" | "budgetChf" | "when">>;
 
 export type ContextKey = keyof PlanContext;
 
@@ -181,6 +182,19 @@ export function inferContext(text: string): InferredContext {
     ["budget", inferBudget(lower)],
   ];
   return Object.fromEntries(entries.filter(([, value]) => value !== undefined));
+}
+
+/**
+ * Everything the start card reads from the text: the keyword rules above, then
+ * the stricter reader the server also applies to a first plan, which wins where
+ * it names a value (a weekday, a group size, an amount per person). So the card
+ * shows what the planner will see. A typed amount replaces the budget bucket.
+ */
+export function readContext(text: string, now: Date): InferredContext {
+  const typed = extractContext(text, now);
+  const merged: InferredContext = { ...inferContext(text), ...typed };
+  if (!typed.budgetChf) return merged;
+  return Object.fromEntries(Object.entries(merged).filter(([key]) => key !== "budget")) as InferredContext;
 }
 
 /**

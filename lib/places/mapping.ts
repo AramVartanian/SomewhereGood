@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { distanceMetres } from "@/lib/geo";
+import { safeHttpUrl } from "@/lib/net/safeUrl";
+import { parsePriceRange } from "./priceRange";
 import { PRICE_LEVELS, type LatLng, type OpeningPeriod, type PlaceRecord, type PlaceSummary, type PriceLevel } from "./types";
 
 /** Shape of one place in a Text Search (New) response, limited to our mask. */
@@ -8,7 +10,7 @@ const rawPlaceSchema = z.object({
   displayName: z.object({ text: z.string() }).optional(),
   shortFormattedAddress: z.string().optional(),
   location: z.object({ latitude: z.number(), longitude: z.number() }),
-  googleMapsUri: z.string().url(),
+  googleMapsUri: z.string().optional(),
   primaryType: z.string().optional(),
   primaryTypeDisplayName: z.object({ text: z.string() }).optional(),
   photos: z
@@ -23,6 +25,8 @@ const rawPlaceSchema = z.object({
   rating: z.number().optional(),
   userRatingCount: z.number().optional(),
   priceLevel: z.string().optional(),
+  /** Parsed separately by parsePriceRange so an odd shape never drops the place. */
+  priceRange: z.unknown().optional(),
   regularOpeningHours: z
     .object({
       weekdayDescriptions: z.array(z.string()).optional(),
@@ -47,6 +51,11 @@ function toPriceLevel(value: string | undefined): PriceLevel | null {
   return PRICE_LEVELS.find((p) => p === value) ?? null;
 }
 
+/** A Google Maps link built from the place id, for a place whose own maps link is missing or not a web link. */
+function mapsLinkFor(id: string, name: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}&query_place_id=${encodeURIComponent(id)}`;
+}
+
 /** Parses one raw place. Returns null for anything malformed or permanently closed. */
 export function toPlaceRecord(raw: unknown): PlaceRecord | null {
   const parsed = rawPlaceSchema.safeParse(raw);
@@ -63,16 +72,17 @@ export function toPlaceRecord(raw: unknown): PlaceRecord | null {
     rating: p.rating ?? null,
     ratingCount: p.userRatingCount ?? null,
     priceLevel: toPriceLevel(p.priceLevel),
+    priceRange: parsePriceRange(p.priceRange),
     primaryType: p.primaryType ?? null,
     category: p.primaryTypeDisplayName?.text ?? null,
-    googleMapsUri: p.googleMapsUri,
-    websiteUri: p.websiteUri ?? null,
+    googleMapsUri: safeHttpUrl(p.googleMapsUri) ?? mapsLinkFor(p.id, p.displayName.text),
+    websiteUri: safeHttpUrl(p.websiteUri),
     photo: firstPhoto
       ? {
           name: firstPhoto.name,
           authors: (firstPhoto.authorAttributions ?? [])
             .filter((a) => a.displayName)
-            .map((a) => ({ name: a.displayName as string, uri: a.uri ?? null })),
+            .map((a) => ({ name: a.displayName as string, uri: safeHttpUrl(a.uri) })),
         }
       : null,
     weekdayHours: p.regularOpeningHours?.weekdayDescriptions ?? null,
@@ -91,6 +101,11 @@ const PRICE_LABEL: Record<PriceLevel, string> = {
 
 export function priceLabel(level: PriceLevel | null): string | null {
   return level ? PRICE_LABEL[level] : null;
+}
+
+/** Google's price level as a number: 0 free to 4 very expensive; null when Google has none. */
+export function priceLevelNumber(level: PriceLevel | null): number | null {
+  return level ? PRICE_LEVELS.indexOf(level) : null;
 }
 
 /**

@@ -1,11 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { Clock, ExternalLink, Heart, MapPin, Star } from "lucide-react";
+import { CalendarClock, Clock, ExternalLink, Heart, MapPin, Star } from "lucide-react";
 import { track } from "@/lib/analytics";
+import { priceText } from "@/lib/plan/cost";
 import type { PlanPlace } from "@/lib/plan/types";
 import { legChip } from "@/lib/routes/describe";
 import type { RouteLeg } from "@/lib/routes/types";
+import { bookAhead } from "@/lib/booking/advice";
 import { isBookable } from "@/lib/booking/wish";
 import type { SendFn } from "./ChatPanel";
 import { ReserveButton, ReservePanel, useReserve, type ReserveContext } from "./Reserve";
@@ -23,6 +25,8 @@ interface PlaceCardProps {
   reserve: ReserveContext;
   /** First card loads its photo eagerly for LCP. */
   priority?: boolean;
+  /** Shared view: no pin, Reserve or refine actions. */
+  readOnly?: boolean;
 }
 
 export function WhyText({ why, highlight }: { why: string; highlight: string | null }) {
@@ -75,9 +79,10 @@ function OpenStatus({ place, dayName }: { place: PlanPlace; dayName: string }) {
   );
 }
 
-export function PlaceCard({ place, dayName, leg, pinned, isNew, onTogglePin, onFocus, reserve, priority = false }: PlaceCardProps) {
+export function PlaceCard({ place, dayName, leg, pinned, isNew, onTogglePin, onFocus, reserve, priority = false, readOnly = false }: PlaceCardProps) {
   const photoAuthor = place.photo?.authors[0] ?? null;
   const booking = useReserve(place.id, reserve);
+  const advice = bookAhead(place, dayName, reserve.wish.partySize);
   return (
     <article
       id={`card-${place.id}`}
@@ -104,15 +109,17 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, onTogglePin, onF
         <span className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-red text-sm font-semibold text-paper shadow" aria-label={`Stop ${place.pinLabel}`}>
           {place.pinLabel}
         </span>
-        <button
-          type="button"
-          onClick={() => onTogglePin(place.id)}
-          aria-pressed={pinned}
-          aria-label={pinned ? `Unpin ${place.name}` : `Pin ${place.name} to keep it`}
-          className="absolute right-3 top-3 grid size-9 place-items-center rounded-md bg-white/95 text-red shadow-sm transition hover:scale-105"
-        >
-          <Heart size={18} strokeWidth={1.5} fill={pinned ? "currentColor" : "none"} aria-hidden="true" />
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={() => onTogglePin(place.id)}
+            aria-pressed={pinned}
+            aria-label={pinned ? `Unpin ${place.name}` : `Pin ${place.name} to keep it`}
+            className="absolute right-3 top-3 grid size-9 place-items-center rounded-md bg-white/95 text-red shadow-sm transition hover:scale-105"
+          >
+            <Heart size={18} strokeWidth={1.5} fill={pinned ? "currentColor" : "none"} aria-hidden="true" />
+          </button>
+        )}
         {photoAuthor && (
           <span className="absolute bottom-1.5 right-2 max-w-[90%] truncate rounded bg-black/45 px-1.5 text-xs text-white">
             Photo:{" "}
@@ -137,7 +144,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, onTogglePin, onF
           <h3 id={`place-${place.id}`} className="text-lg font-semibold leading-snug text-ink">
             {place.name}
           </h3>
-          {place.price && <span className="text-sm font-medium text-ink">{place.price}</span>}
+          {priceText(place) && <span className="flex-none whitespace-nowrap text-sm font-medium text-ink">{priceText(place)}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
           <Rating place={place} />
@@ -170,8 +177,13 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, onTogglePin, onF
               Website
             </a>
           )}
-          {isBookable(place) && <ReserveButton onClick={booking.start} busy={booking.state.phase === "checking"} />}
+          {!readOnly && isBookable(place) && <ReserveButton onClick={booking.start} busy={booking.state.phase === "checking"} />}
         </div>
+        {advice && (
+          <p className="flex items-center gap-1.5 text-sm text-muted">
+            <CalendarClock size={14} strokeWidth={1.5} className="flex-none" aria-hidden="true" /> {advice}
+          </p>
+        )}
         <ReservePanel state={booking.state} placeId={place.id} placeName={place.name} wish={reserve.wish} />
       </div>
     </article>
@@ -185,10 +197,11 @@ interface AltCardProps {
   busy: boolean;
   onFocus: (id: string) => void;
   onAction: SendFn;
+  readOnly?: boolean;
 }
 
 /** Compact alternative under the main pick. */
-export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCardProps) {
+export function AltCard({ place, main, isNew, busy, onFocus, onAction, readOnly = false }: AltCardProps) {
   return (
     <article
       id={`card-${place.id}`}
@@ -206,21 +219,23 @@ export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCard
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
           <Rating place={place} />
-          {place.price && <span>{place.price}</span>}
+          {priceText(place) && <span>{priceText(place)}</span>}
           {place.category && <span>{place.category}</span>}
         </div>
         <p className="mt-1 line-clamp-2 text-sm text-ink">
           <WhyText why={place.why} highlight={place.highlight} />
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => onAction(`Use ${place.name} instead`, `Use ${place.name} instead of ${main.name} as the main pick for this part of the plan. Keep every other stop.`)}
-            className="rounded-md bg-red px-3 py-1 text-sm font-semibold text-white hover:bg-red-dark disabled:opacity-40"
-          >
-            Use instead
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onAction(`Use ${place.name} instead`, `Use ${place.name} instead of ${main.name} as the main pick for this part of the plan. Keep every other stop.`)}
+              className="rounded-md bg-red px-3 py-1 text-sm font-semibold text-white hover:bg-red-dark disabled:opacity-40"
+            >
+              Use instead
+            </button>
+          )}
           <a
             href={place.googleMapsUri}
             target="_blank"

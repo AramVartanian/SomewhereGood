@@ -7,12 +7,13 @@ import { Collapse } from "@/components/ui/Collapse";
 import { track } from "@/lib/analytics";
 import { DEFAULT_CITY, type CityId } from "@/lib/plan/cities";
 import { isExampleText, type OccasionExample } from "@/lib/plan/examples";
-import { inferContext, mergeInferred, type ContextKey } from "@/lib/plan/infer";
+import { mergeInferred, readContext, type ContextKey } from "@/lib/plan/infer";
 import { spokenSummary } from "@/lib/plan/summary";
 import type { PlanContext } from "@/lib/plan/types";
 import { browserStorage, EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
 import { DetailChips } from "./DetailChips";
 import { ExampleChips } from "./ExampleChips";
+import { UnderstoodLine } from "./UnderstoodLine";
 import { CAPTION, CHIP_TEXT, LABEL } from "./styles";
 
 const MIN_REQUEST_LENGTH = 3;
@@ -41,7 +42,8 @@ export function OccasionCard() {
   const ready = text.trim().length >= MIN_REQUEST_LENGTH;
   if (ready && !revealed) setRevealed(true);
 
-  const context = useMemo(() => mergeInferred(manual, inferContext(text), touched), [manual, text, touched]);
+  const read = useMemo(() => readContext(text, new Date()), [text]);
+  const context = useMemo(() => mergeInferred(manual, read, touched), [manual, read, touched]);
 
   const changeText = (value: string) => {
     setText(value);
@@ -51,8 +53,10 @@ export function OccasionCard() {
   };
 
   const pick = <K extends keyof PlanContext>(key: K, value: PlanContext[K]) => {
-    setManual((current) => ({ ...current, [key]: value }));
-    setTouched((current) => new Set([...current, key]));
+    // A budget picked by hand replaces an amount read from the text.
+    const keys: ContextKey[] = key === "budget" ? [key, "budgetChf"] : [key];
+    setManual((current) => ({ ...current, [key]: value, ...(key === "budget" ? { budgetChf: null } : {}) }));
+    setTouched((current) => new Set([...current, ...keys]));
   };
 
   const useExample = (example: OccasionExample) => {
@@ -122,6 +126,7 @@ export function OccasionCard() {
         placeholder="My parents are visiting this weekend"
         className="mt-3 w-full resize-none border-b border-line bg-transparent pb-3 text-lg text-ink outline-none transition-colors focus-visible:outline-none placeholder:text-muted/60 focus:border-red/40"
       />
+      <UnderstoodLine extracted={read} className="mt-2" />
 
       <Collapse open={examplesOpen} onSettled={onLayoutSettled}>
         <div ref={examplesRef} className="pt-5">

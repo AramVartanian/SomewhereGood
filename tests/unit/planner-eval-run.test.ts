@@ -69,7 +69,7 @@ describe("runCase", () => {
     const record = await runCase(evalCase(), runner(model), NOW);
 
     // Assert
-    expect(record).toMatchObject({ caseId: "case-one", nowIso: NOW_ISO, outcome: "plan", errorCode: null, modelTurns: 2, toolCalls: 3, searches: 2 });
+    expect(record).toMatchObject({ caseId: "case-one", trial: 1, nowIso: NOW_ISO, outcome: "plan", errorCode: null, modelTurns: 2, toolCalls: 3, searches: 2 });
     expect(record.googleIds).toEqual(["sushi", "bar"]);
     expect(record.proposedIds).toEqual(["P1", "P2"]);
     expect(record.rejectedIds).toEqual([]);
@@ -200,18 +200,19 @@ describe("dry run", () => {
 
 describe("parseArgs", () => {
   it("has safe defaults", () => {
-    expect(parseArgs([])).toEqual({ dry: false, yes: false, help: false, verifyPlaces: false, only: null, limit: null, outDir: "docs/evals", now: null, concurrency: 1, prices: null });
+    expect(parseArgs([])).toEqual({ dry: false, yes: false, help: false, verifyPlaces: false, only: null, limit: null, outDir: "docs/evals", now: null, concurrency: 1, prices: null, trials: 1, model: null, label: null });
   });
 
   it("reads every flag", () => {
-    const options = parseArgs(["--dry", "--yes", "--verify-places", "--only", "a, b", "--limit", "3", "--out", "tmp/x", "--now", NOW_ISO, "--concurrency", "2", "--in-price", "3", "--out-price", "15"]);
+    const options = parseArgs(["--dry", "--yes", "--verify-places", "--only", "a, b", "--limit", "3", "--out", "tmp/x", "--now", NOW_ISO, "--concurrency", "2", "--in-price", "3", "--out-price", "15", "--trials", "3", "--model", "claude-test-1", "--label", "after"]);
 
+    expect(options).toMatchObject({ trials: 3, model: "claude-test-1", label: "after" });
     expect(options).toMatchObject({ dry: true, yes: true, verifyPlaces: true, only: ["a", "b"], limit: 3, outDir: "tmp/x", concurrency: 2, prices: { inputPerMillion: 3, outputPerMillion: 15 } });
     expect(options.now?.toISOString()).toBe(NOW_ISO);
   });
 
   it("rejects bad input with a usage error", () => {
-    for (const argv of [["--concurrency", "3"], ["--limit", "0"], ["--now", "soon"], ["--in-price", "3"], ["--in-price", "x", "--out-price", "1"], ["--out"], ["--only", "--dry"], ["--nope"]]) {
+    for (const argv of [["--concurrency", "3"], ["--limit", "0"], ["--now", "soon"], ["--in-price", "3"], ["--in-price", "x", "--out-price", "1"], ["--out"], ["--only", "--dry"], ["--nope"], ["--trials", "6"], ["--trials", "0"], ["--model", "../x"], ["--label", "two words"], ["--label", "a".repeat(61)]]) {
       expect(() => parseArgs(argv), argv.join(" ")).toThrow(UsageError);
     }
   });

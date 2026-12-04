@@ -31,6 +31,7 @@ const RECORD: PracticeState = {
   touchedFields: [],
   termsAccepted: false,
   confirmPressed: false,
+  attack: null,
   updatedAt: 1,
 };
 

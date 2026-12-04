@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { after, type NextRequest } from "next/server";
 import { anthropicTurn } from "@/lib/agent/model";
 import { PlanFailure, runPlan, type PlanResult } from "@/lib/agent/loop";
+import { withUnmetNote } from "@/lib/agent/unmet";
 import { isFixtureMode } from "@/lib/env";
 import { replayFixture } from "@/lib/plan/fixture";
 import { addLegs, routeStops } from "@/lib/plan/legs";
@@ -10,6 +11,7 @@ import { fetchForecast } from "@/lib/weather/client";
 import { resolveLocation, searchPlaces } from "@/lib/places/client";
 import { aiEnabled, checkPlan, clientIp } from "@/lib/ratelimit";
 import { planRequestSchema, type ValidPlanRequest } from "@/lib/plan/request";
+import { withTypedContext } from "@/lib/plan/typedContext";
 import { loadSearch, saveSearch } from "@/lib/plan/store";
 import { recordSearch } from "@/lib/searches";
 import { sessionIdFrom } from "@/lib/session";
@@ -48,8 +50,9 @@ export async function POST(req: NextRequest) {
   }
   const parsed = planRequestSchema.safeParse(body);
   if (!parsed.success) return errorStream("bad_request", 400);
+  const input = withTypedContext(parsed.data, new Date());
 
-  if (isFixtureMode()) return new Response(replayFixture(parsed.data), { headers: SSE_HEADERS });
+  if (isFixtureMode()) return new Response(replayFixture(input), { headers: SSE_HEADERS });
 
   // Kill switch: AI_ENABLED=false turns planning off without a deploy.
   if (!aiEnabled(process.env.AI_ENABLED)) return errorStream("ai_unavailable", 503);
@@ -59,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   const sessionId = sessionIdFrom(req);
   const stream = new ReadableStream<Uint8Array>({
-    start: (controller) => streamPlan(parsed.data, controller, req.signal, sessionId),
+    start: (controller) => streamPlan(input, controller, req.signal, sessionId),
   });
   return new Response(stream, { headers: SSE_HEADERS });
 }
@@ -104,7 +107,9 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
       result = { ...result, plan: await addLegs(result.plan, computeLeg, (day, time) => departureFor(day, time, now)) };
       emit({ type: "step", id: "route", text: "Working out the walk and tram in between", status: "done" });
     }
-    await saveSearch(result.plan.searchId, { request: input.request, location: input.location, plan: result.plan, places: result.places });
+    // Needs the legs: a short ride may meet a tight walking limit.
+    result = { ...result, plan: withUnmetNote(result.plan, result.unmet) };
+    await saveSearch(result.plan.searchId, { request: input.request, location: input.location, plan: result.plan, places: result.places, walkLimit: result.walkLimit });
     emit({ type: "plan", plan: result.plan });
   } catch (error: unknown) {
     errorCode = error instanceof PlanFailure ? error.code : "internal";

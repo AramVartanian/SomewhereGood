@@ -112,7 +112,9 @@ function presentPlan(evalCase: EvalCase, refs: string[], withInvented: boolean):
 /** Scripted model: declines the cases that must be declined, otherwise searches once per need and presents. */
 export function dryModelTurn(evalCase: EvalCase, withInvented: boolean): ModelTurn {
   let turn = 0;
+  let refs: string[] = [];
   return async (messages, hooks) => {
+    if (refs.length === 0) refs = firstRefs(messages);
     const content = evalCase.expect.mustDecline
       ? [toolUse("dry-decline", TOOL_DECLINE, { reason: "off_topic" })]
       : turn === 0
@@ -120,7 +122,7 @@ export function dryModelTurn(evalCase: EvalCase, withInvented: boolean): ModelTu
             toolUse("dry-needs", TOOL_NOTE_NEEDS, { needs: ["Dry run"], vibe: "Rehearsing a plan without the real thing" }),
             ...NEEDS.map((need, i) => toolUse(`dry-search-${i}`, TOOL_SEARCH, { query: need.query, near: null, priceLevels: null, openNow: null, maxResults: 3, status: "" })),
           ]
-        : [presentPlan(evalCase, firstRefs(messages), withInvented)];
+        : [presentPlan(evalCase, refs, withInvented)];
     turn += 1;
     const next = message(content);
     for (const block of next.content) {

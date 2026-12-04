@@ -118,7 +118,13 @@ export function PersonalForm() {
         <button type="submit" disabled={status === "sending"} className="rounded-md bg-red px-7 py-3.5 font-semibold text-white hover:bg-red-dark disabled:opacity-50">
           {status === "sending" ? "Sending..." : "Request my personal plan"}
         </button>
-        <p className="text-xs text-muted">Pricing and delivery are still being tested. No payment is taken.</p>
+        <p className="text-xs text-muted">
+          Pricing and delivery are still being tested. No payment is taken. We save what you send here so our team can reply; see our{" "}
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-red">
+            privacy page
+          </Link>
+          .
+        </p>
       </form>
     </main>
   );

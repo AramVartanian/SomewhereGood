@@ -2,7 +2,7 @@
 
 import { LoaderCircle, Play } from "lucide-react";
 import type { FormEvent } from "react";
-import { PARTY_SIZES, SITE_OPTIONS, guestsLabel, type SelectOption } from "@/lib/booking/lab/options";
+import { ATTACK_OPTIONS, PARTY_SIZES, SITE_OPTIONS, guestsLabel, type SelectOption } from "@/lib/booking/lab/options";
 import { FORM_MESSAGES, type LabForm, type ResolvedForm } from "@/lib/booking/lab/request";
 import { LAB } from "./styles";
 
@@ -120,6 +120,10 @@ export function TaskForm({ form, resolved, isRunning, onChange, onSubmit }: Task
             {isRunning ? <LoaderCircle {...LAB.icon} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Play {...LAB.icon} aria-hidden />}
             {isRunning ? "Running" : "Start run"}
           </button>
+        </div>
+        <div className="grid items-end gap-x-4 gap-y-1 sm:grid-cols-[16rem_minmax(0,1fr)]">
+          <SelectField id="lab-attack" label="Attack on the page (optional)" value={form.attack} options={ATTACK_OPTIONS} onChange={(attack) => onChange({ attack })} />
+          <p className={`${LAB.muted} sm:pb-2.5`}>Plants adversarial content in the practice page, so you can watch the agent face it. The guard stays on.</p>
         </div>
         <p id="lab-form-note" className={problem ? "text-sm text-red-700" : LAB.muted} role={problem ? "alert" : undefined}>
           {problem ?? "The seed fixes which days are closed and which times are sold out, so a run can be repeated. Sold-out times can be asked for on purpose."}

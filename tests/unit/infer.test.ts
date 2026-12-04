@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OCCASION_EXAMPLES } from "@/lib/plan/examples";
-import { inferContext, mergeInferred } from "@/lib/plan/infer";
+import { inferContext, mergeInferred, readContext } from "@/lib/plan/infer";
 import { EMPTY_CONTEXT } from "@/lib/plan/url";
 
 describe("inferContext: who", () => {
@@ -306,6 +306,26 @@ describe("inferContext: last leftovers", () => {
     expect(inferContext("dinner for 4-6").size).toBeUndefined();
     expect(inferContext("dinner for 4 to 6").size).toBeUndefined();
     expect(inferContext("dinner for 4").size).toBe(4);
+  });
+});
+
+describe("readContext: the keyword rules plus the reader the server applies", () => {
+  const FRIDAY = new Date("2026-12-04T10:00:00+01:00");
+
+  it("takes the weekday, size and amount the server will read", () => {
+    expect(readContext("brunch this Sunday for 6, about CHF 50 each", FRIDAY)).toEqual({ when: "sunday", size: 6, budgetChf: 50 });
+  });
+
+  it("keeps what only the keyword rules read", () => {
+    expect(readContext("A night out with 3 friends tonight", FRIDAY)).toEqual({ who: "friends", size: 4, when: "tonight" });
+  });
+
+  it("drops the budget bucket when an amount was typed", () => {
+    expect(readContext("Dinner for 2 at about CHF 70 each", FRIDAY)).not.toHaveProperty("budget");
+  });
+
+  it("reads nothing from empty text", () => {
+    expect(readContext("   ", FRIDAY)).toEqual({});
   });
 });
 

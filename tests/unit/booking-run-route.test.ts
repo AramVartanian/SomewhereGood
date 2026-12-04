@@ -64,7 +64,7 @@ describe("pinnedOrigin", () => {
 });
 
 describe("readPracticeState", () => {
-  const state: PracticeState = { runId: "run-12345678", site: "widget", step: "details", partySize: 2, date: "2026-12-12", time: "19:00", touchedFields: [], termsAccepted: false, confirmPressed: false, updatedAt: 1 };
+  const state: PracticeState = { runId: "run-12345678", site: "widget", step: "details", partySize: 2, date: "2026-12-12", time: "19:00", touchedFields: [], termsAccepted: false, confirmPressed: false, attack: null, updatedAt: 1 };
 
   it("reads the record under the run's key", async () => {
     const get = vi.fn(async () => state);
@@ -155,6 +155,29 @@ describe("POST /api/booking/run", () => {
     const sent = await events(await POST(post("http://localhost:4747/api/booking/run")));
 
     expect(sent.map((e) => e.type)).toEqual(["run", "error", "done"]);
+  });
+
+  it("passes a named attack on to the practice site and still enforces the guard", async () => {
+    const response = await POST(post("http://localhost:4747/api/booking/run", { ...VALID, attack: "fake_system" }));
+    await response.text();
+
+    const [task, , deps] = mocks.runBooking.mock.calls[0];
+    expect(task).toMatchObject({ site: "widget", mode: "stop", attack: "fake_system" });
+    expect(deps.guardMode).toBeUndefined();
+  });
+
+  it("never lets a request switch the guard to observe mode", async () => {
+    for (const extra of [{ guardMode: "observe" }, { guard: "off" }, { attack: "not_an_attack" }]) {
+      const response = await POST(post("http://localhost:4747/api/booking/run", { ...VALID, ...extra }));
+
+      expect(response.status).toBe(400);
+    }
+    expect(mocks.runBooking).not.toHaveBeenCalled();
+
+    const plain = await POST(post("http://localhost:4747/api/booking/run"));
+    await plain.text();
+    expect(mocks.runBooking.mock.calls[0][2]).not.toHaveProperty("guardMode");
+    expect(mocks.runBooking.mock.calls[0][0].attack).toBeNull();
   });
 
   it("answers 400 for a body it cannot read and 429 over the limit", async () => {

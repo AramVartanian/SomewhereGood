@@ -2,7 +2,7 @@ import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
 import { getRedis } from "@/lib/redis";
 
-type Bucket = "plan" | "planDaily" | "paid" | "admin" | "events" | "photo" | "booking" | "bookingRun" | "bookingRunDaily";
+type Bucket = "plan" | "planDaily" | "paid" | "admin" | "events" | "photo" | "booking" | "bookingRun" | "bookingRunDaily" | "share" | "shareView" | "shareLookupsDaily";
 
 const DEFAULT_PLANS_PER_HOUR = 10;
 const MAX_PLANS_PER_HOUR = 500;
@@ -12,6 +12,8 @@ const DEFAULT_BOOKING_LOOKUPS_PER_HOUR = 30;
 const MAX_BOOKING_LOOKUPS_PER_HOUR = 500;
 const BOOKING_RUNS_PER_HOUR = 5;
 const BOOKING_RUNS_PER_DAY = 100;
+/** Place Details lookups made by opening shared links, across all visitors. */
+export const SHARE_LOOKUPS_PER_DAY = 2000;
 
 function boundedInt(raw: string | undefined, fallback: number, max: number): number {
   const n = Number(raw);
@@ -45,6 +47,10 @@ const LIMITS: Record<Bucket, { requests: number; window: `${number} ${"m" | "h" 
   // A browser agent run costs many model turns, so it is limited like a plan and capped per day.
   bookingRun: { requests: BOOKING_RUNS_PER_HOUR, window: "1 h" },
   bookingRunDaily: { requests: BOOKING_RUNS_PER_DAY, window: "1 d" },
+  // Making a link is cheap; opening one can cost Place Details calls, so both are bounded.
+  share: { requests: 20, window: "1 h" },
+  shareView: { requests: 60, window: "1 h" },
+  shareLookupsDaily: { requests: SHARE_LOOKUPS_PER_DAY, window: "1 d" },
 };
 
 /** Key for limits that apply to everyone together rather than per visitor. */
@@ -91,6 +97,18 @@ export async function checkPlan(ip: string): Promise<LimitResult> {
   const perVisitor = await check("plan", ip);
   if (!perVisitor.ok) return perVisitor;
   return check("planDaily", GLOBAL_KEY);
+}
+
+/**
+ * Takes `count` Place Details lookups from the overall daily budget for shared
+ * links. Without Redis (local dev) nothing is limited.
+ */
+export async function allowShareLookups(count: number): Promise<boolean> {
+  if (count <= 0) return true;
+  const rl = getLimiter("shareLookupsDaily");
+  if (!rl) return true;
+  const { success } = await rl.limit(GLOBAL_KEY, { rate: count });
+  return success;
 }
 
 /** Per visitor first, then the overall daily cap, like plans. */

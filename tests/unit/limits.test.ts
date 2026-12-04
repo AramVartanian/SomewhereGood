@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { aiEnabled, check, plansPerDay, plansPerHour } from "@/lib/ratelimit";
+import { aiEnabled, allowShareLookups, check, plansPerDay, plansPerHour, SHARE_LOOKUPS_PER_DAY } from "@/lib/ratelimit";
 
 const planRequest = () =>
   new NextRequest("http://localhost/api/plan", {
@@ -33,6 +33,12 @@ describe("limits", () => {
 
   it("lets requests through when no limiter store is configured (local dev)", async () => {
     expect(await check("plan", "203.0.113.7")).toEqual({ ok: true, retryAfterS: 0 });
+    expect(await allowShareLookups(3)).toBe(true);
+  });
+
+  it("caps Place Details lookups from shared links per day across everyone", async () => {
+    expect(SHARE_LOOKUPS_PER_DAY).toBe(2000);
+    expect(await allowShareLookups(0)).toBe(true);
   });
 });
 

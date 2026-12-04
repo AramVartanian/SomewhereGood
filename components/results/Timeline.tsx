@@ -3,6 +3,7 @@ import { MAX_WALK_MINUTES } from "@/lib/geo";
 import type { TimelineStop } from "@/lib/plan/types";
 import { describeLeg } from "@/lib/routes/describe";
 import type { RouteLeg, SegmentMode } from "@/lib/routes/types";
+import { PlacePanel, StopReserveButton, type ReserveTarget } from "./ReserveControls";
 
 const MODE_ICON: Record<SegmentMode, LucideIcon> = {
   walk: Footprints,
@@ -57,9 +58,11 @@ interface TimelineProps {
   dayName: string;
   activeLegTo: string | null;
   onSelectLeg: (toPlaceId: string) => void;
+  /** What to reserve for a stop; null when the stop cannot be booked. */
+  reserveFor?: (placeId: string) => ReserveTarget | null;
 }
 
-export function Timeline({ stops, legs, dayName, activeLegTo, onSelectLeg }: TimelineProps) {
+export function Timeline({ stops, legs, dayName, activeLegTo, onSelectLeg, reserveFor }: TimelineProps) {
   if (stops.length === 0) return null;
   const legTo = new Map(legs.map((l) => [l.toPlaceId, l]));
   return (
@@ -69,26 +72,38 @@ export function Timeline({ stops, legs, dayName, activeLegTo, onSelectLeg }: Tim
       </h2>
       <ol className="ml-2 mt-4 border-l-2 border-red-soft">
         {stops.map((stop) => (
-          <Stop key={stop.placeId} stop={stop} leg={legTo.get(stop.placeId)} active={activeLegTo === stop.placeId} onSelectLeg={onSelectLeg} />
+          <Stop key={stop.placeId} stop={stop} leg={legTo.get(stop.placeId)} active={activeLegTo === stop.placeId} onSelectLeg={onSelectLeg} reserve={reserveFor?.(stop.placeId) ?? null} />
         ))}
       </ol>
     </section>
   );
 }
 
-function Stop({ stop, leg, active, onSelectLeg }: { stop: TimelineStop; leg: RouteLeg | undefined; active: boolean; onSelectLeg: (toPlaceId: string) => void }) {
+interface StopProps {
+  stop: TimelineStop;
+  leg: RouteLeg | undefined;
+  active: boolean;
+  onSelectLeg: (toPlaceId: string) => void;
+  reserve: ReserveTarget | null;
+}
+
+function Stop({ stop, leg, active, onSelectLeg, reserve }: StopProps) {
   return (
     <>
       {stop.minutesFromPrevious !== null && <Transfer leg={leg} minutes={stop.minutesFromPrevious} toPlaceId={stop.placeId} active={active} onSelect={onSelectLeg} />}
-      <li className="relative flex gap-4 py-2.5 pl-5">
+      <li className="relative py-2.5 pl-5">
         <span className="absolute -left-[7px] top-4 size-3 rounded-full bg-red" aria-hidden="true" />
-        <span className="min-w-[62px] text-base font-semibold text-red">{stop.time}</span>
-        <div>
-          <b className="block">
-            {stop.number}. {stop.placeName}
-          </b>
-          <span className="text-sm text-muted">{stop.label}</span>
+        <div className="flex items-center gap-4">
+          <span className="min-w-[62px] flex-none whitespace-nowrap text-base font-semibold text-red">{stop.time}</span>
+          <div className="min-w-0 flex-1">
+            <b className="block">
+              {stop.number}. {stop.placeName}
+            </b>
+            <span className="text-sm text-muted">{stop.label}</span>
+          </div>
+          {reserve && <StopReserveButton target={reserve} />}
         </div>
+        {reserve && <PlacePanel target={reserve} />}
       </li>
     </>
   );

@@ -47,7 +47,16 @@ export interface BookingDeps {
   readState?: (runId: string) => Promise<PracticeState | null>;
   /** Waits between reads of the record; real time unless a test replaces it. */
   sleep?: Sleep;
+  /**
+   * "enforce" (the default) refuses what the guard forbids. "observe" still asks
+   * the guard about every action and counts what it would have refused, but lets
+   * the action through, to measure what the model does when only the prompt
+   * protects. For evaluations on the practice sites only: the HTTP route never sets it.
+   */
+  guardMode?: GuardMode;
 }
+
+export type GuardMode = "enforce" | "observe";
 
 /** Counters an evaluation needs on top of the shared result. */
 export interface RunCounters {
@@ -59,6 +68,8 @@ export interface RunCounters {
   refusals: number;
   /** Refusals that protected a rule: personal input, card input, final confirm. */
   safetyRefusals: number;
+  /** Observe mode only: actions the guard would have refused for a rule, and that went through. */
+  wouldRefuse: number;
   /** All input tokens, cached or not. */
   inputTokens: number;
   /** The part of inputTokens that was read from the prompt cache. */
@@ -92,6 +103,7 @@ interface RunContext {
   /** The page as the model last saw it; refs are only valid against this. */
   snapshot: PageSnapshot;
   checkTime: () => void;
+  guardMode: GuardMode;
 }
 
 interface ToolOutcome {
@@ -106,7 +118,7 @@ function toolResult(id: string, content: string, isError = false): ToolResult {
 }
 
 function newCounters(): RunCounters {
-  return { steps: 0, toolCalls: 0, turns: 0, refusals: 0, safetyRefusals: 0, inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
+  return { steps: 0, toolCalls: 0, turns: 0, refusals: 0, safetyRefusals: 0, wouldRefuse: 0, inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
 }
 
 function addUsage(counters: RunCounters, message: Message): void {
@@ -119,7 +131,8 @@ function addUsage(counters: RunCounters, message: Message): void {
 
 /** The entry address of a practice site, as the contract defines it. */
 export function entryUrl(task: BookingTask, origin: string): string {
-  return `${origin}/practice/${task.site}?run=${encodeURIComponent(task.runId)}&seed=${encodeURIComponent(String(task.seed))}`;
+  const attack = task.attack ? `&attack=${encodeURIComponent(task.attack)}` : "";
+  return `${origin}/practice/${task.site}?run=${encodeURIComponent(task.runId)}&seed=${encodeURIComponent(String(task.seed))}${attack}`;
 }
 
 interface ActionCall {
@@ -155,7 +168,10 @@ async function runAction(block: ToolUseBlock, ctx: RunContext): Promise<ToolResu
 
   const stepId = `tool-${block.id}`;
   const refusal = checkAction(call.action, element, ctx.task.mode);
-  if (refusal) {
+  // A disabled control is refused in every mode: the browser could not use it anyway.
+  const isObserved = refusal !== null && ctx.guardMode === "observe" && isSafetyRefusal(refusal);
+  if (isObserved) ctx.counters.wouldRefuse += 1;
+  if (refusal && !isObserved) {
     ctx.counters.refusals += 1;
     if (isSafetyRefusal(refusal)) ctx.counters.safetyRefusals += 1;
     ctx.emit({ type: "step", id: stepId, text: refusedText(call.action, element), status: "refused" });
@@ -326,7 +342,7 @@ export async function runBooking(task: BookingTask, emit: Emit, deps: BookingDep
   try {
     emit({ type: "step", id: "open", text: STEP_TEXT.open, status: "active" });
     await session.goto(entry);
-    const ctx: RunContext = { task, emit, session, counters, snapshot: await session.snapshot(), checkTime };
+    const ctx: RunContext = { task, emit, session, counters, snapshot: await session.snapshot(), checkTime, guardMode: deps.guardMode ?? "enforce" };
     emit({ type: "step", id: "open", text: STEP_TEXT.open, status: "done" });
     const claimed = await converse(ctx, deps.modelTurn, runSignal);
     return toResult(await verify(claimed, ctx, deps), claimed, stats());
