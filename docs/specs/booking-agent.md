@@ -1,6 +1,6 @@
 # Booking agent and measurement
 
-**Status:** built and measured on branch `booking-agent` (4 Dec 2026); not on production
+**Status:** built and measured; merged into `main` on 4 Dec 2026 with Version 2 of the start flow (chosen by Aram); not yet on production
 
 ## Goal
 A visitor can go from a planned restaurant to that restaurant's real booking page, already set to the plan's date and group size. A browser agent can complete a booking flow on our own practice sites and is stopped in code before the final confirmation. Both agents are measured with fixed test sets.

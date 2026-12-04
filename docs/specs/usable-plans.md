@@ -1,6 +1,6 @@
 # Usable plans
 
-**Status:** in progress on branch `booking-agent` (4 Dec 2026); not on production
+**Status:** built and measured; merged into `main` on 4 Dec 2026 with Version 2 of the start flow (chosen by Aram); not yet on production
 
 ## Goal
 Close the gap between a good plan and a plan people can use on the day: it can be sent to the people coming, it survives a reload, it shows back what the visitor said (day, group size, budget), it says roughly what it costs, and it leads to a table.
