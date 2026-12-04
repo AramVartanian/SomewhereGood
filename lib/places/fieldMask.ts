@@ -19,6 +19,8 @@ export const SEARCH_FIELD_MASK = [
   "places.rating",
   "places.userRatingCount",
   "places.priceLevel",
+  // Same Enterprise tier as priceLevel, so it adds no cost.
+  "places.priceRange",
   "places.regularOpeningHours",
   "places.websiteUri",
 ].join(",");

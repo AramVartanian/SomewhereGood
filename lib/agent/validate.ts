@@ -69,6 +69,7 @@ function hydrate(record: PlaceRecord, why: string, highlight: string | null, jsD
     rating: record.rating,
     ratingCount: record.ratingCount,
     price: priceLabel(record.priceLevel),
+    priceRange: record.priceRange ?? null,
     category: record.category,
     hoursOnPlannedDay: hoursForDay(record.weekdayHours, jsDay),
     googleMapsUri: record.googleMapsUri,

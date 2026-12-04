@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { distanceMetres } from "@/lib/geo";
+import { parsePriceRange } from "./priceRange";
 import { PRICE_LEVELS, type LatLng, type OpeningPeriod, type PlaceRecord, type PlaceSummary, type PriceLevel } from "./types";
 
 /** Shape of one place in a Text Search (New) response, limited to our mask. */
@@ -23,6 +24,8 @@ const rawPlaceSchema = z.object({
   rating: z.number().optional(),
   userRatingCount: z.number().optional(),
   priceLevel: z.string().optional(),
+  /** Parsed separately by parsePriceRange so an odd shape never drops the place. */
+  priceRange: z.unknown().optional(),
   regularOpeningHours: z
     .object({
       weekdayDescriptions: z.array(z.string()).optional(),
@@ -63,6 +66,7 @@ export function toPlaceRecord(raw: unknown): PlaceRecord | null {
     rating: p.rating ?? null,
     ratingCount: p.userRatingCount ?? null,
     priceLevel: toPriceLevel(p.priceLevel),
+    priceRange: parsePriceRange(p.priceRange),
     primaryType: p.primaryType ?? null,
     category: p.primaryTypeDisplayName?.text ?? null,
     googleMapsUri: p.googleMapsUri,
