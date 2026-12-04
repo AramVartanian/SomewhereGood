@@ -138,6 +138,20 @@ test.describe("tappable planning", () => {
     await expect(page.getByRole("button", { name: /Parents · This weekend/ })).toBeVisible();
   });
 
+  test("the plan says what it costs per person and cards show CHF", async ({ page }) => {
+    await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
+    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+    const cost = page.getByTestId("plan-cost");
+    await expect(cost).toContainText("About CHF 90 to 160 per person.");
+    await cost.getByText("How we estimate").click();
+    await expect(cost).toContainText("a guide, not a quote");
+
+    const dinner = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Fixture Sushi" }) });
+    await expect(dinner.getByText("CHF 40 to 70", { exact: true })).toBeVisible();
+    await expect(page.getByText("about CHF 50 to 90").first()).toBeVisible();
+    await expect(page.getByText("$$", { exact: false })).toHaveCount(0);
+  });
+
   test("alternatives can replace the main pick", async ({ page }) => {
     await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
     await expect(page.getByRole("heading", { name: "Fixture Ramen" })).toBeVisible();

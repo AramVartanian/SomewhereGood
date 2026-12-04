@@ -40,7 +40,8 @@ function fixturePlace(n: number, id: string, name: string, lat: number, lng: num
 
 function fixturePlan(req: ValidPlanRequest, searchId: string): Plan {
   const refined = Boolean(req.previousSearchId);
-  const dinner = fixturePlace(1, "fixture-dinner", "Fixture Sushi", 47.3726, 8.5389, "Japanese Restaurant", "1", "19:30");
+  // Google's own CHF range on the dinner; the rest only have a price level, so both price paths show.
+  const dinner = { ...fixturePlace(1, "fixture-dinner", "Fixture Sushi", 47.3726, 8.5389, "Japanese Restaurant", "1", "19:30"), priceRange: { minChf: 40, maxChf: 70 } };
   const dinnerAlt = fixturePlace(1, "fixture-dinner-alt", "Fixture Ramen", 47.3731, 8.5371, "Ramen Restaurant", "1a");
   const bar = refined
     ? fixturePlace(2, "fixture-rooftop", "Fixture Rooftop", 47.3752, 8.5411, "Cocktail Bar", "2", "22:00")
