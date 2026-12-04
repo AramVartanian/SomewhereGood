@@ -44,6 +44,12 @@ export function PlanView() {
     started.current = true;
     if (saved) restore(saved);
     else void run(initial.current);
+    // The stream hook aborts its request when the page unmounts. If React mounts again
+    // (development double-mount, fast refresh), the plan has to be asked for again,
+    // otherwise the page waits forever on a request that was cancelled.
+    return () => {
+      started.current = false;
+    };
   }, [router, run, restore, saved]);
 
   useEffect(() => {
