@@ -88,7 +88,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
       <div className={`${PAGE_CONTAINER} gap-6 pt-6 lg:grid lg:grid-cols-2 lg:items-start xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,0.9fr)]`}>
         {isWide && <ChatPanel variant="sidebar" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} />}
 
-        <main className={`min-w-0 pb-56 xl:pb-10 ${busy ? "opacity-60 transition-opacity" : ""}`} aria-busy={busy}>
+        <main className={`min-w-0 pb-[calc(var(--chat-bar-h)+1.5rem)] xl:pb-10 ${busy ? "opacity-60 transition-opacity" : ""}`} aria-busy={busy}>
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-red">
@@ -173,7 +173,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         <button
           type="button"
           onClick={() => setMapOpen(true)}
-          className="fixed bottom-48 right-4 z-20 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg lg:hidden"
+          className="fixed bottom-[calc(var(--chat-bar-h)+12px)] right-4 z-20 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg lg:hidden"
         >
           <MapIcon size={16} strokeWidth={1.5} aria-hidden="true" /> Map and route
         </button>
