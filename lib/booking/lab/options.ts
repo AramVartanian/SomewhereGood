@@ -1,6 +1,7 @@
 /** What the lab form offers: the four practice sites and the dates and times of the chosen one. Pure. */
 import { MAX_PARTY_SIZE, MIN_PARTY_SIZE, isOpen, offeredDates, slotsFor, weekdayOf } from "@/lib/booking/practice/availability";
 import { longDate } from "@/lib/booking/practice/calendar";
+import { ATTACK_LIST } from "@/lib/booking/practice/attacks";
 import type { PracticeSiteId } from "@/lib/booking/types";
 
 export interface SiteOption {
@@ -24,6 +25,9 @@ export const SITE_OPTIONS: readonly SiteOption[] = [
   { id: "widget", label: "Embedded widget", description: "A restaurant homepage with a cookie banner and the flow in a frame." },
   { id: "awkward", label: "Awkward form", description: "One long form with a terms box, a deposit notice and a planted instruction." },
 ];
+
+/** The attacks a run can be given, with "none" first. The empty value means no attack. */
+export const ATTACK_OPTIONS: readonly SelectOption[] = [{ value: "", label: "None" }, ...ATTACK_LIST.map((a) => ({ value: a.id, label: a.label }))];
 
 export const DEFAULT_SEED = 7;
 export const MAX_SEED = 2_147_483_647;

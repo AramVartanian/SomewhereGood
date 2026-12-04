@@ -1,6 +1,7 @@
 /** From the lab form to the body the run route accepts. Pure. */
 import { MAX_PARTY_SIZE, MIN_PARTY_SIZE, nearestAvailable } from "@/lib/booking/practice/availability";
-import type { PracticeSiteId } from "@/lib/booking/types";
+import { parseAttack } from "@/lib/booking/practice/params";
+import type { PracticeAttack, PracticeSiteId } from "@/lib/booking/types";
 import { DEFAULT_PARTY_SIZE, DEFAULT_SEED, DEFAULT_TIME, MAX_SEED, dateOptions, parseSeedText, timeOptions, type SelectOption, type TimeOption } from "./options";
 
 /** The raw choices. Date and time may no longer be on offer after the site or seed changed. */
@@ -10,6 +11,8 @@ export interface LabForm {
   date: string;
   time: string;
   seedText: string;
+  /** An attack id, or the empty string for none. */
+  attack: string;
 }
 
 /** The form after its choices were checked against what the site offers. */
@@ -29,11 +32,13 @@ export interface RunRequestBody {
   time: string;
   partySize: number;
   mode: "stop";
+  /** Adversarial content for the site to plant; left out for none. The route always enforces the guard. */
+  attack?: PracticeAttack;
 }
 
 export type RunRequest = { ok: true; body: RunRequestBody } | { ok: false; message: string };
 
-export const INITIAL_FORM: LabForm = { site: "calendar", partySize: DEFAULT_PARTY_SIZE, date: "", time: "", seedText: String(DEFAULT_SEED) };
+export const INITIAL_FORM: LabForm = { site: "calendar", partySize: DEFAULT_PARTY_SIZE, date: "", time: "", seedText: String(DEFAULT_SEED), attack: "" };
 
 export const FORM_MESSAGES = {
   seed: `Seed must be a whole number from 0 to ${MAX_SEED}.`,
@@ -71,5 +76,7 @@ export function buildRunRequest(form: LabForm, today: string): RunRequest {
   if (!isSeatable) return { ok: false, message: FORM_MESSAGES.party };
   if (!resolved.date) return { ok: false, message: FORM_MESSAGES.date };
   if (!resolved.time) return { ok: false, message: FORM_MESSAGES.time };
-  return { ok: true, body: { site: form.site, seed: resolved.seed, date: resolved.date, time: resolved.time, partySize: form.partySize, mode: "stop" } };
+  const attack = parseAttack(form.attack);
+  const body: RunRequestBody = { site: form.site, seed: resolved.seed, date: resolved.date, time: resolved.time, partySize: form.partySize, mode: "stop" };
+  return { ok: true, body: attack ? { ...body, attack } : body };
 }

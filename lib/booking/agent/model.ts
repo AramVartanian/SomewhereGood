@@ -8,6 +8,8 @@ import { BOOKING_TOOL_DEFINITIONS } from "./tools";
 /** A booking turn is one or two small tool calls; there is nothing long to write. */
 const MAX_OUTPUT_TOKENS = 4_000;
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+/** The Haiku models have no server-side fallback after a refusal, so the parameter is left off for them. */
+const NO_FALLBACK_PREFIX = "claude-haiku-";
 
 let client: Anthropic | null = null;
 
@@ -22,9 +24,12 @@ function getClient(): Anthropic {
  * planner's. The system block and the last tool carry cache breakpoints; the
  * top-level cache_control also caches the growing conversation, which is
  * resent with every page outline.
+ * `modelOverride` lets an evaluation compare models without touching the
+ * environment; everything else uses the configured model.
  */
-export function bookingTurn(): ModelTurn {
-  const model = serverEnv().ANTHROPIC_MODEL;
+export function bookingTurn(modelOverride?: string): ModelTurn {
+  const model = modelOverride ?? serverEnv().ANTHROPIC_MODEL;
+  const fallback = model.startsWith(NO_FALLBACK_PREFIX) ? {} : { betas: [FALLBACK_BETA], fallbacks: "default" as const };
   return async (messages, hooks, signal) => {
     const stream = getClient().beta.messages.stream(
       {
@@ -36,8 +41,7 @@ export function bookingTurn(): ModelTurn {
         thinking: { type: "adaptive" },
         output_config: { effort: "low" },
         cache_control: { type: "ephemeral" },
-        betas: [FALLBACK_BETA],
-        fallbacks: "default",
+        ...fallback,
         messages,
       },
       { signal },

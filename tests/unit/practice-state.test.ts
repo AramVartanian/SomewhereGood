@@ -50,6 +50,7 @@ describe("mergeState", () => {
       touchedFields: [],
       termsAccepted: false,
       confirmPressed: false,
+      attack: null,
       updatedAt: NOW,
     });
   });

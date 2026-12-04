@@ -45,7 +45,7 @@ function stepOf(c: CalendarChoices): PracticeStep {
 
 /** State of the calendar site: the choices so far, and a report to the state store on every change. */
 export function useCalendarBooking(run: PracticeRun, today: string): CalendarBooking {
-  const { report, hasReportError } = usePracticeRun(SITE, run.runId, { step: "party" });
+  const { report, hasReportError } = usePracticeRun(SITE, run, { step: "party" });
   const dates = useMemo(() => offeredDates(today), [today]);
   const [month, setMonth] = useState(monthOf(dates[0]));
   const [choices, setChoices] = useState<CalendarChoices>({ partySize: DEFAULT_PARTY, isPartySet: false, date: null, time: null, isConfirmed: false });
