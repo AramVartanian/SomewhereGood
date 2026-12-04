@@ -25,6 +25,8 @@ interface PlaceCardProps {
   reserve: ReserveContext;
   /** First card loads its photo eagerly for LCP. */
   priority?: boolean;
+  /** Shared view: no pin, Reserve or refine actions. */
+  readOnly?: boolean;
 }
 
 export function WhyText({ why, highlight }: { why: string; highlight: string | null }) {
@@ -77,7 +79,7 @@ function OpenStatus({ place, dayName }: { place: PlanPlace; dayName: string }) {
   );
 }
 
-export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePin, onFocus, onAction, reserve, priority = false }: PlaceCardProps) {
+export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePin, onFocus, onAction, reserve, priority = false, readOnly = false }: PlaceCardProps) {
   const photoAuthor = place.photo?.authors[0] ?? null;
   const booking = useReserve(place.id, reserve);
   const swap = () => onAction(`Swap ${place.name}`, `Replace ${place.name} with a different option for the same part of the plan. Keep every other stop.`);
@@ -108,7 +110,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
         <span className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-red text-sm font-semibold text-paper shadow" aria-label={`Stop ${place.pinLabel}`}>
           {place.pinLabel}
         </span>
-        <button
+        {!readOnly && <button
           type="button"
           onClick={() => onTogglePin(place.id)}
           aria-pressed={pinned}
@@ -116,7 +118,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
           className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white/95 text-red shadow-sm transition hover:scale-105"
         >
           <Heart size={18} strokeWidth={1.5} fill={pinned ? "currentColor" : "none"} aria-hidden="true" />
-        </button>
+        </button>}
         {photoAuthor && (
           <span className="absolute bottom-1.5 right-2 max-w-[90%] truncate rounded bg-black/45 px-1.5 text-xs text-white">
             Photo:{" "}
@@ -179,15 +181,15 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
               <Globe size={13} strokeWidth={1.5} aria-hidden="true" /> Website
             </a>
           )}
-          {isBookable(place) && <ReserveButton onClick={booking.start} busy={booking.state.phase === "checking"} />}
-          <span className="ml-auto flex gap-1">
+          {!readOnly && isBookable(place) && <ReserveButton onClick={booking.start} busy={booking.state.phase === "checking"} />}
+          {!readOnly && <span className="ml-auto flex gap-1">
             <button type="button" disabled={busy} onClick={swap} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-red-soft hover:text-red disabled:opacity-40">
               <ArrowLeftRight size={14} strokeWidth={1.5} aria-hidden="true" /> Swap
             </button>
             <button type="button" disabled={busy} onClick={cheaper} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-red-soft hover:text-red disabled:opacity-40">
               <PiggyBank size={14} strokeWidth={1.5} aria-hidden="true" /> Cheaper
             </button>
-          </span>
+          </span>}
         </div>
         <ReservePanel state={booking.state} placeId={place.id} placeName={place.name} wish={reserve.wish} />
       </div>
@@ -202,10 +204,11 @@ interface AltCardProps {
   busy: boolean;
   onFocus: (id: string) => void;
   onAction: SendFn;
+  readOnly?: boolean;
 }
 
 /** Compact alternative under the main pick. */
-export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCardProps) {
+export function AltCard({ place, main, isNew, busy, onFocus, onAction, readOnly = false }: AltCardProps) {
   return (
     <article
       id={`card-${place.id}`}
@@ -230,14 +233,14 @@ export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCard
           <WhyText why={place.why} highlight={place.highlight} />
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button
+          {!readOnly && <button
             type="button"
             disabled={busy}
             onClick={() => onAction(`Use ${place.name} instead`, `Use ${place.name} instead of ${main.name} as the main pick for this part of the plan. Keep every other stop.`)}
             className="rounded-full bg-red px-3 py-1 text-sm font-semibold text-white hover:bg-red-dark disabled:opacity-40"
           >
             Use instead
-          </button>
+          </button>}
           <a
             href={place.googleMapsUri}
             target="_blank"
