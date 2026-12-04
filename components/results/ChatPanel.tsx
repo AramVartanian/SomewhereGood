@@ -28,14 +28,14 @@ function answerRequest(question: string, option: string): string {
   return `My answer to "${question}": ${option}. Update the current plan with this and keep what still fits.`;
 }
 
-function RainSwitch({ plan, messages, busy, onSend }: Pick<ChatPanelProps, "plan" | "messages" | "busy" | "onSend">) {
+function RainSwitch({ plan, messages, busy, onSend, compact = false }: Pick<ChatPanelProps, "plan" | "messages" | "busy" | "onSend"> & { compact?: boolean }) {
   if (!offerRainSwitch(plan?.weather?.kind, busy, messages)) return null;
   const send = () => {
     track("rain_switch", { kind: plan?.weather?.kind ?? null });
     onSend(RAIN_SWITCH.label, RAIN_SWITCH.request);
   };
   return (
-    <button type="button" onClick={send} className="mb-2 inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line bg-white px-3 py-1.5 text-sm text-ink transition hover:border-red hover:text-red">
+    <button type="button" onClick={send} className={`inline-flex flex-none items-center gap-1.5 rounded-full border-[1.5px] border-line bg-white px-3 text-sm text-ink transition hover:border-red hover:text-red ${compact ? "py-1" : "mb-2 py-1.5"}`}>
       <Umbrella size={14} strokeWidth={1.5} aria-hidden="true" /> {RAIN_SWITCH.label}
     </button>
   );
@@ -262,6 +262,7 @@ function SheetChat(props: ChatPanelProps & { expanded: boolean; onToggle: () => 
         )}
         {!expanded && !busy && latest && followUp && (
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+            <RainSwitch compact plan={props.plan} messages={messages} busy={busy} onSend={onSend} />
             <span className={`block max-w-[14rem] flex-none truncate text-sm ${latest.isError ? "text-red" : "text-ink"}`}>{latest.text}</span>
             <span className="flex-none text-sm font-semibold text-ink">{followUp.question}</span>
             {followUp.options.map((o) => (
@@ -276,6 +277,7 @@ function SheetChat(props: ChatPanelProps & { expanded: boolean; onToggle: () => 
             ))}
           </div>
         )}
+        {!expanded && !busy && latest && !followUp && <RainSwitch compact plan={props.plan} messages={messages} busy={busy} onSend={onSend} />}
         {!expanded && !busy && latest && !followUp && (
           <button type="button" onClick={onToggle} tabIndex={-1} className={`min-w-0 flex-1 truncate text-left text-sm ${latest.isError ? "text-red" : "text-ink"}`}>
             {latest.text}
