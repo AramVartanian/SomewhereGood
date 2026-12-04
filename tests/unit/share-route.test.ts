@@ -64,6 +64,21 @@ describe("POST /api/share", () => {
     expect(stored).not.toContain("Kronenhalle");
   });
 
+  it("gives the same link for the same plan every time", async () => {
+    const otherSearch = "4a1f9b63-7a1c-4b64-8b5c-1d2a7a2e3f4b";
+    const first = (await (await POST(post({ searchId: otherSearch }))).json()) as { id: string };
+    const second = (await (await POST(post({ searchId: otherSearch }))).json()) as { id: string };
+    expect(second.id).toBe(first.id);
+    expect(await kv().get(`share-by-search:${otherSearch}`)).toBe(first.id);
+  });
+
+  it("makes a new link when the earlier one has expired", async () => {
+    const otherSearch = "5b2a0c74-8b2d-4c75-9c6d-2e3b8b3f4a5c";
+    await kv().set(`share-by-search:${otherSearch}`, "goneGoneGone", 60);
+    const body = (await (await POST(post({ searchId: otherSearch }))).json()) as { id: string };
+    expect(body.id).not.toBe("goneGoneGone");
+  });
+
   it("answers 500 when storage fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     mocks.loadSearch.mockRejectedValue(new Error("redis down"));

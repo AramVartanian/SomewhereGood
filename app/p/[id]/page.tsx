@@ -5,10 +5,9 @@ import { notFound } from "next/navigation";
 import { isFixtureMode } from "@/lib/env";
 import { getPlace } from "@/lib/places/client";
 import { getFixturePlace } from "@/lib/plan/fixture";
-import type { Plan } from "@/lib/plan/types";
-import { check, clientIp } from "@/lib/ratelimit";
+import { allowShareLookups, check, clientIp } from "@/lib/ratelimit";
 import { isShareId } from "@/lib/share/id";
-import { loadSharedPlan } from "@/lib/share/load";
+import { loadSharedPlan, type SharedResult } from "@/lib/share/load";
 import { PAGE_CONTAINER } from "@/components/SiteHeader";
 import { SharedPlan } from "@/components/share/SharedPlan";
 
@@ -16,8 +15,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 /** Close to Zurich users and to the Neon database. */
 export const preferredRegion = "fra1";
-
-type SharedResult = { status: "ok"; plan: Plan } | { status: "missing" } | { status: "limited" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -30,8 +27,8 @@ const loadShared = cache(async (id: string): Promise<SharedResult> => {
   if (!limit.ok) return { status: "limited" };
   // Fixture mode (tests only) has no Google key and reads the sample places instead.
   const fetchPlace = isFixtureMode() ? getFixturePlace : getPlace;
-  const plan = await loadSharedPlan(id, new Date(), fetchPlace);
-  return plan ? { status: "ok", plan } : { status: "missing" };
+  // The daily lookup budget is shared by everyone; when it is used up the page asks for a moment, like the visitor limit.
+  return loadSharedPlan(id, new Date(), fetchPlace, allowShareLookups);
 });
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

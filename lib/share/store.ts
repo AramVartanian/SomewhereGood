@@ -9,7 +9,7 @@ import type { ShareSkeleton } from "./types";
 /** A shared link works for 30 days. */
 const SHARE_TTL_S = 30 * 24 * 60 * 60;
 /** Google's place content may only be cached temporarily: one hour, never longer. */
-const SHARE_PLACES_TTL_S = 60 * 60;
+const PLACE_TTL_S = 60 * 60;
 /** 9 random bytes are exactly 12 base64url characters. */
 const ID_BYTES = 9;
 
@@ -43,10 +43,21 @@ export function newShareId(): string {
   return randomBytes(ID_BYTES).toString("base64url");
 }
 
-export async function saveShare(skeleton: ShareSkeleton): Promise<string> {
+/**
+ * Stores a skeleton for 30 days. With a searchId the search points at the
+ * share for the same time, so sharing the same plan again gives the same link.
+ */
+export async function saveShare(skeleton: ShareSkeleton, searchId?: string): Promise<string> {
   const id = newShareId();
   await kv().set(`share:${id}`, skeleton, SHARE_TTL_S);
+  if (searchId) await kv().set(`share-by-search:${searchId}`, id, SHARE_TTL_S);
   return id;
+}
+
+/** The share id made earlier for a search, when there is one. */
+export async function shareIdForSearch(searchId: string): Promise<string | null> {
+  const id = await kv().get<unknown>(`share-by-search:${searchId}`);
+  return typeof id === "string" && isShareId(id) ? id : null;
 }
 
 /** The skeleton for a share id, or null when unknown, expired or not a skeleton. */
@@ -57,10 +68,13 @@ export async function loadShare(id: string): Promise<ShareSkeleton | null> {
   return parsed.success ? parsed.data : null;
 }
 
-export async function loadSharePlaces(id: string): Promise<PlaceRecord[] | null> {
-  return kv().get<PlaceRecord[]>(`share-places:${id}`);
+/** Google's content for each place id still in the one hour cache. */
+export async function loadCachedPlaces(placeIds: readonly string[]): Promise<Map<string, PlaceRecord>> {
+  const hits = await Promise.all(placeIds.map((placeId) => kv().get<PlaceRecord>(`place:${placeId}`)));
+  return new Map(hits.flatMap((record, i) => (record && record.id === placeIds[i] ? [[placeIds[i], record] as const] : [])));
 }
 
-export async function saveSharePlaces(id: string, places: PlaceRecord[]): Promise<void> {
-  await kv().set(`share-places:${id}`, places, SHARE_PLACES_TTL_S);
+/** Keeps each place for one hour, keyed by its Google place id. */
+export async function cachePlaces(places: readonly PlaceRecord[]): Promise<void> {
+  await Promise.all(places.map((place) => kv().set(`place:${place.id}`, place, PLACE_TTL_S)));
 }

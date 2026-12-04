@@ -4,7 +4,7 @@ import { loadSearch } from "@/lib/plan/store";
 import { check, clientIp } from "@/lib/ratelimit";
 import { sharePath } from "@/lib/share/id";
 import { toSkeleton } from "@/lib/share/skeleton";
-import { saveShare } from "@/lib/share/store";
+import { loadShare, saveShare, shareIdForSearch } from "@/lib/share/store";
 import type { ShareResponse } from "@/lib/share/types";
 
 export const runtime = "nodejs";
@@ -29,6 +29,12 @@ async function readBody(req: NextRequest): Promise<z.infer<typeof requestSchema>
   }
 }
 
+/** Sharing is idempotent per search: the same plan keeps the link it got first, while that link lives. */
+async function existingShare(searchId: string): Promise<string | null> {
+  const id = await shareIdForSearch(searchId);
+  return id && (await loadShare(id)) ? id : null;
+}
+
 /** Makes a share link for a saved plan. Only our own text and place ids are stored. */
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const body = await readBody(req);
@@ -40,7 +46,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     const search = await loadSearch(body.searchId);
     if (!search) return reply({ ok: false, reason: "expired" }, 404);
-    const id = await saveShare(toSkeleton(search.plan));
+    const id = (await existingShare(body.searchId)) ?? (await saveShare(toSkeleton(search.plan), body.searchId));
     return reply({ ok: true, id, path: sharePath(id) });
   } catch (error: unknown) {
     console.error("share failed", { detail: error instanceof Error ? error.message : String(error) });
