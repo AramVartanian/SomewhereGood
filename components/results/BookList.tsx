@@ -2,23 +2,16 @@
 
 import { track } from "@/lib/analytics";
 import { bookHeading, bookLine } from "@/lib/booking/stops";
-import { ReserveButton, useReserve } from "./Reserve";
-import { PlacePanel, type ReserveTarget } from "./ReserveControls";
+import { PlacePanel, StopReserveButton, type ReserveTarget } from "./ReserveControls";
 
 function BookRow({ target }: { target: ReserveTarget }) {
-  const { place, context } = target;
-  const booking = useReserve(place.id, context);
-  const reserve = () => {
-    booking.start();
-    track("book_list_open", { placeId: place.id });
-  };
+  const { place } = target;
   return (
     <li className="py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 text-base font-semibold text-ink">{bookLine(place)}</span>
-        <span className="flex-none">
-          <ReserveButton onClick={reserve} busy={booking.state.phase === "checking"} />
-        </span>
+        {/* The same bordered Reserve as on the timeline, so the list reads as a set of actions. */}
+        <StopReserveButton target={target} label={`Reserve ${place.name}`} onUse={(p) => track("book_list_open", { placeId: p.id })} />
       </div>
       <PlacePanel target={target} />
     </li>

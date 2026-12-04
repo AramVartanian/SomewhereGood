@@ -14,19 +14,21 @@ interface ReserveTargetProps {
   target: ReserveTarget;
   /** Runs when the visitor taps Reserve, after the lookup starts. */
   onUse?: (place: PlanPlace) => void;
+  /** Accessible name when the default "Reserve at <place>" would repeat another control's name. */
+  label?: string;
 }
 
 /**
  * The timeline's Reserve: an icon button on phones, icon and word from the sm
  * breakpoint up. It shares its lookup with the card and the list.
  */
-export function StopReserveButton({ target, onUse }: ReserveTargetProps) {
+export function StopReserveButton({ target, onUse, label }: ReserveTargetProps) {
   const { place, context } = target;
   const booking = useReserve(place.id, context);
   return (
     <button
       type="button"
-      aria-label={`Reserve at ${place.name}`}
+      aria-label={label ?? `Reserve at ${place.name}`}
       disabled={booking.state.phase === "checking"}
       onClick={() => {
         booking.start();
