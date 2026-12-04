@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import type { PlanContext } from "@/lib/plan/types";
-import { ContextPicker, summarizeContext } from "./ContextPicker";
+import { summarizeContext } from "@/lib/plan/summary";
+import { ContextPicker } from "./ContextPicker";
 
 interface ContextBarProps {
   context: PlanContext;
@@ -11,13 +12,15 @@ interface ContextBarProps {
   applyLabel: string;
   emptyLabel: string;
   compact?: boolean;
+  /** The weekday the shown plan is for; the row shows it when the settings point at another day. */
+  dayName?: string | null;
   onApply: (next: PlanContext) => void;
 }
 
 /** One calm summary line ("Partner · 2 people · Saturday") that opens the picker. */
-export function ContextBar({ context, disabled = false, applyLabel, emptyLabel, compact = false, onApply }: ContextBarProps) {
+export function ContextBar({ context, disabled = false, applyLabel, emptyLabel, compact = false, dayName = null, onApply }: ContextBarProps) {
   const [open, setOpen] = useState(false);
-  const parts = summarizeContext(context);
+  const parts = summarizeContext(context, { dayName });
   return (
     <>
       <button

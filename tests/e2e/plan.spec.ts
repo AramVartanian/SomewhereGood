@@ -128,7 +128,8 @@ test.describe("tappable planning", () => {
     await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
     await expect(page.locator("select")).toHaveCount(0);
-    await page.getByRole("button", { name: /Add who, when and budget/ }).click();
+    // The fixture plan is for Saturday: the row names that day unless today is Saturday.
+    await page.getByRole("button", { name: /Add who, when and budget|Saturday/ }).click();
     const sheet = page.getByRole("dialog", { name: "Your plan settings" });
     await sheet.getByRole("button", { name: "Parents" }).click();
     await sheet.getByRole("button", { name: "This weekend" }).click();

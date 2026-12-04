@@ -11,6 +11,7 @@ import { fetchForecast } from "@/lib/weather/client";
 import { resolveLocation, searchPlaces } from "@/lib/places/client";
 import { aiEnabled, checkPlan, clientIp } from "@/lib/ratelimit";
 import { planRequestSchema, type ValidPlanRequest } from "@/lib/plan/request";
+import { withTypedContext } from "@/lib/plan/typedContext";
 import { loadSearch, saveSearch } from "@/lib/plan/store";
 import { recordSearch } from "@/lib/searches";
 import { sessionIdFrom } from "@/lib/session";
@@ -49,8 +50,9 @@ export async function POST(req: NextRequest) {
   }
   const parsed = planRequestSchema.safeParse(body);
   if (!parsed.success) return errorStream("bad_request", 400);
+  const input = withTypedContext(parsed.data, new Date());
 
-  if (isFixtureMode()) return new Response(replayFixture(parsed.data), { headers: SSE_HEADERS });
+  if (isFixtureMode()) return new Response(replayFixture(input), { headers: SSE_HEADERS });
 
   // Kill switch: AI_ENABLED=false turns planning off without a deploy.
   if (!aiEnabled(process.env.AI_ENABLED)) return errorStream("ai_unavailable", 503);
@@ -60,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   const sessionId = sessionIdFrom(req);
   const stream = new ReadableStream<Uint8Array>({
-    start: (controller) => streamPlan(parsed.data, controller, req.signal, sessionId),
+    start: (controller) => streamPlan(input, controller, req.signal, sessionId),
   });
   return new Response(stream, { headers: SSE_HEADERS });
 }

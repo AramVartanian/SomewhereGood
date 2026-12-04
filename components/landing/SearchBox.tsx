@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
 import type { PlanContext } from "@/lib/plan/types";
 import { browserStorage, EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
 import { DEFAULT_CITY, type CityId } from "@/lib/plan/cities";
+import { extractContext, mergeExtracted } from "@/lib/plan/extract";
 import { SearchFields } from "./SearchFields";
+import { UnderstoodLine } from "./UnderstoodLine";
 
 const MIN_REQUEST_LENGTH = 3;
 
@@ -18,6 +20,8 @@ export function SearchBox() {
   const [city, setCity] = useState<CityId>(DEFAULT_CITY);
   const [context, setContext] = useState<PlanContext>(EMPTY_CONTEXT);
 
+  const typed = useMemo(() => extractContext(request, new Date()), [request]);
+
   useEffect(() => {
     track("landing_view");
   }, []);
@@ -26,7 +30,7 @@ export function SearchBox() {
     const clean = request.trim();
     if (clean.length < MIN_REQUEST_LENGTH) return;
     track("search_started", { source: "landing", location: city });
-    router.push(startPlan(clean, city, context, browserStorage()));
+    router.push(startPlan(clean, city, mergeExtracted(context, typed), browserStorage()));
   };
 
   return (
@@ -58,6 +62,7 @@ export function SearchBox() {
           placeholder="Drinks after work, then somewhere to dance"
           className="mt-1 w-full resize-none bg-transparent text-base text-ink outline-none placeholder:text-muted/60"
         />
+        <UnderstoodLine extracted={typed} />
       </div>
 
       <div className="flex items-center justify-between gap-3 px-3.5 pb-2">

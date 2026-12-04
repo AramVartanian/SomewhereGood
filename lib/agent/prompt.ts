@@ -56,6 +56,19 @@ How you talk (reply and followUps):
 const BUDGET_LABEL: Record<string, string> = { "0": "free", "30": "under CHF 30 per person", "80": "under CHF 80 per person", "999": "no limit" };
 const DISTANCE_LABEL: Record<string, string> = { "10": "stay central, about 10 minutes", "30": "up to 30 minutes away", "60": "day trips up to an hour" };
 const ENERGY_LABEL: Record<string, string> = { "1": "chill", "2": "balanced", "3": "up for anything" };
+const WHEN_LABEL: Record<string, string> = {
+  now: "today",
+  tonight: "tonight",
+  tomorrow: "tomorrow",
+  weekend: "this weekend",
+  monday: "Monday",
+  tuesday: "Tuesday",
+  wednesday: "Wednesday",
+  thursday: "Thursday",
+  friday: "Friday",
+  saturday: "Saturday",
+  sunday: "Sunday",
+};
 
 export interface UserMessageInput {
   request: string;
@@ -70,12 +83,18 @@ export interface UserMessageInput {
   pinned: { id: string; name: string }[];
 }
 
+/** A typed amount wins over the bucket. */
+function budgetLine(c: PlanContext): string | null {
+  if (c.budgetChf) return `Budget: about CHF ${c.budgetChf} per person (typed by the user)`;
+  return c.budget ? `Budget: ${BUDGET_LABEL[c.budget]}` : null;
+}
+
 function contextLines(c: PlanContext): string[] {
   return [
     c.who && `Group: ${c.who}`,
     c.size && `People: ${c.size}`,
-    c.budget && `Budget: ${BUDGET_LABEL[c.budget]}`,
-    c.when && `When: ${c.when}`,
+    budgetLine(c),
+    c.when && `When: ${WHEN_LABEL[c.when] ?? c.when}`,
     c.distance && `Distance: ${DISTANCE_LABEL[c.distance]}`,
     c.energy && `Energy: ${ENERGY_LABEL[c.energy]}`,
   ].filter((l): l is string => Boolean(l));
