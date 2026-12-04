@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { asksForChange, honestRefinement, isQuestion, planUnchanged, UNCHANGED_REPLY } from "@/lib/agent/refine-reply";
+import { RAIN_SWITCH } from "@/lib/plan/rain";
 import type { Plan, PlanPlace, TimelineStop } from "@/lib/plan/types";
 
 function place(id: string, isMain: boolean): PlanPlace {
@@ -27,10 +28,18 @@ function plan(overrides: Partial<Plan> = {}): Plan {
 }
 
 describe("planUnchanged", () => {
-  it("is true for the same main places in the same sections at the same times, whatever the text says", () => {
-    const reworded = plan({ searchId: "s2", title: "Another title", sections: [{ ...plan().sections[0], heading: "Coffee", places: [place("cafe", true), place("other", false)] }, plan().sections[1]] });
+  it("is true for the same title, places and times, whatever the other text says", () => {
+    const reworded = plan({ searchId: "s2", reply: "New words", sections: [{ ...plan().sections[0], heading: "Coffee", subtitle: "New" }, plan().sections[1]] });
 
     expect(planUnchanged(plan(), reworded)).toBe(true);
+  });
+
+  it("is false when the title or an alternative changed", () => {
+    const retitled = plan({ title: "Another title" });
+    const newAlternative = plan({ sections: [{ ...plan().sections[0], places: [place("cafe", true), place("other", false)] }, plan().sections[1]] });
+
+    expect(planUnchanged(plan(), retitled)).toBe(false);
+    expect(planUnchanged(plan(), newAlternative)).toBe(false);
   });
 
   it("is false when a main place, a time or the number of sections changed", () => {
@@ -45,7 +54,15 @@ describe("planUnchanged", () => {
 });
 
 describe("isQuestion and asksForChange", () => {
-  it.each(["which tram do I take?", "How long is the walk from the cafe", "is it good for kids?", "Do they take cards"])("reads %j as a question", (text) => {
+  it.each([
+    "which tram do I take?",
+    "How long is the walk from the cafe",
+    "is it good for kids?",
+    "Do they take cards",
+    "Which is cheaper, the museum or the boat?",
+    "Is the later table better?",
+    "Where is the closer tram stop?",
+  ])("reads %j as a question", (text) => {
     expect(isQuestion(text)).toBe(true);
   });
 
@@ -60,6 +77,14 @@ describe("isQuestion and asksForChange", () => {
 });
 
 describe("honestRefinement", () => {
+  it("never replaces the reply for the rain switch request", () => {
+    expect(honestRefinement(plan(), plan(), RAIN_SWITCH.request).reply).toBe(plan().reply);
+  });
+
+  it("leaves the reply alone for a question with a change word in it", () => {
+    expect(honestRefinement(plan(), plan(), "Which is cheaper, the museum or the boat?").reply).toBe(plan().reply);
+  });
+
   it("replaces the reply of an unchanged plan after a change request and keeps the follow-ups", () => {
     const result = honestRefinement(plan(), plan({ searchId: "s2" }), "less walking please");
 
