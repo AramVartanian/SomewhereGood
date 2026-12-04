@@ -79,6 +79,17 @@ describe("extractContext: day", () => {
     ["fried chicken", undefined],
     ["visit the Freitag tower", undefined],
     ["Guten Morgen, Kaffee bitte", undefined],
+    // "morgen" as tomorrow only when it plainly is.
+    ["Morgen Abendessen in der Altstadt", "tomorrow"],
+    ["Morgen", "tomorrow"],
+    ["etwas für morgen", "tomorrow"],
+    ["Brunch bis morgen planen", "tomorrow"],
+    ["ab morgen frei", "tomorrow"],
+    ["dinner morgen with friends", undefined],
+    ["coffee am morgen", undefined],
+    ["a walk in the morgen", undefined],
+    ["morgen", undefined],
+    ["heute morgen Kaffee", "now"],
     // Ambiguous.
     ["Saturday or Sunday", undefined],
     ["today or tomorrow", undefined],
@@ -139,6 +150,11 @@ describe("extractContext: size", () => {
     ["me and my wife and the kids", undefined],
     ["me and my wife with my parents", undefined],
     ["for 2 then drinks with 6 people", undefined],
+    // Adults with a baby or kids of no stated number: the size is unclear.
+    ["2 adults and a baby", undefined],
+    ["2 adults, kids aged 4 and 6", undefined],
+    ["for 2 adults with a toddler", undefined],
+    ["2 adults and our children", undefined],
   ];
   it.each(cases)("%s", (text, expected) => {
     expect(read(text).size).toBe(expected);

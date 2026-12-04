@@ -8,7 +8,7 @@ import { extractWho } from "./extract/who";
 export type ExtractedContext = Partial<Pick<PlanContext, "when" | "size" | "budgetChf" | "who">>;
 
 /** The chat chips send 'My answer to "<question>": <option>'; the question is the planner's words, not the visitor's. */
-const FOLLOW_UP_QUESTION = /^my answer to ".*?":/;
+const FOLLOW_UP_QUESTION = /^my answer to ".*?":/i;
 
 /**
  * Reads day, group size, amount per person and who is coming from free text.
@@ -17,9 +17,11 @@ const FOLLOW_UP_QUESTION = /^my answer to ".*?":/;
  */
 export function extractContext(text: string, now: Date): ExtractedContext {
   const clean = normalize(text).replace(FOLLOW_UP_QUESTION, " ");
+  // The day reader needs capitals for "Morgen"; the follow-up question is left out here too.
+  const cased = text.normalize("NFC").replace(/\s+/g, " ").trim().replace(FOLLOW_UP_QUESTION, " ").trim();
   const size = extractSize(clean);
   const found: ExtractedContext = {
-    when: extractDay(clean, now),
+    when: extractDay(clean, now, cased),
     size,
     budgetChf: extractBudget(clean, size),
     who: extractWho(clean),

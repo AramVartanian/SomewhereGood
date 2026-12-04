@@ -12,11 +12,22 @@ describe("walkLimitFromText", () => {
     expect(walkLimitFromText(text)).toEqual({ kind: "minutes", minutes });
   });
 
+  it.each([
+    ["10 minutes between stops", 10],
+    ["max 8 minutes between the places", 8],
+    ["höchstens 10 Minuten zu Fuss", 10],
+    ["nicht mehr als 15 min laufen", 15],
+    ["maximal 5 Minuten zu Fuß", 5],
+    ["15 minutes on foot at most", 15],
+  ])("reads %j as a walking limit", (text, minutes) => {
+    expect(walkLimitFromText(text)).toEqual({ kind: "minutes", minutes });
+  });
+
   it("takes the smallest of several stated limits", () => {
     expect(walkLimitFromText("max 10 min walk, ideally 6 minutes walking")).toEqual({ kind: "minutes", minutes: 6 });
   });
 
-  it.each(["dinner at 19:30 for 4", "within 20 minutes by tram", "lunch now near HB, 30 minutes for lunch", "a short walk along the lake after dinner"])(
+  it.each(["dinner at 19:30 for 4", "within 20 minutes by tram", "lunch now near HB, 30 minutes for lunch", "a short walk along the lake after dinner", "we have 45 minutes between the museum and dinner", "20 minutes between lunch and the boat"])(
     "finds no walking limit in %j",
     (text) => {
       expect(walkLimitFromText(text)).toBeNull();

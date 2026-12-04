@@ -19,8 +19,9 @@ const NUMBER_WORDS: Readonly<Record<string, number>> = {
   one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30,
 };
-const MINUTES = new RegExp(`\\b(\\d{1,2}|${Object.keys(NUMBER_WORDS).join("|")})\\s*-?\\s*(?:mins?|minutes?)\\b`, "gi");
-const WALK_WORD = /\b(?:walk\w*|on foot|by foot|stroll\w*|between|apart|zu fuss|laufen)\b/i;
+const MINUTES = new RegExp(`\\b(\\d{1,2}|${Object.keys(NUMBER_WORDS).join("|")})\\s*-?\\s*(?:mins?|minutes?|minuten)\\b`, "gi");
+/** A word that ties minutes to walking. "Between" alone does not: "45 minutes between the museum and dinner" is a gap, not a walk. */
+const WALK_WORD = /\b(?:walk\w*|on foot|by foot|stroll\w*|apart|zu fuss|laufen|between (?:the )?(?:stops|places))\b|\bzu fuß/i;
 const RIDE_WORD = /\b(?:tram|bus|train|drive|driving|ride|car|taxi|boat)\b/i;
 const WITHDRAWN = [
   /\b(?:walking|walks?|longer walks?|the distance|distance)\s+(?:is|are)\s+(?:fine|ok|okay|no problem)\b/i,

@@ -15,6 +15,9 @@ const COMPOSITE = [
   new RegExp(`\\b${COUNT} ${KIDS}${AND}${COUNT} ${ADULTS}\\b`),
 ];
 
+/** Adults named next to a baby or kids without a number: "2 adults and a baby" is not 2, and not plainly 3. */
+const ADULTS_WITH_UNCOUNTED = new RegExp(`\\b${COUNT} ${ADULTS}\\b.*\\b(?:baby|babies|infants?|toddlers?|${KIDS})\\b`);
+
 const DIRECT = [
   new RegExp(`\\b(?:for|für) (?:the |all )?${COUNT}\\b${NOT_PEOPLE}`),
   new RegExp(`\\b${COUNT} (?:people|persons?|ppl|guests|pax|personen|leute|gäste|adults|of us)\\b`),
@@ -70,6 +73,7 @@ export function extractSize(text: string): number | null {
     const sum = single(sums);
     return inRange(sum) ? sum : null;
   }
+  if (ADULTS_WITH_UNCOUNTED.test(text)) return null;
   const counts = direct(text);
   if (counts.length) return single(counts);
   return implied(text);
