@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { footerLinks } from "@/lib/footerLinks";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Figtree, Instrument_Sans, Inter, Playfair_Display, Source_Sans_3 } from "next/font/google";
+import { DEFAULT_FONT, fontChoiceScript, isFontSwitchEnabled } from "@/lib/fonts";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
@@ -14,12 +15,19 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-inter",
-  display: "swap",
-});
+/* The default secondary font. */
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
+
+/*
+ * Temporary candidates while the owner picks a font on the real page (see lib/fonts.ts).
+ * Not preloaded, and on production their classes are not applied, so the browser never fetches them.
+ */
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap", preload: false });
+const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap", preload: false });
+const source = Source_Sans_3({ subsets: ["latin"], variable: "--font-source", display: "swap", preload: false });
+
+const fontSwitch = isFontSwitchEnabled(process.env.VERCEL_ENV);
+const fontClasses = [playfair.variable, figtree.variable, ...(fontSwitch ? [inter.variable, instrument.variable, source.variable] : [])].join(" ");
 
 export const metadata: Metadata = {
   // Absolute base for link previews (OG image). Vercel sets the production domain for us.
@@ -44,7 +52,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
+    // The font switch script may change data-font before hydration.
+    <html lang="en" className={fontClasses} data-font={DEFAULT_FONT} suppressHydrationWarning>
+      {fontSwitch && (
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: fontChoiceScript() }} />
+        </head>
+      )}
       <body className="flex min-h-dvh flex-col bg-cream text-ink">
         <SiteHeader />
         {/* Grows to fill the screen, so the footer sits at the bottom on short pages and after the content on long ones. */}
