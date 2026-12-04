@@ -5,7 +5,8 @@ const REQUEST = "Sushi then cocktails for three";
 
 async function openPlan(page: Page): Promise<void> {
   await page.goto("/");
-  await page.getByLabel("What do you want to do?").fill(REQUEST);
+  await page.getByRole("button", { name: "or describe it in your own words" }).click();
+  await page.getByLabel("What do you feel like doing?").fill(REQUEST);
   await page.getByRole("button", { name: "Plan it" }).click();
   await expect(page.getByRole("heading", { name: TITLE })).toBeVisible();
 }
