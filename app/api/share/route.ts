@@ -1,0 +1,49 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { loadSearch } from "@/lib/plan/store";
+import { check, clientIp } from "@/lib/ratelimit";
+import { sharePath } from "@/lib/share/id";
+import { toSkeleton } from "@/lib/share/skeleton";
+import { saveShare } from "@/lib/share/store";
+import type { ShareResponse } from "@/lib/share/types";
+
+export const runtime = "nodejs";
+/** Close to Zurich users and to the Neon database. */
+export const preferredRegion = "fra1";
+
+const MAX_BODY_BYTES = 256;
+const requestSchema = z.object({ searchId: z.string().uuid() }).strict();
+
+function reply(body: ShareResponse, status = 200, headers?: Record<string, string>): NextResponse {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
+}
+
+async function readBody(req: NextRequest): Promise<z.infer<typeof requestSchema> | null> {
+  try {
+    const text = await req.text();
+    if (text.length > MAX_BODY_BYTES) return null;
+    const parsed = requestSchema.safeParse(JSON.parse(text));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Makes a share link for a saved plan. Only our own text and place ids are stored. */
+export async function POST(req: NextRequest): Promise<NextResponse> {
+  const body = await readBody(req);
+  if (!body) return reply({ ok: false, reason: "bad_request" }, 400);
+
+  const limit = await check("share", clientIp(req.headers));
+  if (!limit.ok) return reply({ ok: false, reason: "rate_limited" }, 429, { "Retry-After": String(limit.retryAfterS) });
+
+  try {
+    const search = await loadSearch(body.searchId);
+    if (!search) return reply({ ok: false, reason: "expired" }, 404);
+    const id = await saveShare(toSkeleton(search.plan));
+    return reply({ ok: true, id, path: sharePath(id) });
+  } catch (error: unknown) {
+    console.error("share failed", { detail: error instanceof Error ? error.message : String(error) });
+    return reply({ ok: false, reason: "unavailable" }, 500);
+  }
+}

@@ -1,5 +1,6 @@
 import { walkingMinutes } from "@/lib/geo";
-import { hoursForDay, openWindowAt, priceLabel, priceLevelNumber } from "@/lib/places/mapping";
+import { priceLevelNumber } from "@/lib/places/mapping";
+import { openFields, placeFacts } from "@/lib/places/planPlace";
 import type { PlaceRecord } from "@/lib/places/types";
 import type { FollowUp, Plan, PlanPlace, PlanSection, TimelineStop } from "@/lib/plan/types";
 import { cleanText, leaksInternals } from "./guard";
@@ -61,20 +62,7 @@ function hydrate(record: PlaceRecord, why: string, highlight: string | null, jsD
   const cleanHighlight = highlight ? cleanText(highlight.trim()) : null;
   return {
     record,
-    id: record.id,
-    name: record.name,
-    address: record.address,
-    lat: record.location.lat,
-    lng: record.location.lng,
-    rating: record.rating,
-    ratingCount: record.ratingCount,
-    price: priceLabel(record.priceLevel),
-    priceRange: record.priceRange ?? null,
-    category: record.category,
-    hoursOnPlannedDay: hoursForDay(record.weekdayHours, jsDay),
-    googleMapsUri: record.googleMapsUri,
-    websiteUri: record.websiteUri,
-    photo: record.photo,
+    ...placeFacts(record, jsDay),
     why: cleanWhy,
     highlight: cleanHighlight && cleanWhy.includes(cleanHighlight) ? cleanHighlight : null,
   };
@@ -222,15 +210,11 @@ export function validatePlan(input: RawPlanInput, ctx: ValidateContext): { plan:
       ...s,
       places: s.places.map(({ record, ...p }) => {
         const planned = timeById.get(p.id) ?? null;
-        const plannedTime = planned?.time ?? null;
-        const window = planned ? openWindowAt(record.periods, planned.jsDay, planned.time) : null;
         return {
           ...p,
           ...(pins.get(p.id) as { number: number; pinLabel: string; isMain: boolean }),
-          plannedTime,
-          openAtPlannedTime: window?.open ?? null,
-          openUntil: window?.until ?? null,
-          opensAt: window?.opensAt ?? null,
+          plannedTime: planned?.time ?? null,
+          ...openFields(record, planned),
         };
       }),
     })),

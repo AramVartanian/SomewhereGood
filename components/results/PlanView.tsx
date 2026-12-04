@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { track } from "@/lib/analytics";
 import type { PlanContext, PlanRequestBody } from "@/lib/plan/types";
-import { browserStorage, readPlanRequest } from "@/lib/plan/url";
+import { loadPlanState, savePlanState } from "@/lib/plan/persist";
+import { browserStorage, planQuery, readPlanRequest } from "@/lib/plan/url";
 import { usePlanStream } from "@/lib/plan/usePlanStream";
 import { useIsClient } from "@/lib/useIsClient";
 import { ThinkingScreen } from "@/components/thinking/ThinkingScreen";
@@ -14,15 +15,21 @@ import { ResultsCanvas } from "./ResultsCanvas";
 const MAX_PINS = 6;
 const RETRYABLE = new Set(["places_unavailable", "ai_unavailable", "timeout", "internal", "no_plan"]);
 
+function requestKeyOf(body: PlanRequestBody): string {
+  return planQuery(body.request, body.location, body.context);
+}
+
 export function PlanView() {
   const router = useRouter();
   const params = useSearchParams();
   // The request lives in sessionStorage, which only exists in the browser; see the isClient gate below.
   const handoff = useRef(readPlanRequest(params, browserStorage()));
   const initial = useRef<PlanRequestBody | null>(handoff.current.body);
-  const { state, run, select, feedback } = usePlanStream();
-  const [context, setContext] = useState<PlanContext | null>(initial.current?.context ?? null);
-  const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
+  const { state, run, select, feedback, restore } = usePlanStream();
+  // Plans kept from before a reload or Back, for this same request only.
+  const [saved] = useState(() => (initial.current ? loadPlanState(browserStorage(), requestKeyOf(initial.current)) : null));
+  const [context, setContext] = useState<PlanContext | null>(saved?.context ?? initial.current?.context ?? null);
+  const [pinned, setPinned] = useState<ReadonlySet<string>>(() => new Set(saved?.pinned ?? []));
   const started = useRef(false);
 
   useEffect(() => {
@@ -34,8 +41,15 @@ export function PlanView() {
     if (handoff.current.fromUrl) window.history.replaceState(null, "", "/plan");
     if (started.current) return;
     started.current = true;
-    void run(initial.current);
-  }, [router, run]);
+    if (saved) restore(saved);
+    else void run(initial.current);
+  }, [router, run, restore, saved]);
+
+  useEffect(() => {
+    const base = initial.current;
+    if (!base || !context || state.sets.length === 0 || state.refining) return;
+    savePlanState(browserStorage(), { requestKey: requestKeyOf(base), sets: state.sets, index: state.index, chat: state.chat, context, pinned: [...pinned] });
+  }, [state.sets, state.index, state.chat, state.refining, context, pinned]);
 
   const current = state.sets[state.index];
 
@@ -72,6 +86,8 @@ export function PlanView() {
   const isClient = useIsClient();
   // Server render and hydration show nothing, so they match; the browser then renders the plan.
   if (!isClient || !initial.current || !context) return null;
+  // A saved plan is restored right after mount; skip the thinking screen meanwhile.
+  if (saved && state.sets.length === 0) return null;
   const request = initial.current.request;
 
   if (state.phase === "error" && state.error) {

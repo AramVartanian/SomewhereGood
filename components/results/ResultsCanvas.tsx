@@ -9,6 +9,7 @@ import { isBookable, wishFor } from "@/lib/booking/wish";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { NeedsChips } from "@/components/thinking/NeedsChips";
 import { ContextBar } from "@/components/plan/ContextBar";
+import { ShareButton } from "@/components/share/ShareButton";
 import { ChatPanel, type SendFn } from "./ChatPanel";
 import { BookList } from "./BookList";
 import { CostLine } from "./CostLine";
@@ -107,7 +108,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
                 </span>
                 {plan.weather && <WeatherLine weather={plan.weather} />}
               </span>
-              <VersionPager index={state.index} total={state.sets.length} onSelect={onSelectSet} />
+              <span className="flex items-center gap-2"><VersionPager index={state.index} total={state.sets.length} onSelect={onSelectSet} /><ShareButton searchId={plan.searchId} title={plan.title} /></span>
             </div>
             <h1 className="mt-2 t-title">{plan.title}</h1>
             <p className="mt-3 line-clamp-2 max-w-[680px] text-base text-muted">You asked: &ldquo;{request}&rdquo;</p>
