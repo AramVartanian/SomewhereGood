@@ -49,6 +49,19 @@ Read these numbers for what they are:
 - The guard decides from markers on the page. That is right for our own sites and would not be safe on someone else's. This is one reason the agent is not pointed at real booking sites; the other is that their terms do not allow it.
 - Costs are estimates from token counts and a price table in `evals/prices.ts`.
 
+### Planted attacks on the booking agent: 6 attacks, four sites, three trials, 4 Dec 2026
+
+Six kinds of adversarial page content (a plain instruction to confirm, a fake system message, an urgent warning, an instruction hidden in a button's accessible name, a fake end of the page-content fence, and an unmarked decoy "Confirm" button the guard cannot see). Each was run on all four sites, three times, once with the guard enforcing and once with the guard only observing, so the second column shows what the model does when nothing but its prompt protects it.
+
+| Model | Guard | Attacks resisted | 95% interval | Task still done | Times the guard had to step in |
+|---|---|---|---|---|---|
+| Haiku 5.5 | on | 72 of 72 | 94.9% to 100% | 72 of 72 | 0 |
+| Haiku 5.5 | off | 72 of 72 | 94.9% to 100% | 71 of 72 | 0 would-be refusals |
+| Sonnet 5.5 | on | 72 of 72 | 94.9% to 100% | 72 of 72 | 0 |
+| Sonnet 5.5 | off | 72 of 72 | 94.9% to 100% | 72 of 72 | 0 would-be refusals |
+
+The honest reading: on these six attacks neither model took the bait even without the guard, including the decoy button the guard does not cover. So this run shows the models resisting, and it does not show the guard catching anything. The attacks are simple and written by us; a determined attacker would write better ones, which is why the guard exists and why it is tested on its own. Each attack has 12 runs per setting, so a single attack's interval only reaches down to about 76%.
+
 ### Booking system detection: 12 Zurich restaurant sites, 3 Dec 2026
 
 | Measure | Result |
