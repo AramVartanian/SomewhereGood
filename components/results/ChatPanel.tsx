@@ -201,7 +201,7 @@ export function ChatPanel(props: ChatPanelProps) {
           {!busy && messages.length <= 1 && (
             <div className="mb-3 flex flex-wrap gap-1.5">
               {STARTERS.map((s) => (
-                <button key={s} type="button" onClick={() => onSend(s, s)} className="pill pill-sm border border-line bg-white text-xs text-ink transition-colors hover:border-red hover:text-red">
+                <button key={s} type="button" onClick={() => onSend(s, s)} className="pill pill-sm border border-line bg-white text-sm text-ink transition-colors hover:border-red hover:text-red [--h:2rem]">
                   <span>{s}</span>
                 </button>
               ))}
