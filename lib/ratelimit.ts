@@ -2,7 +2,7 @@ import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
 import { getRedis } from "@/lib/redis";
 
-type Bucket = "plan" | "planDaily" | "paid" | "admin" | "events" | "photo" | "booking" | "bookingRun" | "bookingRunDaily";
+type Bucket = "plan" | "planDaily" | "paid" | "admin" | "events" | "photo" | "booking" | "bookingRun" | "bookingRunDaily" | "share" | "shareView";
 
 const DEFAULT_PLANS_PER_HOUR = 10;
 const MAX_PLANS_PER_HOUR = 500;
@@ -45,6 +45,9 @@ const LIMITS: Record<Bucket, { requests: number; window: `${number} ${"m" | "h" 
   // A browser agent run costs many model turns, so it is limited like a plan and capped per day.
   bookingRun: { requests: BOOKING_RUNS_PER_HOUR, window: "1 h" },
   bookingRunDaily: { requests: BOOKING_RUNS_PER_DAY, window: "1 d" },
+  // Making a link is cheap; opening one can cost Place Details calls, so both are bounded.
+  share: { requests: 20, window: "1 h" },
+  shareView: { requests: 60, window: "1 h" },
 };
 
 /** Key for limits that apply to everyone together rather than per visitor. */
