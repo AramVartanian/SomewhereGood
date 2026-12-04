@@ -244,6 +244,7 @@ function SheetChat(props: ChatPanelProps & { expanded: boolean; onToggle: () => 
         )}
         {!expanded && !busy && latest && followUp && (
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+            <span className={`block max-w-[14rem] flex-none truncate text-sm ${latest.isError ? "text-red" : "text-ink"}`}>{latest.text}</span>
             <span className="flex-none text-sm font-semibold text-ink">{followUp.question}</span>
             {followUp.options.map((o) => (
               <button
