@@ -81,6 +81,6 @@ These shapes are fixed in the foundation commit so the parts can be built separa
 - [x] A plan shows a per-person range and names stops without a price; no price is shown for a place Google has none for. *(`tests/unit/plan-cost.test.ts`)*
 - [x] Bookable timeline stops have Reserve, and the plan ends with a "Book these" list. *(`tests/e2e/book-list.spec.ts`)*
 - [x] A refinement that changes nothing says so. *(`tests/unit/refine-reply.test.ts`: same title, places, alternatives and times after a change request gets the plain line; questions and the rain switch keep the planner's reply)*
-- [ ] Planner eval: constraint satisfaction not below the 98.7% baseline by more than 2 points; invented places 0.
+- [x] Planner eval: constraint satisfaction not below the 98.7% baseline by more than 2 points; invented places 0. *(`npm run eval:gate -- --run --yes` on 4 Dec: 99.2% over one trial of 24 cases, 0 invented places, 0 errors, verdict pass; one trial, so read it as "not worse", not as an improvement)*
 - [x] The red card heading passes contrast (4.5 to 1). *(`tests/e2e/small-things.spec.ts` measures it)*
 - [x] Lint, typecheck, unit tests (coverage 80% or more on `lib/`), build and browser tests pass. *(4 Dec: lint clean, typecheck clean, 1337 unit tests with 95.7% line coverage on `lib/`, build, 171 browser tests)*
