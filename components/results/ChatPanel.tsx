@@ -5,10 +5,12 @@ import { ArrowUp, ChevronDown, ChevronUp, Plus, ThumbsDown, ThumbsUp, TramFront,
 import { track } from "@/lib/analytics";
 import { offerRainSwitch, RAIN_SWITCH } from "@/lib/plan/rain";
 import type { ChatMessage, StepView } from "@/lib/plan/state";
+import type { SendKind } from "@/lib/plan/typedContext";
 import type { FollowUp, Plan } from "@/lib/plan/types";
 import { StepList } from "@/components/thinking/ThinkingScreen";
 
-export type SendFn = (display: string, request: string) => void;
+/** kind defaults to "typed" when display and request are the same text, else "action"; follow-up chips pass "answer". */
+export type SendFn = (display: string, request: string, kind?: SendKind) => void;
 
 interface ChatPanelProps {
   messages: ChatMessage[];
@@ -94,7 +96,7 @@ function FollowUps({ followUps, busy, onSend }: { followUps: FollowUp[]; busy: b
                 key={o}
                 type="button"
                 disabled={busy}
-                onClick={() => onSend(o, answerRequest(f.question, o))}
+                onClick={() => onSend(o, answerRequest(f.question, o), "answer")}
                 className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-line bg-white px-3 py-1.5 text-sm text-ink transition hover:border-red hover:text-red disabled:opacity-50"
               >
                 <Plus size={14} strokeWidth={1.5} aria-hidden="true" /> {o}
@@ -269,7 +271,7 @@ function SheetChat(props: ChatPanelProps & { expanded: boolean; onToggle: () => 
               <button
                 key={o}
                 type="button"
-                onClick={() => onSend(o, answerRequest(followUp.question, o))}
+                onClick={() => onSend(o, answerRequest(followUp.question, o), "answer")}
                 className="inline-flex flex-none items-center gap-1 rounded-full border-[1.5px] border-line bg-white px-3 py-1 text-sm"
               >
                 <Plus size={14} strokeWidth={1.5} aria-hidden="true" /> {o}

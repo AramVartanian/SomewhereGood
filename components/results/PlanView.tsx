@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import type { PlanContext, PlanRequestBody } from "@/lib/plan/types";
 import { clearPlanState, loadPlanState, savePlanState } from "@/lib/plan/persist";
 import { browserStorage, planQuery, readPlanRequest } from "@/lib/plan/url";
-import { extractContext, hasExtracted, mergeExtracted } from "@/lib/plan/extract";
+import { contextForRefinement, type SendKind } from "@/lib/plan/typedContext";
 import { usePlanStream } from "@/lib/plan/usePlanStream";
 import { useIsClient } from "@/lib/useIsClient";
 import { ThinkingScreen } from "@/components/thinking/ThinkingScreen";
@@ -63,17 +63,21 @@ export function PlanView() {
 
   const current = state.sets[state.index];
 
-  /** Every change (chat, option chip, card action, settings) updates the current plan. */
+  /**
+   * Every change (chat, option chip, card action, settings) updates the current plan.
+   * The page owns the settings on a refinement: what the visitor typed or chose is
+   * merged here and sent, and the server reads nothing from the message.
+   */
   const refine = useCallback(
-    (display: string, request: string, nextContext?: PlanContext) => {
+    (display: string, request: string, nextContext?: PlanContext, sendKind?: SendKind) => {
       const base = initial.current;
       if (!base || !current) return;
       setShowingSaved(false);
-      track("refine", { searchId: current.searchId, kind: nextContext ? "settings" : display === request ? "chat" : "action" });
+      const kind = sendKind ?? (display === request ? "typed" : "action");
+      track("refine", { searchId: current.searchId, kind: nextContext ? "settings" : kind === "typed" ? "chat" : kind });
       const settings = nextContext ?? context ?? base.context;
-      // A typed chat message that names a day, size or amount updates the settings row first.
-      const typed = !nextContext && display === request ? extractContext(request, new Date()) : {};
-      const merged = hasExtracted(typed) ? mergeExtracted(settings, typed) : settings;
+      // A chat message or chosen option that names a day, size or amount updates the settings row first.
+      const merged = nextContext ? settings : contextForRefinement(settings, { display, request, kind }, new Date());
       if (merged !== settings) setContext(merged);
       void run(
         {
@@ -133,7 +137,7 @@ export function PlanView() {
         context={context}
         pinned={pinned}
         onTogglePin={togglePin}
-        onSend={(display, req) => refine(display, req)}
+        onSend={(display, req, kind) => refine(display, req, undefined, kind)}
         onFeedback={(index, value) => {
           feedback(index, value);
           track("plan_feedback", { searchId: current?.searchId ?? null, value });

@@ -4,7 +4,7 @@ import { weekdayValue } from "@/lib/plan/day";
 import { whenLabel, whenOptions, whenTileValue } from "@/lib/plan/options";
 import { plannedJsDay } from "@/lib/plan/request";
 import { summarizeContext } from "@/lib/plan/summary";
-import { withTypedContext } from "@/lib/plan/typedContext";
+import { contextForRefinement, withTypedContext } from "@/lib/plan/typedContext";
 import { EMPTY_CONTEXT, fromSearchParams, planQuery, toPlanUrl } from "@/lib/plan/url";
 import type { PlanContext } from "@/lib/plan/types";
 
@@ -162,5 +162,29 @@ describe("withTypedContext", () => {
   it("keeps the settings on a refinement that names nothing", () => {
     const out = withTypedContext({ ...input, request: "make it cheaper", previousSearchId: "00000000-0000-4000-8000-000000000000" }, FRIDAY);
     expect(out.context).toEqual(input.context);
+  });
+
+  it("never reads a refinement: the page owns the settings then", () => {
+    const action = { ...input, request: "Swap Café Sonntag for something quieter, for 8", previousSearchId: "00000000-0000-4000-8000-000000000000" };
+    expect(withTypedContext(action, FRIDAY)).toBe(action);
+  });
+});
+
+describe("contextForRefinement", () => {
+  const settings = ctxWith({ when: "saturday", size: 2 });
+
+  it("reads a typed chat message", () => {
+    expect(contextForRefinement(settings, { display: "make it Sunday for 6", request: "make it Sunday for 6", kind: "typed" }, FRIDAY)).toEqual({ ...settings, when: "sunday", size: 6 });
+  });
+
+  it("reads only the chosen option of a follow-up answer, not the canned sentence around it", () => {
+    const request = 'My answer to "Which day suits you?": Sunday. Update the current plan with this and keep what still fits.';
+    expect(contextForRefinement(settings, { display: "Sunday", request, kind: "answer" }, FRIDAY)).toEqual({ ...settings, when: "sunday" });
+    expect(contextForRefinement(settings, { display: "Somewhere quiet", request: 'My answer to "Monday or Tuesday?": Somewhere quiet.', kind: "answer" }, FRIDAY)).toBe(settings);
+  });
+
+  it("never reads a card action, even with a day in a place name", () => {
+    const send = { display: "Swap Café Sonntag", request: "Replace Café Sonntag with another place for 8 people", kind: "action" as const };
+    expect(contextForRefinement(settings, send, FRIDAY)).toBe(settings);
   });
 });
