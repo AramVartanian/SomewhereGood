@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
-import { runPlan, type ModelTurn, type PlannerDeps } from "@/lib/agent/loop";
+import { runPlan, type ModelTurn, type PlannerDeps, type StoredSearch } from "@/lib/agent/loop";
 import type { OpeningPeriod } from "@/lib/places/types";
 import { planRequestSchema } from "@/lib/plan/request";
 import type { PlanContext, PlanEvent } from "@/lib/plan/types";
@@ -191,5 +191,78 @@ describe("runPlan plan review", () => {
 
     expect(seen).toHaveLength(2);
     expect(result.plan.sections[1].places[0].name).toBe("Pricey Bar");
+  });
+});
+
+describe("runPlan review on refinements", () => {
+  const PREVIOUS_ID = "22222222-2222-4222-8222-222222222222";
+  const refine = (text: string, context: Partial<PlanContext> = {}) => planRequestSchema.parse({ request: text, location: "Zurich", context, previousSearchId: PREVIOUS_ID });
+
+  /** A first plan (sushi at 19:30, Kronenhalle Bar at 22:00) stored the way the route stores it. */
+  async function stored(firstRequest: string, extra: Partial<StoredSearch> = {}): Promise<StoredSearch> {
+    const first = scripted([SEARCHES, message([present("p", "P2", "22:00")])]);
+    const result = await runPlan(request(), () => {}, deps(first.model, [bar, farBar]), signal);
+    return { request: firstRequest, location: "Zurich", plan: result.plan, places: [sushi, bar, farBar], ...extra };
+  }
+
+  function refineDeps(model: ModelTurn, previous: StoredSearch): PlannerDeps {
+    return { ...deps(model, [bar, farBar]), loadPrevious: vi.fn(async () => previous) };
+  }
+
+  it("checks a refinement against a walking limit stated in the original request", async () => {
+    // Arrange: the original asked for at most 5 minutes; the refinement only swaps the bar, to one 17 minutes away.
+    const previous = await stored("sushi then cocktails, max 5 min walking between");
+    const { model, seen } = scripted([message([present("p1", "P3", "22:00")]), message([present("p2", "P2", "22:00")])]);
+
+    // Act
+    const result = await runPlan(refine("swap the bar for another one"), () => {}, refineDeps(model, previous), signal);
+
+    // Assert
+    expect(lastUserText(seen[1])).toContain("Sushi Ko (P1) to Far Bar (P3) is about 17 minutes on foot, over the 5 minute walking limit the visitor asked for.");
+    expect(result.plan.timeline[1].placeName).toBe("Kronenhalle Bar");
+    expect(result.walkLimit).toEqual({ kind: "minutes", minutes: 5 });
+  });
+
+  it("uses the limit stored with the previous search and one stated in the new message", async () => {
+    const storedLimit = await stored("sushi then cocktails", { walkLimit: { kind: "minutes", minutes: 5 } });
+    const fromStored = scripted([message([present("p1", "P3", "22:00")]), message([present("p2", "P2", "22:00")])]);
+    const fromMessage = scripted([message([present("p1", "P3", "22:00")]), message([present("p2", "P2", "22:00")])]);
+
+    await runPlan(refine("swap the bar"), () => {}, refineDeps(fromStored.model, storedLimit), signal);
+    await runPlan(refine("max 8 minutes walking please"), () => {}, refineDeps(fromMessage.model, await stored("sushi then cocktails")), signal);
+
+    expect(fromStored.seen).toHaveLength(2);
+    expect(lastUserText(fromMessage.seen[1])).toContain("over the 8 minute walking limit");
+  });
+
+  it("does not hold a refinement to a limit the new message withdraws", async () => {
+    const previous = await stored("sushi then cocktails, max 5 min walking between");
+    const { model, seen } = scripted([message([present("p1", "P3", "22:00")])]);
+
+    const result = await runPlan(refine("walking is fine, swap the bar"), () => {}, refineDeps(model, previous), signal);
+
+    expect(seen).toHaveLength(1);
+    expect(result.walkLimit).toBeNull();
+    expect(result.unmet).toEqual([]);
+  });
+
+  it("keeps what is still broken after the corrective turn, for the reply", async () => {
+    const previous = await stored("sushi then cocktails, max 5 min walking between");
+    const { model } = scripted([message([present("p1", "P3", "22:00")]), message([present("p2", "P3", "22:00")])]);
+
+    const result = await runPlan(refine("swap the bar"), () => {}, refineDeps(model, previous), signal);
+
+    expect(result.unmet).toEqual([{ kind: "walk", fromId: "sushi", fromName: "Sushi Ko", toId: "far", toName: "Far Bar", minutes: 17, limit: 5, source: "request" }]);
+  });
+
+  it("replaces the reply when a change was asked for and the plan stayed the same, and keeps it for a question", async () => {
+    const previous = await stored("sushi then cocktails");
+    const same = () => scripted([message([present("p", "P2", "22:00")])]);
+
+    const changed = await runPlan(refine("less walking please"), () => {}, refineDeps(same().model, previous), signal);
+    const asked = await runPlan(refine("which tram do I take?"), () => {}, refineDeps(same().model, previous), signal);
+
+    expect(changed.plan.reply).toBe("I could not find a closer set of places that still fits, so the plan is the same. You could widen the area or drop a stop.");
+    expect(asked.plan.reply).toBe("Sushi first, then cocktails a short walk away.");
   });
 });

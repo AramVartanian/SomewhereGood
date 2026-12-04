@@ -33,6 +33,10 @@ The diff reads two result files and calls nothing. It shows, per check, the rate
 
 A full real run makes 24 plan requests per trial: at most 144 Claude calls and 144 Places searches (the planner's own limit is 6 of each per plan), typically about 3 Claude calls and 2 to 4 searches per plan, plus one location lookup and one weather lookup per plan, one more location lookup per search that names an area, and one or two route lookups per trip between stops.
 
+## Gate
+
+`npm run eval:gate -- --candidate <report>.json` compares a planner report with the newest committed `docs/evals/planner-*-after.json` (or `--baseline <file>`); `npm run eval:gate -- --run --yes` runs the planner set once and judges that run instead (it costs money; `--run --dry` rehearses the wiring for free). It prints constraint satisfaction, invented places in plans and the error rate, baseline against candidate, and exits with 1 when constraint satisfaction is more than 2 points below the baseline, any invented place reached a plan, or the error rate rose by more than 5 points.
+
 ## What is measured
 
 Each run gets nine checks. A check is `pass`, `fail`, `unknown` (the data to decide is missing) or not applicable (the case does not ask for it).

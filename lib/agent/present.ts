@@ -4,7 +4,7 @@ import type { Plan } from "@/lib/plan/types";
 import { weatherForPlan } from "@/lib/weather/forecast";
 import type { DayForecast } from "@/lib/weather/types";
 import { resolvePlanRefs, type PlaceRefs } from "./refs";
-import { reviewPlan, type ReviewLimits } from "./review";
+import { describeIssue, findIssues, type ReviewIssue, type ReviewLimits } from "./review";
 import { presentInput } from "./tools";
 import { NoValidPlacesError, validatePlan } from "./validate";
 
@@ -25,7 +25,15 @@ export interface PresentContext {
 }
 
 export type PresentOutcome =
-  | { ok: true; plan: Plan; droppedIds: string[]; /** Broken hard limits; empty when the plan is fine. */ problems: string[] }
+  | {
+      ok: true;
+      plan: Plan;
+      droppedIds: string[];
+      /** Broken hard limits as the model reads them; empty when the plan is fine. */
+      problems: string[];
+      /** The same broken limits as data. */
+      issues: ReviewIssue[];
+    }
   | { ok: false; /** What to tell the model. */ error: string; droppedIds: string[] };
 
 const NO_VALID_PLACES = "None of those placeIds came from search_places. Use only ids from the search results.";
@@ -50,9 +58,11 @@ export function readPresent(block: ToolUseBlock, ctx: PresentContext): PresentOu
       location: ctx.location,
       maxPriceLevel: ctx.limits.maxPriceLevel,
     });
-    const problems = reviewPlan(plan, { limits: ctx.limits, allowed: ctx.allowed, pinnedPlaceIds: ctx.pinnedIds, refFor: (id) => ctx.refs.refFor(id) });
+    const refFor = (id: string) => ctx.refs.refFor(id);
+    const issues = findIssues(plan, { limits: ctx.limits, allowed: ctx.allowed, pinnedPlaceIds: ctx.pinnedIds, refFor });
+    const problems = issues.map((issue) => describeIssue(issue, plan, refFor));
     const weather = weatherForPlan(ctx.forecast, plan.dayName, plan.timeline[0]?.time ?? null);
-    return { ok: true, plan: { ...plan, weather }, droppedIds, problems };
+    return { ok: true, plan: { ...plan, weather }, droppedIds, problems, issues };
   } catch (error: unknown) {
     if (!(error instanceof NoValidPlacesError)) throw error;
     return { ok: false, error: NO_VALID_PLACES, droppedIds: error.droppedIds };

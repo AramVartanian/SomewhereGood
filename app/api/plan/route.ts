@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { after, type NextRequest } from "next/server";
 import { anthropicTurn } from "@/lib/agent/model";
 import { PlanFailure, runPlan, type PlanResult } from "@/lib/agent/loop";
+import { withUnmetNote } from "@/lib/agent/unmet";
 import { isFixtureMode } from "@/lib/env";
 import { replayFixture } from "@/lib/plan/fixture";
 import { addLegs, routeStops } from "@/lib/plan/legs";
@@ -104,7 +105,9 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
       result = { ...result, plan: await addLegs(result.plan, computeLeg, (day, time) => departureFor(day, time, now)) };
       emit({ type: "step", id: "route", text: "Working out the walk and tram in between", status: "done" });
     }
-    await saveSearch(result.plan.searchId, { request: input.request, location: input.location, plan: result.plan, places: result.places });
+    // Needs the legs: a short ride may meet a tight walking limit.
+    result = { ...result, plan: withUnmetNote(result.plan, result.unmet) };
+    await saveSearch(result.plan.searchId, { request: input.request, location: input.location, plan: result.plan, places: result.places, walkLimit: result.walkLimit });
     emit({ type: "plan", plan: result.plan });
   } catch (error: unknown) {
     errorCode = error instanceof PlanFailure ? error.code : "internal";

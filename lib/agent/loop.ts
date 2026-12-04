@@ -22,7 +22,9 @@ import {
 } from "./tools";
 import { readPresent, type PresentContext } from "./present";
 import { PlaceRefs } from "./refs";
-import { limitsFor, reviewMessage } from "./review";
+import { honestRefinement } from "./refine-reply";
+import { limitsFor, reviewMessage, type ReviewIssue } from "./review";
+import { storedWalkLimit, walkLimitFromText, walkLimitInForce, type TextWalkLimit } from "./walk-limit";
 import { forecastForPrompt } from "@/lib/weather/forecast";
 import type { DayForecast } from "@/lib/weather/types";
 
@@ -48,6 +50,8 @@ export interface StoredSearch {
   location: string;
   plan: Plan;
   places: PlaceRecord[];
+  /** Walking limit stated in words that was in force for this search; missing on older records. */
+  walkLimit?: TextWalkLimit | null;
 }
 
 export interface PlannerDeps {
@@ -67,6 +71,10 @@ export interface PlanResult {
   places: PlaceRecord[];
   toolCalls: number;
   droppedIds: string[];
+  /** Limits the shown plan still breaks after the corrective turn; empty when it keeps them all. */
+  unmet: ReviewIssue[];
+  /** Walking limit stated in words in force for this request, stored for the next refinement. */
+  walkLimit: TextWalkLimit | null;
 }
 
 export class PlanFailure extends Error {
@@ -257,7 +265,10 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
     },
   ];
 
-  const presentCtx: PresentContext = { allowed: state.allowed, refs: state.refs, pinnedIds, jsDay, searchId: deps.newId(), request: req.request, location: location.label, limits: limitsFor(req.context), forecast };
+  // Limits in force: the settings, plus a walking limit from this message or, unless withdrawn, from the earlier request.
+  const walkLimit = walkLimitInForce(previous ? storedWalkLimit(previous) : null, walkLimitFromText(req.request));
+  const limits = limitsFor(req.context, walkLimit);
+  const presentCtx: PresentContext = { allowed: state.allowed, refs: state.refs, pinnedIds, jsDay, searchId: deps.newId(), request: req.request, location: location.label, limits, forecast };
   let nudged = false;
   let lastDropped: string[] = [];
   /** A valid plan the review sent back once; shown if the model does not come up with a better one. */
@@ -265,7 +276,8 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
   const finish = (result: PlanResult): PlanResult => {
     if (reviewed) emit({ type: "step", id: "fix", text: STEP.fix, status: "done" });
     emit({ type: "step", id: "build", text: STEP.build, status: "done" });
-    return result;
+    // A refinement that changed nothing must not claim it did.
+    return previous ? { ...result, plan: honestRefinement(previous.plan, result.plan, req.request) } : result;
   };
   const hooks: TurnHooks = {
     onToolUseStart: (name) => {
@@ -327,7 +339,7 @@ async function runPlanInner(req: ValidPlanRequest, emit: Emit, deps: PlannerDeps
         if (outcome.droppedIds.length > 0) lastDropped = outcome.droppedIds;
         results.push(toolResult(present.id, outcome.error, true));
       } else {
-        const result = { plan: outcome.plan, places: [...state.allowed.values()], toolCalls: state.toolCalls, droppedIds: outcome.droppedIds };
+        const result = { plan: outcome.plan, places: [...state.allowed.values()], toolCalls: state.toolCalls, droppedIds: outcome.droppedIds, unmet: outcome.issues, walkLimit };
         if (outcome.problems.length === 0 || reviewed) {
           finished = result;
         } else {

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, ChevronUp, Plus, ThumbsDown, ThumbsUp, TramFront } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronUp, Plus, ThumbsDown, ThumbsUp, TramFront, Umbrella } from "lucide-react";
+import { track } from "@/lib/analytics";
+import { offerRainSwitch, RAIN_SWITCH } from "@/lib/plan/rain";
 import type { ChatMessage, StepView } from "@/lib/plan/state";
-import type { FollowUp } from "@/lib/plan/types";
+import type { FollowUp, Plan } from "@/lib/plan/types";
 import { StepList } from "@/components/thinking/ThinkingScreen";
 
 export type SendFn = (display: string, request: string) => void;
@@ -16,12 +18,27 @@ interface ChatPanelProps {
   onFeedback: (messageIndex: number, value: "yes" | "no") => void;
   /** "sidebar" on wide screens, "sheet" docked to the bottom elsewhere. */
   variant: "sidebar" | "sheet";
+  /** The plan shown now; its forecast decides whether the rain switch is offered. */
+  plan?: Plan | null;
 }
 
 const STARTERS = ["Make it cheaper", "Closer together", "Swap the last stop", "Add brunch tomorrow"];
 
 function answerRequest(question: string, option: string): string {
   return `My answer to "${question}": ${option}. Update the current plan with this and keep what still fits.`;
+}
+
+function RainSwitch({ plan, messages, busy, onSend }: Pick<ChatPanelProps, "plan" | "messages" | "busy" | "onSend">) {
+  if (!offerRainSwitch(plan?.weather?.kind, busy, messages)) return null;
+  const send = () => {
+    track("rain_switch", { kind: plan?.weather?.kind ?? null });
+    onSend(RAIN_SWITCH.label, RAIN_SWITCH.request);
+  };
+  return (
+    <button type="button" onClick={send} className="mb-2 inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line bg-white px-3 py-1.5 text-sm text-ink transition hover:border-red hover:text-red">
+      <Umbrella size={14} strokeWidth={1.5} aria-hidden="true" /> {RAIN_SWITCH.label}
+    </button>
+  );
 }
 
 function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
@@ -183,6 +200,7 @@ export function ChatPanel(props: ChatPanelProps) {
               ))}
             </div>
           )}
+          <RainSwitch plan={props.plan} messages={messages} busy={busy} onSend={onSend} />
           <Composer busy={busy} onSend={onSend} />
         </div>
       </aside>
@@ -238,6 +256,7 @@ export function ChatPanel(props: ChatPanelProps) {
           )}
         </div>
       )}
+      <RainSwitch plan={props.plan} messages={messages} busy={busy} onSend={onSend} />
       <Composer busy={busy} onSend={onSend} />
     </section>
   );
