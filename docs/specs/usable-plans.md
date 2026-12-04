@@ -31,7 +31,7 @@ These shapes are fixed in the foundation commit so the parts can be built separa
 
 ### A. A plan you can send, and that survives a reload
 - `POST /api/share { searchId }` makes a short random id (12 characters, URL-safe) and stores a **skeleton** of the plan under `share:<id>` for 30 days: our own text (title, headings, subtitles, why, highlight, timeline labels and times, day name), place ids and pin numbers. No request text, no chat, no settings. Google's content for a place (name, address, rating, hours, photo, price, coordinates) is not stored in the skeleton.
-- `/p/<id>` shows the plan read-only: timeline, sections with cards, map, and a "Make your own plan" link. On view the server fetches each place from Google by id (Place Details, cached for one hour per share) and fills the skeleton. A place Google no longer returns is left out; a share with no places left answers 404.
+- `/p/<id>` shows the plan read-only: timeline, sections with cards, map, and a "Make your own plan" link. On view the server fetches each place from Google by id (Place Details, cached for one hour per Google place id, only the misses fetched, within a daily lookup cap for all share views) and fills the skeleton. Sharing the same plan again gives the same link. A place Google no longer returns is left out; a share with no places left answers 404.
 - A Share button on the plan: the system share sheet where the browser has one, otherwise "Copy link" and a WhatsApp link. The shared text is the plan title and the link.
 - `/p/<id>` is `noindex`, has the plan title as page title, and both routes are rate limited.
 - Reload and Back on `/plan`: the page keeps its plans, chat, settings and pins in `sg:plan-state` and restores them without asking the planner again. Starting a new plan from the start page clears it.
@@ -73,14 +73,14 @@ These shapes are fixed in the foundation commit so the parts can be built separa
 - Price estimates can be wrong: they are labelled as estimates and never shown for places without a price level.
 
 ## Acceptance criteria
-- [ ] A shared link opens the same plan in a fresh browser, with no request text in the page or the stored record.
-- [ ] The stored share record holds no Google place content beyond ids.
-- [ ] Reloading `/plan` shows the same plan and makes no request to `/api/plan`.
-- [ ] "this Sunday for 6, CHF 50 each" shows Sunday, 6 people and CHF 50 on the start page, in the settings row and in the plan's day.
-- [ ] The settings sheet lets a visitor pick any weekday of the coming week.
-- [ ] A plan shows a per-person range and names stops without a price; no price is shown for a place Google has none for.
-- [ ] Bookable timeline stops have Reserve, and the plan ends with a "Book these" list.
-- [ ] A refinement that changes nothing says so.
+- [x] A shared link opens the same plan in a fresh browser, with no request text in the page or the stored record. *(`tests/e2e/usable-plans.spec.ts` opens the link in a new browser context and checks the page has no request text; `tests/unit/share-route.test.ts` checks the stored record)*
+- [x] The stored share record holds no Google place content beyond ids. *(`tests/unit/share-skeleton.test.ts` and `tests/unit/share-route.test.ts`; place content is cached per Google id for one hour only, `tests/unit/share-store.test.ts`)*
+- [x] Reloading `/plan` shows the same plan and makes no request to `/api/plan`. *(`tests/e2e/usable-plans.spec.ts` counts the requests; the saved plan is restored for up to 55 minutes, `tests/unit/persist.test.ts`)*
+- [ ] "this Sunday for 6, CHF 50 each" shows Sunday, 6 people and CHF 50 on the start page, in the settings row and in the plan's day. *(start page, the request sent and the settings row in `tests/e2e/understood.spec.ts`; the plan's day comes from the planner and needs a live check)*
+- [x] The settings sheet lets a visitor pick any weekday of the coming week. *(`whenOptions` in `tests/unit/plan-settings.test.ts` for every day of the week; the sheet in `tests/e2e/understood.spec.ts`)*
+- [x] A plan shows a per-person range and names stops without a price; no price is shown for a place Google has none for. *(`tests/unit/plan-cost.test.ts`)*
+- [x] Bookable timeline stops have Reserve, and the plan ends with a "Book these" list. *(`tests/e2e/book-list.spec.ts`)*
+- [x] A refinement that changes nothing says so. *(`tests/unit/refine-reply.test.ts`: same title, places, alternatives and times after a change request gets the plain line; questions and the rain switch keep the planner's reply)*
 - [ ] Planner eval: constraint satisfaction not below the 98.7% baseline by more than 2 points; invented places 0.
-- [ ] The red card heading passes contrast (4.5 to 1).
-- [ ] Lint, typecheck, unit tests (coverage 80% or more on `lib/`), build and browser tests pass.
+- [x] The red card heading passes contrast (4.5 to 1). *(`tests/e2e/small-things.spec.ts` measures it)*
+- [x] Lint, typecheck, unit tests (coverage 80% or more on `lib/`), build and browser tests pass. *(4 Dec: lint clean, typecheck clean, 1337 unit tests with 95.7% line coverage on `lib/`, build, 171 browser tests)*
