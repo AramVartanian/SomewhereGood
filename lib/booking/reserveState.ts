@@ -10,12 +10,6 @@ export type ReserveFailure = "expired" | "unavailable" | "rate_limited";
 
 export type ReserveState = { phase: "idle" } | { phase: "checking" } | { phase: "found"; link: BookingLink } | { phase: "failed"; reason: ReserveFailure };
 
-/** The panel state of one place. A card can be reused for another place, so the state names its place. */
-export interface ReserveEntry {
-  placeId: string;
-  state: ReserveState;
-}
-
 export const IDLE: ReserveState = { phase: "idle" };
 const UNAVAILABLE: ReserveState = { phase: "failed", reason: "unavailable" };
 const CONTACT_SCHEMES = ["tel:", "mailto:"] as const;
@@ -63,15 +57,3 @@ export function reserveStateFrom(body: unknown): ReserveState {
   return safe ? { phase: "found", link: safe } : UNAVAILABLE;
 }
 
-/** The state to show for the place the card holds now: an entry of another place counts as idle. */
-export function stateFor(entry: ReserveEntry, placeId: string): ReserveState {
-  return entry.placeId === placeId ? entry.state : IDLE;
-}
-
-/**
- * Takes in a finished lookup. The result is kept only when the card is still
- * waiting for that same place; a result that arrives late for another place is dropped.
- */
-export function acceptResult(entry: ReserveEntry, placeId: string, result: ReserveState): ReserveEntry {
-  return entry.placeId === placeId && entry.state.phase === "checking" ? { placeId, state: result } : entry;
-}

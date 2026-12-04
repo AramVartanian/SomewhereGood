@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { acceptResult, IDLE, reserveStateFrom, safeBookingUrl, safeContactHref, safeLink, stateFor, type ReserveEntry, type ReserveState } from "@/lib/booking/reserveState";
+import { reserveStateFrom, safeBookingUrl, safeContactHref, safeLink, type ReserveState } from "@/lib/booking/reserveState";
 import type { BookingLink } from "@/lib/booking/types";
 
 const link = (over: Partial<BookingLink> = {}): BookingLink => ({ provider: "aleno", label: "aleno", url: "https://mytools.aleno.me/x?k=1", contactHref: null, prefilled: ["date", "partySize"], ...over });
@@ -72,25 +72,3 @@ describe("reserveStateFrom", () => {
   });
 });
 
-describe("one card, several places", () => {
-  const checkingA: ReserveEntry = { placeId: "a", state: { phase: "checking" } };
-
-  test("shows idle when the card now holds another place", () => {
-    const entry: ReserveEntry = { placeId: "a", state: found(link()) };
-
-    expect(stateFor(entry, "a")).toEqual(found(link()));
-    expect(stateFor(entry, "b")).toBe(IDLE);
-  });
-
-  test("keeps the result of the place the card is waiting for", () => {
-    expect(acceptResult(checkingA, "a", found(link()))).toEqual({ placeId: "a", state: found(link()) });
-  });
-
-  test("drops a result that arrives for a place the card no longer waits for", () => {
-    const checkingB: ReserveEntry = { placeId: "b", state: { phase: "checking" } };
-    const doneA: ReserveEntry = { placeId: "a", state: found(link()) };
-
-    expect(acceptResult(checkingB, "a", found(link()))).toBe(checkingB);
-    expect(acceptResult(doneA, "a", UNAVAILABLE)).toBe(doneA);
-  });
-});
