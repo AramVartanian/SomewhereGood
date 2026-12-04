@@ -46,6 +46,14 @@ test.describe("privacy and impressum", () => {
     await expect(page.getByRole("heading", { name: "Who receives data" })).toBeVisible();
   });
 
+  test("the privacy page covers shared links, the saved plan in the tab and how typed settings are read", async ({ page }) => {
+    await page.goto("/privacy");
+    await expect(page.getByRole("heading", { name: "Shared links" })).toBeVisible();
+    await expect(page.getByText(/anyone with the link can open it/i)).toBeVisible();
+    await expect(page.getByText(/sg:plan-state/)).toBeVisible();
+    await expect(page.getByText(/without a model call/)).toBeVisible();
+  });
+
   test("the impressum says it is not published and stays out of search and out of the footer while empty", async ({ page }) => {
     await page.goto("/impressum");
     await expect(page.getByText("Not yet published")).toBeVisible();

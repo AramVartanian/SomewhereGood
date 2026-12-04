@@ -25,6 +25,23 @@ const BLOCKS: Block[] = [
         </p>
         <p>We do not delete these records automatically yet. Our team can read them in a password-protected area to see what works and what does not.</p>
         <p>For one hour your request and the plan are also kept in a short-lived cache, so that a change you ask for can build on the plan you see.</p>
+        <p>
+          The day, the group size and the amount per person you type are read from your text by fixed rules, in your browser and on our server, without a model call. What was read is shown under the text field and in the settings, where you can change it.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "shared-links",
+    title: "Shared links",
+    body: (
+      <>
+        <p>
+          When you tap Share, we store an outline of the plan under a random link for 30 days: its title, the section headings, our short notes on each place, the timeline labels and times, the day, the city and the Google ids of the places. Sharing the same plan again gives the same link.
+        </p>
+        <p>
+          The shared record does not hold your request text, the chat, your settings, your visit id or any place details from Google such as names, addresses, ratings, hours or photos. Anyone with the link can open it, and it cannot be guessed. When it is opened, our server reads the places&rsquo; current details from Google by their ids and keeps them in a cache for at most one hour.
+        </p>
       </>
     ),
   },
@@ -62,9 +79,14 @@ const BLOCKS: Block[] = [
     id: "browser",
     title: "What stays in your browser",
     body: (
-      <p>
-        While a tab is open, your last request and the plan you sent to the personal form are kept in your browser&rsquo;s session storage, so a reload works and the form can be filled in. It is cleared when you close the tab. We do not use local storage.
-      </p>
+      <>
+        <p>
+          While a tab is open, your last request and the plan you sent to the personal form are kept in your browser&rsquo;s session storage, so a reload works and the form can be filled in. It is cleared when you close the tab. We do not use local storage.
+        </p>
+        <p>
+          The open plan is kept there too, under sg:plan-state: the plans you were shown, the chat, your settings and the places you pinned, so Reload and Back show them again without asking the planner. It stays in your browser only, is not sent to us, is used for up to 55 minutes and is gone when the tab closes.
+        </p>
+      </>
     ),
   },
   {
@@ -90,7 +112,7 @@ const BLOCKS: Block[] = [
             <strong className="font-semibold text-ink">Neon</strong> holds our database: plans, events and personal plan requests.
           </li>
           <li>
-            <strong className="font-semibold text-ink">Upstash</strong> holds the rate limit counters and short-lived caches (up to one hour for plans, places, routes and weather; up to 30 days for the coordinates of a city or area).
+            <strong className="font-semibold text-ink">Upstash</strong> holds the rate limit counters, short-lived caches (up to one hour for plans, places, routes and weather; up to 30 days for the coordinates of a city or area) and shared links for 30 days.
           </li>
           <li>
             <strong className="font-semibold text-ink">Anthropic</strong> runs the model that writes the plan. It receives your request text, your settings, and the place and weather data the planner looks up.
