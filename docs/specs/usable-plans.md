@@ -23,7 +23,7 @@ These shapes are fixed in the foundation commit so the parts can be built separa
 
 **Storage keys** (sessionStorage): `sg:plan-request` (exists), `sg:plan-state` (new, owned by part A).
 
-**Rate limit buckets** (new): `share` (creating a link), `shareView` (opening one).
+**Rate limit buckets** (new): `share` (creating a link), `shareView` (opening one), `shareLookupsDaily` (Place Details lookups by share views across all visitors, 2000 a day).
 
 **Analytics events** (new): `plan_share`, `shared_plan_open`, `shared_plan_cta`, `book_list_open`, `rain_switch`.
 
