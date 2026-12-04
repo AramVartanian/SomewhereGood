@@ -8,7 +8,7 @@ const walkIssue = (limit: number, minutes = 9, source: "request" | "setting" | "
   kind: "walk", fromId: "a", fromName: "Cafe Sprungli", toId: "b", toName: "Lindenhof", minutes, limit, source,
 });
 const closed: ReviewIssue = { kind: "closed", placeId: "c", placeName: "Bar Central", time: "15:00", opensAt: "18:00" };
-const budget: ReviewIssue = { kind: "budget", placeId: "d", placeName: "Kronenhalle", price: "$$$$", maxLevel: 2 };
+const budget: ReviewIssue = { kind: "budget", placeId: "d", placeName: "Kronenhalle", price: "$$$$", priceText: "from about CHF 90", budgetChf: 30, maxLevel: 2 };
 
 const segment = (mode: RouteSegment["mode"], minutes: number): RouteSegment => ({ mode, minutes, paths: [], line: mode === "tram" ? "7" : null, color: null, fromStop: null, toStop: null, stops: null });
 const leg = (mode: RouteLeg["mode"], minutes: number, segments: RouteSegment[] = [], estimated = false): RouteLeg => ({ fromPlaceId: "a", toPlaceId: "b", mode, minutes, segments, estimated });
@@ -40,6 +40,11 @@ describe("remainingIssues", () => {
 });
 
 describe("unmetSentence", () => {
+  it("names the price in CHF and the budget, also for free plans and without a price text", () => {
+    expect(unmetSentence([{ ...budget, budgetChf: 0, maxLevel: 1 }])).toBe("Kronenhalle is from about CHF 90, more than the free or almost free plan you asked for.");
+    expect(unmetSentence([{ ...budget, priceText: null, budgetChf: null }])).toBe("Kronenhalle is pricier, above your budget.");
+  });
+
   it("names the walk and the size of the miss", () => {
     expect(unmetSentence([walkIssue(5)])).toBe("The walk from Cafe Sprungli to Lindenhof is about 9 minutes, over your 5 minute limit.");
   });
@@ -47,7 +52,7 @@ describe("unmetSentence", () => {
   it("names at most two problems in one sentence", () => {
     const text = unmetSentence([closed, budget, walkIssue(5)]) ?? "";
 
-    expect(text).toBe("Bar Central is closed at 15:00 (it opens at 18:00), and Kronenhalle is $$$$, above your budget.");
+    expect(text).toBe("Bar Central is closed at 15:00 (it opens at 18:00), and Kronenhalle is from about CHF 90, above your CHF 30 budget.");
     expect(text.match(/\./g)?.length).toBe(1);
   });
 

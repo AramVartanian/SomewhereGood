@@ -109,11 +109,21 @@ describe("validatePlan budget", () => {
 
 describe("limitsFor", () => {
   it("turns the budget and distance settings into hard limits", () => {
-    expect(limitsFor(NO_CONTEXT)).toEqual({ maxPriceLevel: null, maxWalkMinutes: null, walkSource: null });
-    expect(limitsFor({ ...NO_CONTEXT, budget: "0", distance: "10" })).toEqual({ maxPriceLevel: 1, maxWalkMinutes: 15, walkSource: "setting" });
-    expect(limitsFor({ ...NO_CONTEXT, budget: "30", distance: "30" })).toEqual({ maxPriceLevel: 2, maxWalkMinutes: null, walkSource: null });
+    // The limits also carry the effective budget in CHF, so the reply can name it.
+    expect(limitsFor(NO_CONTEXT)).toEqual({ maxPriceLevel: null, budgetChf: null, maxWalkMinutes: null, walkSource: null });
+    expect(limitsFor({ ...NO_CONTEXT, budget: "0", distance: "10" })).toEqual({ maxPriceLevel: 1, budgetChf: 0, maxWalkMinutes: 15, walkSource: "setting" });
+    expect(limitsFor({ ...NO_CONTEXT, budget: "30", distance: "30" })).toEqual({ maxPriceLevel: 2, budgetChf: 30, maxWalkMinutes: null, walkSource: null });
     expect(limitsFor({ ...NO_CONTEXT, budget: "80" }).maxPriceLevel).toBe(3);
     expect(limitsFor({ ...NO_CONTEXT, budget: "999" }).maxPriceLevel).toBeNull();
+  });
+
+  it("takes the price level from the typed amount first, like the cost line", () => {
+    expect(limitsFor({ ...NO_CONTEXT, budget: "80", budgetChf: 30 })).toMatchObject({ maxPriceLevel: 2, budgetChf: 30 });
+    expect(limitsFor({ ...NO_CONTEXT, budgetChf: 30 }).maxPriceLevel).toBe(2);
+    expect(limitsFor({ ...NO_CONTEXT, budgetChf: 25 }).maxPriceLevel).toBe(1);
+    expect(limitsFor({ ...NO_CONTEXT, budgetChf: 50 }).maxPriceLevel).toBe(2);
+    expect(limitsFor({ ...NO_CONTEXT, budgetChf: 90 }).maxPriceLevel).toBe(3);
+    expect(limitsFor({ ...NO_CONTEXT, budget: "30", budgetChf: 120 })).toMatchObject({ maxPriceLevel: null, budgetChf: 120 });
   });
 });
 
@@ -164,8 +174,20 @@ describe("reviewPlan", () => {
     const problems = reviewPlan(validated(farMain), reviewCtx({ budget: "30", distance: "10" }));
 
     expect(problems).toHaveLength(2);
-    expect(problems[0]).toContain("Far Bar (ref-far) is $$$, above the budget setting (up to $$).");
+    // Names the amount the level comes from.
+    expect(problems[0]).toContain("Far Bar (ref-far) is $$$, above the CHF 30 per person budget (up to $$).");
     expect(problems[1]).toContain("Dinner Place (ref-dinner) to Far Bar (ref-far) is about 17 minutes on foot");
+  });
+
+  it("enforces a typed CHF 30 even when the bucket says 80 or is empty", () => {
+    expect(reviewPlan(validated(farMain), reviewCtx({ budget: "80", budgetChf: 30 }))).toHaveLength(1);
+    expect(reviewPlan(validated(farMain), reviewCtx({ budgetChf: 30 }))[0]).toContain("above the CHF 30 per person budget");
+    expect(reviewPlan(validated(farMain), reviewCtx({ budget: "80" }))).toEqual([]);
+  });
+
+  it("reports the budget issue with the CHF price text and the effective budget", () => {
+    const [issue] = findIssues(validated(farMain), reviewCtx({ budget: "80", budgetChf: 30 }));
+    expect(issue).toMatchObject({ kind: "budget", placeName: "Far Bar", price: "$$$", priceText: "about CHF 50 to 90", budgetChf: 30, maxLevel: 2 });
   });
 
   it("leaves a pinned place and a place without a price alone", () => {

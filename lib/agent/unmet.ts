@@ -33,9 +33,14 @@ export function remainingIssues(issues: readonly ReviewIssue[], legs: readonly R
   return issues.flatMap((issue) => (issue.kind === "walk" ? checkWalk(issue, legs) : [issue]));
 }
 
+function budgetMiss(budgetChf: number | null): string {
+  if (budgetChf === null) return "above your budget";
+  return budgetChf === 0 ? "more than the free or almost free plan you asked for" : `above your CHF ${budgetChf} budget`;
+}
+
 function clause(issue: ReviewIssue): string {
   if (issue.kind === "closed") return `${issue.placeName} is closed at ${issue.time}${issue.opensAt ? ` (it opens at ${issue.opensAt})` : ""}`;
-  if (issue.kind === "budget") return `${issue.placeName} is ${issue.price ?? "pricier"}, above your budget`;
+  if (issue.kind === "budget") return `${issue.placeName} is ${issue.priceText ?? "pricier"}, ${budgetMiss(issue.budgetChf)}`;
   const miss =
     issue.source === "request"
       ? `over your ${issue.limit} minute limit`

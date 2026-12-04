@@ -171,7 +171,7 @@ describe("runPlan plan review", () => {
 
     const result = await runPlan(request({ budget: "30" }), () => {}, deps(model, [pricey, bar]), signal);
 
-    expect(lastUserText(seen[2])).toContain("Pricey Bar (P2) is $$$, above the budget setting (up to $$).");
+    expect(lastUserText(seen[2])).toContain("Pricey Bar (P2) is $$$, above the CHF 30 per person budget (up to $$).");
     expect(result.plan.sections[1].places[0].name).toBe("Kronenhalle Bar");
   });
 

@@ -1,6 +1,7 @@
 import { priceLevelNumber } from "@/lib/places/mapping";
 import type { PlaceRecord } from "@/lib/places/types";
-import type { Budget, Plan, PlanContext, PlanPlace } from "@/lib/plan/types";
+import { budgetLimit, priceText } from "@/lib/plan/cost";
+import type { Plan, PlanContext, PlanPlace } from "@/lib/plan/types";
 import { VAGUE_WALK_MINUTES, type TextWalkLimit } from "./walk-limit";
 
 /** Where a walking limit came from: the stay central setting, a number in the request, or a wish for short walks. */
@@ -13,6 +14,8 @@ export type WalkSource = "setting" | "request" | "vague";
 export interface ReviewLimits {
   /** Highest Google price level (0 free to 4 very expensive) a first pick may have; null for no limit. */
   maxPriceLevel: number | null;
+  /** The budget per person in CHF the price level comes from (typed amount first, else the bucket); null for none. */
+  budgetChf?: number | null;
   /** Longest estimated walk between two timeline stops, in minutes; null for no limit. */
   maxWalkMinutes: number | null;
   /** Where maxWalkMinutes came from; null when there is no walking limit. */
@@ -22,11 +25,15 @@ export interface ReviewLimits {
 /** One broken limit, with the plan's own names and the size of the miss. */
 export type ReviewIssue =
   | { kind: "closed"; placeId: string; placeName: string; time: string; opensAt: string | null }
-  | { kind: "budget"; placeId: string; placeName: string; price: string | null; maxLevel: number }
+  | { kind: "budget"; placeId: string; placeName: string; price: string | null; priceText: string | null; budgetChf: number | null; maxLevel: number }
   | { kind: "walk"; fromId: string; fromName: string; toId: string; toName: string; minutes: number; limit: number; source: WalkSource };
 
-/** Budget setting to the highest Google price level it allows. */
-const BUDGET_MAX_LEVEL: Readonly<Record<Budget, number | null>> = { "0": 1, "30": 2, "80": 3, "999": null };
+/** Highest Google price level an amount per person allows, from the Zurich ranges in lib/plan/cost.ts; above the last, no limit. */
+const AMOUNT_MAX_LEVEL: readonly { upTo: number; level: number }[] = [
+  { upTo: 25, level: 1 },
+  { upTo: 50, level: 2 },
+  { upTo: 90, level: 3 },
+];
 const BUDGET_ALLOWS: Readonly<Record<number, string>> = { 1: "Free or $", 2: "up to $$", 3: "up to $$$" };
 /** The "stay central" setting says about 10 minutes; an estimate above this is clearly beyond it. */
 const CENTRAL_MAX_WALK_MINUTES = 15;
@@ -44,11 +51,22 @@ function walkRule(context: PlanContext, text: TextWalkLimit | null): { minutes: 
   return rules.reduce<(typeof rules)[number] | null>((best, rule) => (!best || rule.minutes < best.minutes ? rule : best), null);
 }
 
-/** Limits from the settings plus a walking limit stated in words (see walk-limit.ts). */
+/** The price level for an amount; the bucket "0" (free or almost free) gives level 1, so $ places are allowed. */
+function maxLevelFor(amount: number | null): number | null {
+  if (amount === null) return null;
+  return AMOUNT_MAX_LEVEL.find((step) => amount <= step.upTo)?.level ?? null;
+}
+
+/**
+ * Limits from the settings plus a walking limit stated in words (see walk-limit.ts).
+ * The budget is the same one the cost line judges against: the typed amount first, else the bucket.
+ */
 export function limitsFor(context: PlanContext, textWalk: TextWalkLimit | null = null): ReviewLimits {
   const walk = walkRule(context, textWalk);
+  const budgetChf = budgetLimit(context);
   return {
-    maxPriceLevel: context.budget ? BUDGET_MAX_LEVEL[context.budget] : null,
+    maxPriceLevel: maxLevelFor(budgetChf),
+    budgetChf,
     maxWalkMinutes: walk?.minutes ?? null,
     walkSource: walk?.source ?? null,
   };
@@ -78,7 +96,9 @@ function overBudget(plan: Plan, ctx: ReviewContext): ReviewIssue[] {
   return mains.flatMap((place) => {
     const level = priceLevelNumber(ctx.allowed.get(place.id)?.priceLevel ?? null);
     if (level === null || level <= max) return [];
-    return [{ kind: "budget" as const, placeId: place.id, placeName: place.name, price: place.price, maxLevel: max }];
+    return [
+      { kind: "budget" as const, placeId: place.id, placeName: place.name, price: place.price, priceText: priceText(place), budgetChf: ctx.limits.budgetChf ?? null, maxLevel: max },
+    ];
   });
 }
 
@@ -118,7 +138,8 @@ export function describeIssue(issue: ReviewIssue, plan: Plan, refFor: (placeId: 
     return `${issue.placeName} (${refFor(issue.placeId)}) is closed at ${issue.time} on this ${plan.dayName} plan.${opens} Move the stop to a time it is open, or use a place that is open then.`;
   }
   if (issue.kind === "budget") {
-    return `${issue.placeName} (${refFor(issue.placeId)}) is ${issue.price}, above the budget setting (${BUDGET_ALLOWS[issue.maxLevel]}). Use a cheaper place as the first pick of that section.`;
+    const budget = issue.budgetChf ? `the CHF ${issue.budgetChf} per person budget` : "the budget setting";
+    return `${issue.placeName} (${refFor(issue.placeId)}) is ${issue.price}, above ${budget} (${BUDGET_ALLOWS[issue.maxLevel]}). Use a cheaper place as the first pick of that section.`;
   }
   const ride = issue.source !== "setting" && issue.limit < TIGHT_WALK_MINUTES ? " If no place within the limit fits, a short tram or bus ride between the two is fine: say so in reply." : "";
   return `${issue.fromName} (${refFor(issue.fromId)}) to ${issue.toName} (${refFor(issue.toId)}) is about ${issue.minutes} minutes on foot, ${WALK_REASON[issue.source](issue.limit)}. Use stops that are closer together.${ride}`;
