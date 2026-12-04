@@ -31,7 +31,7 @@ function fixturePlace(n: number, id: string, name: string, lat: number, lng: num
     category,
     hoursOnPlannedDay: "6:00 PM – 1:00 AM",
     googleMapsUri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`,
-    websiteUri: null,
+    websiteUri: "https://fixture.example/",
     photo: null,
     why: `Fixture place for tests: a good fit for the evening`,
     highlight: "a good fit",

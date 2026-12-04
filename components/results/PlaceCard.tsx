@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowLeftRight, Clock, ExternalLink, Globe, Heart, MapPin, PiggyBank, Star } from "lucide-react";
+import { ArrowLeftRight, CalendarClock, Clock, ExternalLink, Globe, Heart, MapPin, PiggyBank, Star } from "lucide-react";
 import { track } from "@/lib/analytics";
 import type { PlanPlace } from "@/lib/plan/types";
 import { legChip } from "@/lib/routes/describe";
 import type { RouteLeg } from "@/lib/routes/types";
+import { bookAhead } from "@/lib/booking/advice";
 import { isBookable } from "@/lib/booking/wish";
 import type { SendFn } from "./ChatPanel";
 import { ReserveButton, ReservePanel, useReserve, type ReserveContext } from "./Reserve";
@@ -80,6 +81,7 @@ function OpenStatus({ place, dayName }: { place: PlanPlace; dayName: string }) {
 export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePin, onFocus, onAction, reserve, priority = false }: PlaceCardProps) {
   const photoAuthor = place.photo?.authors[0] ?? null;
   const booking = useReserve(place.id, reserve);
+  const advice = bookAhead(place, dayName, reserve.wish.partySize);
   const swap = () => onAction(`Swap ${place.name}`, `Replace ${place.name} with a different option for the same part of the plan. Keep every other stop.`);
   const cheaper = () => onAction(`Cheaper than ${place.name}`, `Find something like ${place.name} but cheaper. Keep every other stop.`);
   return (
@@ -189,6 +191,11 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
             </button>
           </span>
         </div>
+        {advice && (
+          <p className="flex items-center gap-1.5 text-sm text-muted">
+            <CalendarClock size={14} strokeWidth={1.5} className="flex-none" aria-hidden="true" /> {advice}
+          </p>
+        )}
         <ReservePanel state={booking.state} placeId={place.id} placeName={place.name} wish={reserve.wish} />
       </div>
     </article>
