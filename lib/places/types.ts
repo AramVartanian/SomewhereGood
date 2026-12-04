@@ -1,3 +1,5 @@
+import type { PriceRangeChf } from "./priceRange";
+
 export const PRICE_LEVELS = [
   "PRICE_LEVEL_FREE",
   "PRICE_LEVEL_INEXPENSIVE",
@@ -33,6 +35,8 @@ export interface PlaceRecord {
   rating: number | null;
   ratingCount: number | null;
   priceLevel: PriceLevel | null;
+  /** Google's price range in CHF. Optional: records cached before this field existed do not have it. */
+  priceRange?: PriceRangeChf | null;
   primaryType: string | null;
   category: string | null;
   googleMapsUri: string;

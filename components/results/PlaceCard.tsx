@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { ArrowLeftRight, CalendarClock, Clock, ExternalLink, Globe, Heart, MapPin, PiggyBank, Star } from "lucide-react";
 import { track } from "@/lib/analytics";
+import { priceText } from "@/lib/plan/cost";
 import type { PlanPlace } from "@/lib/plan/types";
 import { legChip } from "@/lib/routes/describe";
 import type { RouteLeg } from "@/lib/routes/types";
@@ -143,7 +144,7 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
           <h3 id={`place-${place.id}`} className="text-lg font-semibold leading-snug text-ink">
             {place.name}
           </h3>
-          {place.price && <span className="text-sm font-medium text-ink">{place.price}</span>}
+          {priceText(place) && <span className="flex-none whitespace-nowrap text-sm font-medium text-ink">{priceText(place)}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
           <Rating place={place} />
@@ -230,7 +231,7 @@ export function AltCard({ place, main, isNew, busy, onFocus, onAction }: AltCard
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
           <Rating place={place} />
-          {place.price && <span>{place.price}</span>}
+          {priceText(place) && <span>{priceText(place)}</span>}
           {place.category && <span>{place.category}</span>}
         </div>
         <p className="mt-1 line-clamp-2 text-sm text-ink">
