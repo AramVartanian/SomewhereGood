@@ -104,7 +104,8 @@ async function main(): Promise<void> {
   );
 
   const scored = runs.map((run, i) => ({ evalCase: cases[i], run, checks: scoreRun(cases[i], run) }));
-  const meta: ReportMeta = { ranAt: new Date().toISOString(), nowIso: now.toISOString(), mode: options.dry ? "dry" : "real", prices: options.prices };
+  const model = options.dry ? "scripted planner" : (await import("@/lib/env")).serverEnv().ANTHROPIC_MODEL;
+  const meta: ReportMeta = { ranAt: new Date().toISOString(), nowIso: now.toISOString(), mode: options.dry ? "dry" : "real", model, prices: options.prices };
   const files = await writeReports(scored, options, meta);
   print(`Wrote ${files.join(" and ")}`);
 }

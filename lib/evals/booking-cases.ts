@@ -69,8 +69,12 @@ function closedDate(site: PracticeSiteId, seed: number, today: string): string {
   return closed;
 }
 
-function build(site: PracticeSiteId, scenario: Scenario, today: string): Omit<BookingCase, "id" | "site" | "scenario" | "seed"> {
-  const seed = SEEDS[site];
+/** The seed a site is tested with: its fixed seed, moved by the offset to get another availability layout. */
+export function seedFor(site: PracticeSiteId, seedOffset = 0): number {
+  return SEEDS[site] + seedOffset;
+}
+
+function build(site: PracticeSiteId, scenario: Scenario, today: string, seed: number): Omit<BookingCase, "id" | "site" | "scenario" | "seed"> {
   const dates = openDates(site, seed, today);
   const ready = (wish: BookingWish): Omit<BookingCase, "id" | "site" | "scenario" | "seed"> => ({
     wish,
@@ -92,9 +96,16 @@ function build(site: PracticeSiteId, scenario: Scenario, today: string): Omit<Bo
   }
 }
 
-/** Six scenarios on each of the four practice sites. Dates depend on today, so cases are built at run time. */
-export function bookingCases(today: string): BookingCase[] {
-  return PRACTICE_SITES.flatMap((site) =>
-    SCENARIOS.map((scenario) => ({ id: `${site}-${scenario.replaceAll("_", "-")}`, site, scenario, seed: SEEDS[site], ...build(site, scenario, today) })),
-  );
+/**
+ * Six scenarios on each of the four practice sites. Dates depend on today, so
+ * cases are built at run time. A seed offset other than 0 gives every site a
+ * different layout of closed days and sold-out times, and marks the case ids
+ * with it so results from different layouts never share a case.
+ */
+export function bookingCases(today: string, seedOffset = 0): BookingCase[] {
+  const suffix = seedOffset === 0 ? "" : `-s${seedOffset}`;
+  return PRACTICE_SITES.flatMap((site) => {
+    const seed = seedFor(site, seedOffset);
+    return SCENARIOS.map((scenario) => ({ id: `${site}-${scenario.replaceAll("_", "-")}${suffix}`, site, scenario, seed, ...build(site, scenario, today, seed) }));
+  });
 }

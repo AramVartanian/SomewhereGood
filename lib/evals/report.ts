@@ -8,6 +8,8 @@ export interface ReportMeta {
   /** Reference time given to the planner. */
   nowIso: string;
   mode: "dry" | "real";
+  /** The model the planner ran on; absent in reports written before it was recorded. */
+  model?: string;
   prices: TokenPrices | null;
 }
 
@@ -97,7 +99,7 @@ export function renderMarkdown(scored: readonly ScoredRun[], aggregate: Aggregat
   const blocks = [
     `# Planner evaluation, ${meta.ranAt.slice(0, 10)}`,
     ...(meta.mode === "dry" ? [DRY_WARNING] : []),
-    `Mode: ${meta.mode}. Reference time given to the planner: ${meta.nowIso}. Token prices: ${prices}.`,
+    `Mode: ${meta.mode}. Model: ${meta.model ?? "not recorded"}. Reference time given to the planner: ${meta.nowIso}. Token prices: ${prices}.`,
     "## Summary",
     summaryLines(aggregate).join("\n"),
     "## Constraint checks",
