@@ -3,7 +3,7 @@ import { clearPlanState, KEEP_SETS, loadPlanState, MAX_STATE_CHARS, PLAN_STATE_K
 import { INITIAL_STATE, planReducer } from "@/lib/plan/state";
 import type { SimpleStorage } from "@/lib/plan/url";
 import { EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
-import type { Plan } from "@/lib/plan/types";
+import type { Plan, PlanPlace } from "@/lib/plan/types";
 import { samplePlan } from "./share-fixtures";
 
 function memory(withRemove = true): SimpleStorage & { data: Map<string, string>; removeItem?: (key: string) => void } {
@@ -14,6 +14,12 @@ function memory(withRemove = true): SimpleStorage & { data: Map<string, string>;
 
 function planWith(searchId: string, extra: Partial<Plan> = {}): Plan {
   return { ...samplePlan(), searchId, ...extra };
+}
+
+function withPlace(changes: Partial<PlanPlace>): Plan {
+  const plan = planWith("a");
+  const [first, ...rest] = plan.sections;
+  return { ...plan, sections: [{ ...first, places: [{ ...first.places[0], ...changes }, ...first.places.slice(1)] }, ...rest] };
 }
 
 function saved(overrides: Partial<SavedPlanState> = {}): SavedPlanState {
@@ -48,12 +54,18 @@ describe("plan state persistence", () => {
     ["plan without sections", JSON.stringify(saved({ sets: [{ searchId: "a" } as unknown as Plan] }))],
     ["bad context", JSON.stringify({ ...saved(), context: { who: "aliens" } })],
     ["too many pins", JSON.stringify(saved({ pinned: ["1", "2", "3", "4", "5", "6", "7"] }))],
+    ["a place with a script link", JSON.stringify(saved({ sets: [withPlace({ googleMapsUri: "javascript:alert(1)" })], index: 0 }))],
+    ["a place with a script website", JSON.stringify(saved({ sets: [withPlace({ websiteUri: "javascript:alert(1)" })], index: 0 }))],
+    ["a photo author with a data link", JSON.stringify(saved({ sets: [withPlace({ photo: { name: "p", authors: [{ name: "Ann", uri: "data:text/html,x" }] } })], index: 0 }))],
+    ["a place without a name", JSON.stringify(saved({ sets: [withPlace({ name: undefined as unknown as string })], index: 0 }))],
+    ["a section without places", JSON.stringify(saved({ sets: [planWith("a", { sections: [{ heading: "x" } as unknown as Plan["sections"][number]] })], index: 0 }))],
     ["over-large", "x".repeat(MAX_STATE_CHARS + 1)],
     ["empty", ""],
-  ])("falls back to null for %s", (_label, raw) => {
+  ])("falls back to null for %s and clears it", (_label, raw) => {
     const storage = memory();
     storage.setItem(PLAN_STATE_KEY, raw);
     expect(loadPlanState(storage, "q=Sushi&loc=zurich")).toBeNull();
+    expect(storage.data.has(PLAN_STATE_KEY)).toBe(false);
   });
 
   it("copes without storage or with storage that throws", () => {

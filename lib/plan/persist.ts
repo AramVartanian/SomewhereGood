@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { safeHttpUrl } from "@/lib/net/safeUrl";
 import type { ChatMessage } from "./state";
 import { BUDGET, DISTANCE, ENERGY, WHEN, WHO, type Plan, type PlanContext } from "./types";
 import type { SimpleStorage } from "./url";
@@ -23,9 +24,28 @@ export interface SavedPlanState {
 
 type ClearableStorage = SimpleStorage & { removeItem?: (key: string) => void };
 
-// Plans are checked shallowly: they were written by this page.
+/** sessionStorage can be edited by hand or by other code on the origin: links must be web links before they reach an href. */
+const webLink = z.string().refine((u) => safeHttpUrl(u) !== null);
+const placeSchema = z
+  .object({
+    id: z.string(),
+    number: z.number(),
+    name: z.string(),
+    address: z.string(),
+    lat: z.number(),
+    lng: z.number(),
+    pinLabel: z.string(),
+    isMain: z.boolean(),
+    why: z.string(),
+    googleMapsUri: webLink,
+    websiteUri: webLink.nullable(),
+    photo: z.object({ name: z.string(), authors: z.array(z.object({ name: z.string(), uri: webLink.nullable() }).passthrough()) }).passthrough().nullable(),
+  })
+  .passthrough();
+const sectionSchema = z.object({ heading: z.string(), subtitle: z.string(), places: z.array(placeSchema) }).passthrough();
+const stopSchema = z.object({ time: z.string(), label: z.string(), placeId: z.string(), placeName: z.string(), number: z.number() }).passthrough();
 const planSchema = z
-  .object({ searchId: z.string(), title: z.string(), dayName: z.string(), sections: z.array(z.unknown()), timeline: z.array(z.unknown()), legs: z.array(z.unknown()) })
+  .object({ searchId: z.string(), title: z.string(), dayName: z.string(), sections: z.array(sectionSchema), timeline: z.array(stopSchema), legs: z.array(z.unknown()) })
   .passthrough();
 const chatSchema = z.object({ role: z.enum(["user", "assistant"]), text: z.string() }).passthrough();
 const contextSchema = z.object({
@@ -73,17 +93,30 @@ export function savePlanState(storage: ClearableStorage | null, state: SavedPlan
   }
 }
 
-/** The saved state for this request, or null when there is none or it looks wrong. */
-export function loadPlanState(storage: SimpleStorage | null, requestKey: string): SavedPlanState | null {
+function parseState(raw: string): SavedPlanState | null {
   try {
-    const raw = storage?.getItem(PLAN_STATE_KEY);
-    if (!raw || raw.length > MAX_STATE_CHARS) return null;
     const parsed = stateSchema.safeParse(JSON.parse(raw));
-    if (!parsed.success || parsed.data.requestKey !== requestKey) return null;
-    return parsed.data as unknown as SavedPlanState;
+    return parsed.success ? (parsed.data as unknown as SavedPlanState) : null;
   } catch {
     return null;
   }
+}
+
+/** The saved state for this request, or null when there is none or it looks wrong. A state that looks wrong is cleared. */
+export function loadPlanState(storage: ClearableStorage | null, requestKey: string): SavedPlanState | null {
+  let raw: string | null | undefined;
+  try {
+    raw = storage?.getItem(PLAN_STATE_KEY);
+  } catch {
+    return null;
+  }
+  if (raw === null || raw === undefined) return null;
+  const state = raw.length > MAX_STATE_CHARS ? null : parseState(raw);
+  if (!state) {
+    clearPlanState(storage);
+    return null;
+  }
+  return state.requestKey === requestKey ? state : null;
 }
 
 export function clearPlanState(storage: ClearableStorage | null): void {
