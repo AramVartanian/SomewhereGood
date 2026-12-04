@@ -66,8 +66,8 @@ export function Timeline({ stops, legs, dayName, activeLegTo, onSelectLeg, reser
   if (stops.length === 0) return null;
   const legTo = new Map(legs.map((l) => [l.toPlaceId, l]));
   return (
-    <section aria-labelledby="timeline-heading">
-      <h2 id="timeline-heading" className="mt-8 t-heading">
+    <section className="mt-10" aria-labelledby="timeline-heading">
+      <h2 id="timeline-heading" className="t-heading">
         Your {dayName}, step by step
       </h2>
       <ol className="ml-2 mt-4 border-l-2 border-red-soft">
@@ -93,15 +93,19 @@ function Stop({ stop, leg, active, onSelectLeg, reserve }: StopProps) {
       {stop.minutesFromPrevious !== null && <Transfer leg={leg} minutes={stop.minutesFromPrevious} toPlaceId={stop.placeId} active={active} onSelect={onSelectLeg} />}
       <li className="relative py-2.5 pl-5">
         <span className="absolute -left-[7px] top-4 size-3 rounded-full bg-red" aria-hidden="true" />
-        <div className="flex items-center gap-4">
-          <span className="min-w-[62px] flex-none whitespace-nowrap text-base font-semibold text-red">{stop.time}</span>
+        <div className="flex items-start gap-4">
+          <span className="min-w-[52px] flex-none whitespace-nowrap text-base font-semibold leading-6 tabular-nums text-red">{stop.time}</span>
           <div className="min-w-0 flex-1">
-            <b className="block">
+            <span className="block font-semibold leading-6 text-ink">
               {stop.number}. {stop.placeName}
-            </b>
+            </span>
             <span className="text-sm text-muted">{stop.label}</span>
           </div>
-          {reserve && <StopReserveButton target={reserve} />}
+          {reserve && (
+            <span className="flex-none self-center">
+              <StopReserveButton target={reserve} />
+            </span>
+          )}
         </div>
         {reserve && <PlacePanel target={reserve} />}
       </li>
