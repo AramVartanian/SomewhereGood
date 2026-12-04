@@ -34,8 +34,9 @@ export function serverEnv(): ServerEnv {
   return cached;
 }
 
+/** Recorded plan streams for local browser tests. Never on Vercel production, even when the flag is set by mistake. */
 export function isFixtureMode(): boolean {
-  return process.env.PLAN_FIXTURES === "1";
+  return process.env.PLAN_FIXTURES === "1" && process.env.VERCEL_ENV !== "production";
 }
 
 /**

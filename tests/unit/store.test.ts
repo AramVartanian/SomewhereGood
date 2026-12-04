@@ -46,4 +46,12 @@ describe("env", () => {
     vi.stubEnv("PLAN_FIXTURES", "0");
     expect(isFixtureMode()).toBe(false);
   });
+
+  it("never reads fixture mode on Vercel production, even with the flag set", () => {
+    vi.stubEnv("PLAN_FIXTURES", "1");
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(isFixtureMode()).toBe(false);
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(isFixtureMode()).toBe(true);
+  });
 });
