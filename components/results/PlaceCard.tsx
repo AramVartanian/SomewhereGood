@@ -113,15 +113,17 @@ export function PlaceCard({ place, dayName, leg, pinned, isNew, busy, onTogglePi
         <span className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-red text-sm font-semibold text-paper shadow" aria-label={`Stop ${place.pinLabel}`}>
           {place.pinLabel}
         </span>
-        {!readOnly && <button
-          type="button"
-          onClick={() => onTogglePin(place.id)}
-          aria-pressed={pinned}
-          aria-label={pinned ? `Unpin ${place.name}` : `Pin ${place.name} to keep it`}
-          className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white/95 text-red shadow-sm transition hover:scale-105"
-        >
-          <Heart size={18} strokeWidth={1.5} fill={pinned ? "currentColor" : "none"} aria-hidden="true" />
-        </button>}
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={() => onTogglePin(place.id)}
+            aria-pressed={pinned}
+            aria-label={pinned ? `Unpin ${place.name}` : `Pin ${place.name} to keep it`}
+            className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white/95 text-red shadow-sm transition hover:scale-105"
+          >
+            <Heart size={18} strokeWidth={1.5} fill={pinned ? "currentColor" : "none"} aria-hidden="true" />
+          </button>
+        )}
         {photoAuthor && (
           <span className="absolute bottom-1.5 right-2 max-w-[90%] truncate rounded bg-black/45 px-1.5 text-xs text-white">
             Photo:{" "}
@@ -241,14 +243,16 @@ export function AltCard({ place, main, isNew, busy, onFocus, onAction, readOnly 
           <WhyText why={place.why} highlight={place.highlight} />
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {!readOnly && <button
-            type="button"
-            disabled={busy}
-            onClick={() => onAction(`Use ${place.name} instead`, `Use ${place.name} instead of ${main.name} as the main pick for this part of the plan. Keep every other stop.`)}
-            className="rounded-full bg-red px-3 py-1 text-sm font-semibold text-white hover:bg-red-dark disabled:opacity-40"
-          >
-            Use instead
-          </button>}
+          {!readOnly && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onAction(`Use ${place.name} instead`, `Use ${place.name} instead of ${main.name} as the main pick for this part of the plan. Keep every other stop.`)}
+              className="rounded-full bg-red px-3 py-1 text-sm font-semibold text-white hover:bg-red-dark disabled:opacity-40"
+            >
+              Use instead
+            </button>
+          )}
           <a
             href={place.googleMapsUri}
             target="_blank"

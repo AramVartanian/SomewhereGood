@@ -220,11 +220,11 @@ function useChatBarHeight(ref: RefObject<HTMLElement | null>) {
     const root = document.documentElement;
     const sync = () => root.style.setProperty("--chat-bar-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
     sync();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(sync);
-    observer.observe(el);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
+    observer?.observe(el);
+    // The height is set either way, so it is removed either way when the bar goes.
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       root.style.removeProperty("--chat-bar-h");
     };
   }, [ref]);
