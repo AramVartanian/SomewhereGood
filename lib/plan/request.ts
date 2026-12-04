@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { toCityId } from "./cities";
-import { BUDGET, DISTANCE, ENERGY, WHEN, WHO, type When } from "./types";
+import { BUDGET, DISTANCE, ENERGY, WEEKDAY, WHEN, WHO, type When } from "./types";
 
 export const planRequestSchema = z.object({
   request: z.string().trim().min(3).max(500),
@@ -11,6 +11,7 @@ export const planRequestSchema = z.object({
       who: z.enum(WHO).nullable().default(null),
       size: z.number().int().min(1).max(20).nullable().default(null),
       budget: z.enum(BUDGET).nullable().default(null),
+      budgetChf: z.number().int().min(1).max(2000).nullable().optional(),
       when: z.enum(WHEN).nullable().default(null),
       distance: z.enum(DISTANCE).nullable().default(null),
       energy: z.enum(ENERGY).nullable().default(null),
@@ -44,6 +45,9 @@ export function plannedJsDay(when: When | null, now: Date): number {
   if (when === "tomorrow") return (today + 1) % 7;
   // "This weekend" always means Saturday (next Saturday when today is Sunday).
   if (when === "weekend") return 6;
+  const weekday = WEEKDAY.findIndex((d) => d === when);
+  // WEEKDAY starts on Monday; JS days start on Sunday.
+  if (weekday >= 0) return (weekday + 1) % 7;
   return today;
 }
 
