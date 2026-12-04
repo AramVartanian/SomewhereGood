@@ -1,4 +1,5 @@
 import { toCityId } from "./cities";
+import { clearPlanState } from "./persist";
 import { BUDGET, DISTANCE, ENERGY, WHEN, WHO, type PlanContext, type PlanRequestBody } from "./types";
 
 function pick<T extends string>(allowed: readonly T[], value: string | null): T | null {
@@ -43,6 +44,7 @@ export function startPlan(request: string, location: string, context: PlanContex
   try {
     if (!storage) throw new Error("no storage");
     storage.setItem(STORAGE_KEY, query);
+    clearPlanState(storage);
     return "/plan";
   } catch {
     return `/plan?${query}`;

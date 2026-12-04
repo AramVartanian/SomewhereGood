@@ -35,7 +35,8 @@ export type PlanAction =
   | { type: "event"; event: PlanEvent }
   | { type: "select"; index: number }
   | { type: "feedback"; messageIndex: number; value: "yes" | "no" }
-  | { type: "fail"; code: PlanErrorCode; message: string };
+  | { type: "fail"; code: PlanErrorCode; message: string }
+  | { type: "restore"; sets: Plan[]; index: number; chat: ChatMessage[] };
 
 export const INITIAL_STATE: PlanViewState = {
   phase: "thinking",
@@ -120,7 +121,15 @@ export function planReducer(state: PlanViewState, action: PlanAction): PlanViewS
         ...state,
         chat: state.chat.map((m, i) => (i === action.messageIndex && m.role === "assistant" ? { ...m, feedback: action.value } : m)),
       };
+    case "restore":
+      return action.sets.length > 0 ? restored(action.sets, action.index, action.chat) : state;
   }
+}
+
+/** Plans saved before a reload, shown as they were without asking the planner again. */
+function restored(sets: Plan[], index: number, chat: ChatMessage[]): PlanViewState {
+  const selected = Math.min(Math.max(0, index), sets.length - 1);
+  return { ...INITIAL_STATE, phase: "results", sets, index: selected, chat, needs: sets[selected].needs };
 }
 
 /** Places in the current set that were not in the previous one, for the "New" badge. */
