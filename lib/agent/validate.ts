@@ -136,13 +136,24 @@ function promoteTimelinePlaces(sections: DraftSection[], timelineIds: Set<string
 }
 
 /** Main picks are numbered 1..n in timeline order, then section order; alternatives get 2a, 2b. */
-function assignPins(sections: DraftSection[], timeline: DraftStop[]): Map<string, { number: number; pinLabel: string; isMain: boolean }> {
+export interface Pin {
+  number: number;
+  pinLabel: string;
+  isMain: boolean;
+}
+
+/**
+ * Pin numbers in order: main picks on the timeline first, in timeline order, then
+ * the other main picks; alternatives get their main pick's number and a letter ("2a").
+ * The first place of a section is its main pick.
+ */
+export function assignPins(sections: readonly { places: readonly { id: string }[] }[], timeline: readonly { placeId: string }[]): Map<string, Pin> {
   const mainIds = sections.map((s) => s.places[0].id);
   const order = [...timeline.map((t) => t.placeId).filter((id) => mainIds.includes(id)), ...mainIds];
   const mainNumber = new Map<string, number>();
   for (const id of order) if (!mainNumber.has(id)) mainNumber.set(id, mainNumber.size + 1);
 
-  const pins = new Map<string, { number: number; pinLabel: string; isMain: boolean }>();
+  const pins = new Map<string, Pin>();
   for (const s of sections) {
     const n = mainNumber.get(s.places[0].id) as number;
     s.places.forEach((p, i) => {
@@ -212,7 +223,7 @@ export function validatePlan(input: RawPlanInput, ctx: ValidateContext): { plan:
         const planned = timeById.get(p.id) ?? null;
         return {
           ...p,
-          ...(pins.get(p.id) as { number: number; pinLabel: string; isMain: boolean }),
+          ...(pins.get(p.id) as Pin),
           plannedTime: planned?.time ?? null,
           ...openFields(record, planned),
         };

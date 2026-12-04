@@ -1,7 +1,7 @@
 import { walkingMinutes } from "@/lib/geo";
 import { openFields, placeFacts } from "@/lib/places/planPlace";
 import type { PlaceRecord } from "@/lib/places/types";
-import { dayOffsets } from "@/lib/agent/validate";
+import { assignPins, dayOffsets } from "@/lib/agent/validate";
 import { WEEKDAY_NAMES } from "@/lib/agent/tools";
 import { localDay, weekdayName } from "@/lib/plan/request";
 import type { Plan, PlanPlace, PlanSection, TimelineStop } from "@/lib/plan/types";
@@ -32,13 +32,6 @@ function toPlanPlace(skeleton: SharePlace, record: PlaceRecord, jsDay: number, p
   };
 }
 
-/** When the main pick is gone, the first alternative left takes its place and number. */
-function withMain(places: PlanPlace[]): PlanPlace[] {
-  if (places.length === 0 || places.some((p) => p.isMain)) return places;
-  const [first, ...rest] = places;
-  return [{ ...first, isMain: true, pinLabel: String(first.number) }, ...rest];
-}
-
 function buildSections(sections: ShareSection[], byId: ReadonlyMap<string, PlaceRecord>, jsDay: number, planned: ReturnType<typeof plannedDays>): PlanSection[] {
   return sections
     .map((section) => {
@@ -46,13 +39,12 @@ function buildSections(sections: ShareSection[], byId: ReadonlyMap<string, Place
         const record = byId.get(p.id);
         return record ? [toPlanPlace(p, record, jsDay, planned.get(p.id) ?? null)] : [];
       });
-      return { heading: section.heading, subtitle: section.subtitle, places: withMain(places) };
+      return { heading: section.heading, subtitle: section.subtitle, places };
     })
     .filter((s) => s.places.length > 0);
 }
 
-function buildTimeline(timeline: ShareStop[], byId: ReadonlyMap<string, PlaceRecord>, shown: ReadonlySet<string>): TimelineStop[] {
-  const kept = timeline.filter((t) => shown.has(t.placeId) && byId.has(t.placeId));
+function buildTimeline(kept: ShareStop[], byId: ReadonlyMap<string, PlaceRecord>): TimelineStop[] {
   return kept.map((t, i) => {
     const record = byId.get(t.placeId) as PlaceRecord;
     const previous = i > 0 ? (byId.get(kept[i - 1].placeId) as PlaceRecord) : null;
@@ -67,6 +59,15 @@ function buildTimeline(timeline: ShareStop[], byId: ReadonlyMap<string, PlaceRec
   });
 }
 
+/** Numbers what is left in order, by the same rule as a fresh plan; a missing main pick's first alternative takes its place. */
+function renumber(sections: PlanSection[], timeline: TimelineStop[]): { sections: PlanSection[]; timeline: TimelineStop[] } {
+  const pins = assignPins(sections, timeline);
+  return {
+    sections: sections.map((s) => ({ ...s, places: s.places.map((p) => ({ ...p, ...pins.get(p.id) })) })),
+    timeline: timeline.map((t) => ({ ...t, number: pins.get(t.placeId)?.number ?? t.number })),
+  };
+}
+
 /**
  * Fills a shared skeleton with Google's current content. Places Google no
  * longer returns are left out, with their timeline stops; empty sections go.
@@ -75,8 +76,9 @@ function buildTimeline(timeline: ShareStop[], byId: ReadonlyMap<string, PlaceRec
 export function hydrateShare(id: string, skeleton: ShareSkeleton, places: PlaceRecord[], now: Date): Plan {
   const byId = new Map(places.map((p) => [p.id, p]));
   const jsDay = jsDayOf(skeleton.dayName, now);
-  const sections = buildSections(skeleton.sections, byId, jsDay, plannedDays(skeleton.timeline, jsDay));
-  const shown = new Set(sections.flatMap((s) => s.places.map((p) => p.id)));
+  const built = buildSections(skeleton.sections, byId, jsDay, plannedDays(skeleton.timeline, jsDay));
+  const shown = new Set(built.flatMap((s) => s.places.map((p) => p.id)));
+  const { sections, timeline } = renumber(built, buildTimeline(skeleton.timeline.filter((t) => shown.has(t.placeId)), byId));
   return {
     searchId: id,
     request: "",
@@ -86,7 +88,7 @@ export function hydrateShare(id: string, skeleton: ShareSkeleton, places: PlaceR
     reply: "",
     followUps: [],
     dayName: weekdayName(jsDay),
-    timeline: buildTimeline(skeleton.timeline, byId, shown),
+    timeline,
     sections,
     legs: [],
     weather: null,

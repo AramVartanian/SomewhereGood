@@ -88,8 +88,31 @@ describe("hydrateShare", () => {
     const plan = hydrateShare(SHARE_ID, toSkeleton(samplePlan()), RECORDS.filter((r) => r.id !== "ChIJdinner"), NOW);
     const [first] = plan.sections[0].places;
 
-    expect(first).toMatchObject({ id: "ChIJdinnerAlt", isMain: true, pinLabel: "1" });
-    expect(plan.timeline.map((t) => t.placeId)).toEqual(["ChIJbar"]);
+    // Numbered like a fresh plan: the stop left on the timeline comes first, then the main pick off it.
+    expect(first).toMatchObject({ id: "ChIJdinnerAlt", isMain: true, number: 2, pinLabel: "2" });
+    expect(plan.timeline).toMatchObject([{ placeId: "ChIJbar", number: 1 }]);
+    expect(plan.sections[1].places[0]).toMatchObject({ id: "ChIJbar", pinLabel: "1" });
+  });
+
+  it("numbers what is left in order, like a fresh plan", () => {
+    const plan = hydrateShare(SHARE_ID, toSkeleton(samplePlan()), RECORDS.filter((r) => r.id === "ChIJbar"), NOW);
+
+    expect(plan.sections[0].places[0]).toMatchObject({ id: "ChIJbar", number: 1, pinLabel: "1", isMain: true });
+    expect(plan.timeline).toMatchObject([{ placeId: "ChIJbar", number: 1 }]);
+  });
+
+  it("relabels alternatives after a dropped alternative", () => {
+    const extra = { ...RECORDS[1], id: "ChIJdinnerAlt2" };
+    const original = samplePlan();
+    const skeleton = toSkeleton(original);
+    const withTwoAlts = {
+      ...skeleton,
+      sections: [{ ...skeleton.sections[0], places: [...skeleton.sections[0].places, { ...skeleton.sections[0].places[1], id: "ChIJdinnerAlt2", pinLabel: "1b" }] }, skeleton.sections[1]],
+    };
+
+    const plan = hydrateShare(SHARE_ID, withTwoAlts, [...RECORDS.filter((r) => r.id !== "ChIJdinnerAlt"), extra], NOW);
+
+    expect(plan.sections[0].places.map((p) => p.pinLabel)).toEqual(["1", "1a"]);
   });
 
   it("falls back to today when the day name is unknown", () => {
