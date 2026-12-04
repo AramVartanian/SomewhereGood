@@ -9,7 +9,7 @@ import type { Plan, PlanPlace } from "@/lib/plan/types";
 import { useIsClient } from "@/lib/useIsClient";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { PAGE_CONTAINER } from "@/components/SiteHeader";
-import { AltCard, PlaceCard } from "@/components/results/PlaceCard";
+import { Alternatives, PlaceCard } from "@/components/results/PlaceCard";
 import { MapLegend, mapsConfigured, PlaceMap } from "@/components/results/PlaceMap";
 import { Timeline } from "@/components/results/Timeline";
 
@@ -35,16 +35,15 @@ function SectionCards({ plan, onFocus }: { plan: Plan; onFocus: (id: string) => 
   return plan.sections.map((section, si) => {
     const [main, ...alternatives] = section.places;
     return (
-      <section key={`${section.heading}-${si}`} className="mt-10" aria-labelledby={`section-${si}`}>
+      <section key={`${section.heading}-${si}`} className="mt-12" aria-labelledby={`section-${si}`}>
         <h2 id={`section-${si}`} className="t-heading">
           {section.heading}
         </h2>
-        {section.subtitle && <p className="mt-0.5 text-sm text-muted">{section.subtitle}</p>}
+        {section.subtitle && <p className="mt-1 text-sm text-muted">{section.subtitle}</p>}
         <div className="mt-4">
           <PlaceCard
             place={main}
             dayName={plan.dayName}
-            leg={undefined}
             pinned={false}
             isNew={false}
             onTogglePin={noop}
@@ -54,16 +53,7 @@ function SectionCards({ plan, onFocus }: { plan: Plan; onFocus: (id: string) => 
             readOnly
           />
         </div>
-        {alternatives.length > 0 && (
-          <div className="mt-3 pl-3 sm:pl-6">
-            <p className="mb-2 text-sm font-medium text-muted">Or try</p>
-            <div className="grid gap-2">
-              {alternatives.map((alt) => (
-                <AltCard key={alt.id} place={alt} main={main} isNew={false} busy={false} onFocus={onFocus} onAction={noop} readOnly />
-              ))}
-            </div>
-          </div>
-        )}
+        <Alternatives places={alternatives} main={main} isNew={() => false} busy={false} onFocus={onFocus} onAction={noop} readOnly />
       </section>
     );
   });

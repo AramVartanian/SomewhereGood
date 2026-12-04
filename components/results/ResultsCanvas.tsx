@@ -15,7 +15,7 @@ import { ChatPanel, type SendFn } from "./ChatPanel";
 import { BookList } from "./BookList";
 import { CostLine } from "./CostLine";
 import { DiveDeeper } from "./DiveDeeper";
-import { AltCard, PlaceCard } from "./PlaceCard";
+import { Alternatives, PlaceCard } from "./PlaceCard";
 import { MapLegend, mapsConfigured, PlaceMap } from "./PlaceMap";
 import { PAGE_CONTAINER } from "@/components/SiteHeader";
 import { ReserveProvider } from "./Reserve";
@@ -71,7 +71,6 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
   const isNew = useMemo(() => newPlaceIds(state), [state]);
 
   const places = useMemo<PlanPlace[]>(() => (plan ? plan.sections.flatMap((s) => s.places) : []), [plan]);
-  const legTo = useMemo(() => new Map((plan?.legs ?? []).map((l) => [l.toPlaceId, l])), [plan]);
 
   if (!plan) return null;
   const targetFor = (place: PlanPlace): ReserveTarget => ({ place, context: { searchId: plan.searchId, wish: wishFor(place, plan.dayName, context.size, new Date()) } });
@@ -125,17 +124,16 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
           {plan.sections.map((section, si) => {
             const [main, ...alternatives] = section.places;
             return (
-              <section key={`${section.heading}-${si}`} className="mt-10" aria-labelledby={`section-${si}`}>
+              <section key={`${section.heading}-${si}`} className="mt-12" aria-labelledby={`section-${si}`}>
                 <h2 id={`section-${si}`} className="t-heading">
                   {section.heading}
                 </h2>
-                {section.subtitle && <p className="mt-0.5 text-sm text-muted">{section.subtitle}</p>}
+                {section.subtitle && <p className="mt-1 text-sm text-muted">{section.subtitle}</p>}
                 <div className="mt-4">
                   <PlaceCard
                     key={main.id}
                     place={main}
                     dayName={plan.dayName}
-                    leg={legTo.get(main.id)}
                     pinned={pinned.has(main.id)}
                     isNew={isNew.has(main.id)}
                     onTogglePin={onTogglePin}
@@ -144,21 +142,12 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
                     priority={si === 0}
                   />
                 </div>
-                {alternatives.length > 0 && (
-                  <div className="mt-3 pl-3 sm:pl-6">
-                    <p className="mb-2 text-sm font-medium text-muted">Or try</p>
-                    <div className="grid gap-2">
-                      {alternatives.map((alt) => (
-                        <AltCard key={alt.id} place={alt} main={main} isNew={isNew.has(alt.id)} busy={busy} onFocus={setActiveId} onAction={onSend} />
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <Alternatives places={alternatives} main={main} isNew={(id) => isNew.has(id)} busy={busy} onFocus={setActiveId} onAction={onSend} />
               </section>
             );
           })}
 
-          <BookList targets={bookableMainPicks(plan.sections).map(targetFor)} />
+          <BookList targets={bookableMainPicks(plan.sections).map(targetFor)} dayName={plan.dayName} />
 
           <p className="mt-8 text-xs text-muted">Places, ratings, photos, opening hours and routes from Google Maps.</p>
           <DiveDeeper plan={plan} request={request} />
