@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { bookingWishSchema, buildBookingLink } from "@/lib/booking/deeplink";
+import { reserveWishSchema, buildBookingLink } from "@/lib/booking/deeplink";
 import { detectBooking } from "@/lib/booking/detect";
 import type { BookingDetectResponse, BookingDetection } from "@/lib/booking/types";
 import { loadSearch } from "@/lib/plan/store";
@@ -14,7 +14,7 @@ export const preferredRegion = "fra1";
 const MAX_BODY_BYTES = 1_024;
 const MAX_PLACE_ID_LENGTH = 200;
 
-const requestSchema = bookingWishSchema.extend({
+const requestSchema = reserveWishSchema.extend({
   searchId: z.string().uuid(),
   placeId: z.string().min(1).max(MAX_PLACE_ID_LENGTH),
 });

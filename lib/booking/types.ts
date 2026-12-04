@@ -28,13 +28,25 @@ export interface BookingDetection {
   contactHref: string | null;
 }
 
-/** What the visitor wants to book, taken from the plan. */
+/** A booking with every part known: what the browser agent and the practice sites work with. */
 export interface BookingWish {
   /** ISO calendar date, yyyy-mm-dd. */
   date: string;
   /** 24h time, HH:MM; null when the plan has no time for this stop. */
   time: string | null;
   partySize: number;
+}
+
+/**
+ * What the Reserve button asks for, taken from the plan. The party size is
+ * null when the visitor never told us one: we do not guess it.
+ */
+export interface ReserveWish {
+  /** ISO calendar date, yyyy-mm-dd. */
+  date: string;
+  /** 24h time, HH:MM; null when the plan has no time for this stop. */
+  time: string | null;
+  partySize: number | null;
 }
 
 /** A link to the real booking page. `prefilled` lists what the link already sets. */

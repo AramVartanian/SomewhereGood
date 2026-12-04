@@ -1,4 +1,4 @@
-import type { BookingLink, BookingWish } from "@/lib/booking/types";
+import type { BookingLink, ReserveWish } from "@/lib/booking/types";
 
 /**
  * Places where a table is something you book, matched on Google's category
@@ -20,7 +20,6 @@ function isBookableCategory(category: string): boolean {
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ZONE = "Europe/Zurich";
-const DEFAULT_PARTY = 2;
 const MAX_PARTY = 20;
 const DAYS_IN_WEEK = 7;
 
@@ -49,8 +48,9 @@ export function nextDateFor(dayName: string, now: Date): string {
   return addDays(today.iso, (wanted - today.weekday + DAYS_IN_WEEK) % DAYS_IN_WEEK);
 }
 
-export function wishFor(place: { plannedTime: string | null }, dayName: string, size: number | null, now: Date): BookingWish {
-  const partySize = size !== null && Number.isInteger(size) && size >= 1 ? Math.min(size, MAX_PARTY) : DEFAULT_PARTY;
+/** The party size is only passed on when the plan settings hold one; a visitor who typed freely gets none. */
+export function wishFor(place: { plannedTime: string | null }, dayName: string, size: number | null, now: Date): ReserveWish {
+  const partySize = size !== null && Number.isInteger(size) && size >= 1 ? Math.min(size, MAX_PARTY) : null;
   const time = place.plannedTime !== null && CLOCK_TIME.test(place.plannedTime) ? place.plannedTime : null;
   return { date: nextDateFor(dayName, now), time, partySize };
 }
@@ -64,12 +64,12 @@ export function formatWishDate(iso: string): string {
 }
 
 /** What the Reserve panel says. It only promises what the link really sets. */
-export function panelText(link: BookingLink, wish: BookingWish): string {
+export function panelText(link: BookingLink, wish: ReserveWish): string {
   if (link.provider === "none" || (!link.url && !link.contactHref)) return "No online booking found on their website.";
   if (link.provider === "contact" || !link.url) return "No online booking on their website. They take bookings by phone or email.";
   const when = formatWishDate(wish.date);
-  const people = `${wish.partySize} ${wish.partySize === 1 ? "person" : "people"}`;
-  if (link.prefilled.includes("date") && link.prefilled.includes("partySize")) {
+  if (link.prefilled.includes("date") && link.prefilled.includes("partySize") && wish.partySize !== null) {
+    const people = `${wish.partySize} ${wish.partySize === 1 ? "person" : "people"}`;
     return `Books through ${link.label}. This opens the restaurant's own booking page for ${when}, ${people}. You choose the time and confirm there.`;
   }
   if (link.prefilled.includes("date")) {

@@ -4,13 +4,13 @@ import { useCallback, useState } from "react";
 import { CalendarCheck, ExternalLink, Loader2, Mail, Phone } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { acceptResult, IDLE, reserveStateFrom, stateFor, type ReserveEntry, type ReserveFailure, type ReserveState } from "@/lib/booking/reserveState";
-import type { BookingLink, BookingWish } from "@/lib/booking/types";
+import type { BookingLink, ReserveWish } from "@/lib/booking/types";
 import { panelText } from "@/lib/booking/wish";
 
 /** What a card needs to look up a booking: the saved plan and what the visitor wants. */
 export interface ReserveContext {
   searchId: string;
-  wish: BookingWish;
+  wish: ReserveWish;
 }
 
 const FAILURE_TEXT: Record<ReserveFailure, string> = {
@@ -53,7 +53,7 @@ interface ReservePanelProps {
   state: ReserveState;
   placeId: string;
   placeName: string;
-  wish: BookingWish;
+  wish: ReserveWish;
 }
 
 /**
@@ -84,7 +84,7 @@ export function ReservePanel({ state, placeId, placeName, wish }: ReservePanelPr
 }
 
 function FoundAction({ link, placeId }: { link: BookingLink; placeId: string }) {
-  const className = "mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-md bg-red px-4 text-sm font-semibold text-white hover:bg-red-dark sm:min-h-9";
+  const className = "mt-2.5 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md bg-red px-4 text-sm font-semibold text-white hover:bg-red-dark sm:min-h-9";
   if (link.url) {
     return (
       <a href={link.url} target="_blank" rel="noopener noreferrer" onClick={() => track("booking_link_open", { placeId, provider: link.provider })} className={className}>
