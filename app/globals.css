@@ -14,7 +14,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px -24px rgba(92, 16, 24, 0.28);
   --shadow-pop: 0 24px 48px -16px rgba(28, 26, 23, 0.28);
-  /* Secondary font. Temporary switch (lib/fonts.ts): data-font on <html> picks a candidate. */
+  /* Secondary font: Figtree. */
   --font-body: var(--font-figtree);
   /* Height of the phone chat bar. ChatPanel keeps it current; the map button and the page padding read it. */
   --chat-bar-h: 6.5rem;
@@ -41,19 +41,6 @@
   /* Chat replies sit next to 14px card text: one step up, same colour and weight. */
   --text-chat: 15px;
   --text-chat--line-height: 1.6;
-}
-
-html[data-font="inter"] {
-  --font-body: var(--font-inter);
-}
-html[data-font="figtree"] {
-  --font-body: var(--font-figtree);
-}
-html[data-font="instrument"] {
-  --font-body: var(--font-instrument);
-}
-html[data-font="source"] {
-  --font-body: var(--font-source);
 }
 
 /*
