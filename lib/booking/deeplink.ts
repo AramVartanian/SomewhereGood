@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { ALENO_HOST, FORATABLE_HOSTS, isOwnSitePage, isProviderHost } from "@/lib/booking/providers";
-import { PROVIDER_LABELS, type BookingDetection, type BookingLink, type BookingWish } from "@/lib/booking/types";
+import { PROVIDER_LABELS, type BookingDetection, type BookingLink, type ReserveWish } from "@/lib/booking/types";
 
 /**
  * Turns a detected booking page into a link that already carries the plan's
- * date and, where the system supports it, the group size. Nothing about the
+ * date and, where the system supports it and the plan knows it, the group size. Nothing about the
  * visitor ever goes into the link.
  */
 
@@ -20,7 +20,7 @@ function isCalendarDate(text: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === text;
 }
 
-export const bookingWishSchema = z.object({
+export const reserveWishSchema = z.object({
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -29,7 +29,7 @@ export const bookingWishSchema = z.object({
     .string()
     .regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
     .nullable(),
-  partySize: z.number().int().min(MIN_PARTY_SIZE).max(MAX_PARTY_SIZE),
+  partySize: z.number().int().min(MIN_PARTY_SIZE).max(MAX_PARTY_SIZE).nullable(),
 });
 
 /** The address without personal parameters and without a fragment; null unless it is plain https. */
@@ -43,18 +43,19 @@ function cleanUrl(raw: string | null): URL | null {
   return url;
 }
 
-/** aleno reads `date`, `paxDef` and the valueless flag `direct`; it has no time parameter. */
-function alenoLink(url: URL, wish: BookingWish): string {
+/** aleno reads `date`, `paxDef` and the valueless flag `direct`; it has no time parameter. No known party size, no `paxDef`. */
+function alenoLink(url: URL, wish: ReserveWish): string {
   const kept = ["k", "locale"].flatMap((name) => {
     const value = url.searchParams.get(name);
     return value ? [`${name}=${encodeURIComponent(value)}`] : [];
   });
-  const query = [...kept, `date=${wish.date}`, `paxDef=${wish.partySize}`, "direct"].join("&");
+  const party = wish.partySize === null ? [] : [`paxDef=${wish.partySize}`];
+  const query = [...kept, `date=${wish.date}`, ...party, "direct"].join("&");
   return `${url.origin}${url.pathname}?${query}`;
 }
 
 /** foratable reads `date` only; its page ignores group size and time. */
-function foratableLink(url: URL, wish: BookingWish): string {
+function foratableLink(url: URL, wish: ReserveWish): string {
   const next = new URL(url);
   next.searchParams.set("date", wish.date);
   return next.href;
@@ -77,7 +78,7 @@ function contactLink(contactHref: string | null): BookingLink {
  * An invalid wish never fails the link: the plain booking page is returned and
  * nothing is marked as prefilled.
  */
-export function buildBookingLink(detection: BookingDetection, wish: BookingWish, websiteUri: string | null = null): BookingLink {
+export function buildBookingLink(detection: BookingDetection, wish: ReserveWish, websiteUri: string | null = null): BookingLink {
   const { provider } = detection;
   if (provider === "none") return NO_BOOKING_LINK;
   if (provider === "contact") return contactLink(detection.contactHref);
@@ -86,9 +87,9 @@ export function buildBookingLink(detection: BookingDetection, wish: BookingWish,
   const url = cleanUrl(detection.bookingUrl);
   if (!url || !(isProviderHost(provider, url.hostname) || isOwnSitePage(provider, url.hostname, websiteUri))) return NO_BOOKING_LINK;
 
-  const parsed = bookingWishSchema.safeParse(wish);
+  const parsed = reserveWishSchema.safeParse(wish);
   if (parsed.success && provider === "aleno" && url.hostname === ALENO_HOST && url.searchParams.has("k")) {
-    return { ...base, url: alenoLink(url, parsed.data), prefilled: ["date", "partySize"] };
+    return { ...base, url: alenoLink(url, parsed.data), prefilled: parsed.data.partySize === null ? ["date"] : ["date", "partySize"] };
   }
   if (parsed.success && provider === "foratable" && FORATABLE_HOSTS.has(url.hostname)) {
     return { ...base, url: foratableLink(url, parsed.data), prefilled: ["date"] };

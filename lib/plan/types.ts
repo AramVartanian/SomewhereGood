@@ -4,12 +4,15 @@ import type { RouteLeg } from "@/lib/routes/types";
 
 export const WHO = ["friends", "parents", "family", "kids", "partner", "solo"] as const;
 export const BUDGET = ["0", "30", "80", "999"] as const;
-export const WHEN = ["now", "tonight", "tomorrow", "weekend"] as const;
+export const WEEKDAY = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+/** A weekday means the next such day, today included. */
+export const WHEN = ["now", "tonight", "tomorrow", "weekend", ...WEEKDAY] as const;
 export const DISTANCE = ["10", "30", "60"] as const;
 export const ENERGY = ["1", "2", "3"] as const;
 
 export type Who = (typeof WHO)[number];
 export type Budget = (typeof BUDGET)[number];
+export type Weekday = (typeof WEEKDAY)[number];
 export type When = (typeof WHEN)[number];
 export type Distance = (typeof DISTANCE)[number];
 export type Energy = (typeof ENERGY)[number];
@@ -18,6 +21,8 @@ export interface PlanContext {
   who: Who | null;
   size: number | null;
   budget: Budget | null;
+  /** Exact amount per person in CHF that the visitor typed; wins over the budget bucket. */
+  budgetChf?: number | null;
   when: When | null;
   distance: Distance | null;
   energy: Energy | null;
@@ -46,6 +51,8 @@ export interface PlanPlace {
   rating: number | null;
   ratingCount: number | null;
   price: string | null;
+  /** Google's own price range for the place in CHF, when it has one. */
+  priceRange?: { minChf: number | null; maxChf: number | null } | null;
   category: string | null;
   hoursOnPlannedDay: string | null;
   googleMapsUri: string;

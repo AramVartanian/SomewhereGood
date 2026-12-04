@@ -22,6 +22,24 @@ describe("toPlaceRecord", () => {
     });
   });
 
+  it("keeps only http and https links from Google", () => {
+    const record = toPlaceRecord(
+      rawPlace({
+        websiteUri: "javascript:alert(1)",
+        googleMapsUri: "javascript:alert(2)",
+        photos: [{ name: "places/ChIJsushi1/photos/abc", authorAttributions: [{ displayName: "Ann", uri: "data:text/html,x" }] }],
+      }),
+    );
+    expect(record?.websiteUri).toBeNull();
+    expect(record?.photo?.authors).toEqual([{ name: "Ann", uri: null }]);
+    expect(record?.googleMapsUri).toBe("https://www.google.com/maps/search/?api=1&query=Sushi%20Ko&query_place_id=ChIJsushi1");
+  });
+
+  it("keeps a place whose maps link is missing, with a link built from its id", () => {
+    const record = toPlaceRecord(rawPlace({ googleMapsUri: undefined }));
+    expect(record?.googleMapsUri).toContain("query_place_id=ChIJsushi1");
+  });
+
   it("drops permanently closed places", () => {
     expect(toPlaceRecord(rawPlace({ businessStatus: "CLOSED_PERMANENTLY" }))).toBeNull();
   });

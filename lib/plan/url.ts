@@ -1,5 +1,9 @@
 import { toCityId } from "./cities";
+import { clearPlanState } from "./persist";
 import { BUDGET, DISTANCE, ENERGY, WHEN, WHO, type PlanContext, type PlanRequestBody } from "./types";
+
+const MIN_CHF = 1;
+const MAX_CHF = 2000;
 
 function pick<T extends string>(allowed: readonly T[], value: string | null): T | null {
   return allowed.find((a) => a === value) ?? null;
@@ -16,6 +20,7 @@ export function planQuery(request: string, location: string, context: PlanContex
     ["who", context.who],
     ["size", context.size],
     ["budget", context.budget],
+    ["chf", context.budgetChf ?? null],
     ["when", context.when],
     ["distance", context.distance],
     ["energy", context.energy],
@@ -47,6 +52,7 @@ export function startPlan(request: string, location: string, context: PlanContex
   try {
     if (!storage) throw new Error("no storage");
     storage.setItem(STORAGE_KEY, query);
+    clearPlanState(storage);
     return "/plan";
   } catch {
     return `/plan?${query}`;
@@ -92,6 +98,7 @@ export function fromSearchParams(params: URLSearchParams): PlanRequestBody | nul
   const request = params.get("q")?.trim();
   if (!request || request.length < 3) return null;
   const size = Number(params.get("size"));
+  const budgetChf = Number(params.get("chf"));
   return {
     request: request.slice(0, 500),
     location: toCityId(params.get("loc")),
@@ -99,6 +106,8 @@ export function fromSearchParams(params: URLSearchParams): PlanRequestBody | nul
       who: pick(WHO, params.get("who")),
       size: Number.isInteger(size) && size >= 1 && size <= 20 ? size : null,
       budget: pick(BUDGET, params.get("budget")),
+      // Only present when typed, so contexts without it stay equal to EMPTY_CONTEXT.
+      ...(params.has("chf") && Number.isInteger(budgetChf) && budgetChf >= MIN_CHF && budgetChf <= MAX_CHF ? { budgetChf } : {}),
       when: pick(WHEN, params.get("when")),
       distance: pick(DISTANCE, params.get("distance")),
       energy: pick(ENERGY, params.get("energy")),

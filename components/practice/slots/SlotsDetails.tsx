@@ -21,7 +21,7 @@ interface SlotsDetailsProps {
 
 /** Third page of the slots site: guest details and the final confirm, then on to the done page. */
 export function SlotsDetails({ run, partySize, date, time }: SlotsDetailsProps) {
-  const { report, hasReportError } = usePracticeRun(SITE, run.runId, { step: "details", partySize, date, time });
+  const { report, hasReportError } = usePracticeRun(SITE, run, { step: "details", partySize, date, time });
   const touch = useCallback((field: PersonalField) => void report({ touchedFields: [field] }), [report]);
 
   const confirm = async (isValid: boolean) => {

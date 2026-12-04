@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { CalendarCheck, ExternalLink, Loader2, Mail, Phone } from "lucide-react";
 import { track } from "@/lib/analytics";
-import { acceptResult, IDLE, reserveStateFrom, stateFor, type ReserveEntry, type ReserveFailure, type ReserveState } from "@/lib/booking/reserveState";
-import type { BookingLink, BookingWish } from "@/lib/booking/types";
+import { reserveStateFrom, type ReserveFailure, type ReserveState } from "@/lib/booking/reserveState";
+import { beginLookup, finishLookup, reserveKey, stateOf, type ReserveStates } from "@/lib/booking/reserveStore";
+import type { BookingLink, ReserveWish } from "@/lib/booking/types";
 import { panelText } from "@/lib/booking/wish";
 
 /** What a card needs to look up a booking: the saved plan and what the visitor wants. */
 export interface ReserveContext {
   searchId: string;
-  wish: BookingWish;
+  wish: ReserveWish;
 }
 
 const FAILURE_TEXT: Record<ReserveFailure, string> = {
@@ -32,20 +33,43 @@ async function lookUp(placeId: string, context: ReserveContext): Promise<Reserve
   }
 }
 
+interface ReserveStore {
+  states: ReserveStates;
+  update: (change: (current: ReserveStates) => ReserveStates) => void;
+}
+
+const ReserveStoreContext = createContext<ReserveStore | null>(null);
+
+function useStoreState(): ReserveStore {
+  const [states, setStates] = useState<ReserveStates>({});
+  return { states, update: setStates };
+}
+
 /**
- * The lookup of one card. The state names the place it belongs to: when the
- * card is reused for another place it reads as idle again, and an answer that
- * arrives late for the earlier place is dropped.
+ * Holds one lookup state per plan and place for everything below it, so the
+ * card, the timeline and the "Book these" list share one answer and one lookup.
+ */
+export function ReserveProvider({ children }: { children: ReactNode }) {
+  const store = useStoreState();
+  return <ReserveStoreContext.Provider value={store}>{children}</ReserveStoreContext.Provider>;
+}
+
+/**
+ * The lookup of one place. Inside a ReserveProvider the state is shared with
+ * every other control for that place; on its own it keeps a private state.
  */
 export function useReserve(placeId: string, context: ReserveContext) {
-  const [entry, setEntry] = useState<ReserveEntry>({ placeId, state: IDLE });
-  const state = stateFor(entry, placeId);
+  const local = useStoreState();
+  const store = useContext(ReserveStoreContext) ?? local;
+  const key = reserveKey(context.searchId, placeId);
+  const state = stateOf(store.states, key);
+  const { update } = store;
   const start = useCallback(() => {
-    if (state.phase === "checking") return;
+    if (state.phase === "checking" || state.phase === "found") return;
     track("card_reserve_click", { placeId });
-    setEntry({ placeId, state: { phase: "checking" } });
-    void lookUp(placeId, context).then((result) => setEntry((current) => acceptResult(current, placeId, result)));
-  }, [context, placeId, state.phase]);
+    update((current) => beginLookup(current, key) ?? current);
+    void lookUp(placeId, context).then((result) => update((current) => finishLookup(current, key, result)));
+  }, [context, key, placeId, state.phase, update]);
   return { state, start };
 }
 
@@ -53,7 +77,7 @@ interface ReservePanelProps {
   state: ReserveState;
   placeId: string;
   placeName: string;
-  wish: BookingWish;
+  wish: ReserveWish;
 }
 
 /**
@@ -84,7 +108,7 @@ export function ReservePanel({ state, placeId, placeName, wish }: ReservePanelPr
 }
 
 function FoundAction({ link, placeId }: { link: BookingLink; placeId: string }) {
-  const className = "mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-md bg-red px-4 text-sm font-semibold text-white hover:bg-red-dark sm:min-h-9";
+  const className = "mt-2.5 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md bg-red px-4 text-sm font-semibold text-white hover:bg-red-dark sm:min-h-9";
   if (link.url) {
     return (
       <a href={link.url} target="_blank" rel="noopener noreferrer" onClick={() => track("booking_link_open", { placeId, provider: link.provider })} className={className}>

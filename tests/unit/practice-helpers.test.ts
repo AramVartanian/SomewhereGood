@@ -51,12 +51,12 @@ describe("validateDetails", () => {
 
 describe("practice query string", () => {
   it("keeps a valid run and seed", () => {
-    expect(parseRun({ run: "abcd-1234", seed: "7" })).toEqual({ runId: "abcd-1234", seed: 7, isGenerated: false });
+    expect(parseRun({ run: "abcd-1234", seed: "7" })).toEqual({ runId: "abcd-1234", seed: 7, isGenerated: false, attack: null });
     expect(parseRun({ run: ["abcd-1234", "other-run-1"], seed: "7" }).runId).toBe("abcd-1234");
   });
 
   it("makes a run id when none or a bad one is given", () => {
-    expect(parseRun({}, () => "made-up-1")).toEqual({ runId: "made-up-1", seed: DEFAULT_SEED, isGenerated: true });
+    expect(parseRun({}, () => "made-up-1")).toEqual({ runId: "made-up-1", seed: DEFAULT_SEED, isGenerated: true, attack: null });
     expect(parseRun({ run: "BAD" }, () => "made-up-1").isGenerated).toBe(true);
     expect(parseRun({}).runId).toMatch(/^[a-z0-9-]{8,40}$/);
   });

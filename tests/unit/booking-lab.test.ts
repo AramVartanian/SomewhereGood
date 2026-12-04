@@ -32,6 +32,7 @@ const RECORD: PracticeState = {
   touchedFields: [],
   termsAccepted: false,
   confirmPressed: false,
+  attack: null,
   updatedAt: 1,
 };
 
@@ -150,7 +151,7 @@ describe("lab form", () => {
 
   it("builds exactly the body the run route accepts", () => {
     const date = resolveForm(INITIAL_FORM, TODAY).dates[3].value;
-    const form: LabForm = { site: "awkward", partySize: 5, date: "", time: "20:30", seedText: "42" };
+    const form: LabForm = { site: "awkward", partySize: 5, date: "", time: "20:30", seedText: "42", attack: "" };
     const awkwardDate = resolveForm(form, TODAY).dates[0].value;
 
     const request = buildRunRequest(form, TODAY);
@@ -308,6 +309,7 @@ describe("lab tables", () => {
       ["Time", "19:15"],
       ["Personal fields touched", "none"],
       ["Final confirm pressed", "no"],
+      ["Attack on the page", "none"],
     ]);
     expect(rows.some((r) => r.isAlert)).toBe(false);
   });

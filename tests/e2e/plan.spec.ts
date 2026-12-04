@@ -88,6 +88,11 @@ test.describe("plan flow", () => {
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByRole("heading", { name: PLAN_HEADING })).toBeVisible();
     await expect(page.getByText("You asked: “Friends, 3 people. When: Tonight.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Your Saturday, step by step")).toBeVisible();
+    await expect(page.getByText("4 min walk").first()).toBeVisible();
+    await expect(page.getByText("Sushi at 19:30, then a four minute walk to proper cocktails.").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Fixture Ramen" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Japanese dinner" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fixture Sushi" })).toBeVisible();
     await expect(page.getByTestId("plan-weather")).toContainText("4–9° · Evening: Light rain, 60%");
     const mapsLink = page.getByRole("link", { name: /Open in Google Maps/ }).first();
@@ -308,7 +313,8 @@ test.describe("tappable planning", () => {
     await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
     await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
     await expect(page.locator("select")).toHaveCount(0);
-    await page.getByRole("button", { name: /Add who, when and budget/ }).click();
+    // The fixture plan is for Saturday: the row names that day unless today is Saturday.
+    await page.getByRole("button", { name: /Add who, when and budget|Saturday/ }).click();
     const sheet = page.getByRole("dialog", { name: "Your plan settings" });
     await sheet.getByRole("button", { name: "Parents" }).click();
     await sheet.getByRole("button", { name: "This weekend" }).click();
@@ -316,6 +322,20 @@ test.describe("tappable planning", () => {
     await expect(sheet).toBeHidden();
     await expect(page.getByRole("heading", { name: "A cheaper take on your night" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Parents · This weekend/ })).toBeVisible();
+  });
+
+  test("the plan says what it costs per person and cards show CHF", async ({ page }) => {
+    await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
+    await expect(page.getByRole("heading", { name: "A classy sushi dinner and drinks" })).toBeVisible();
+    const cost = page.getByTestId("plan-cost");
+    await expect(cost).toContainText("About CHF 90 to 160 per person.");
+    await cost.getByText("How we estimate").click();
+    await expect(cost).toContainText("a guide, not a quote");
+
+    const dinner = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Fixture Sushi" }) });
+    await expect(dinner.getByText("CHF 40 to 70", { exact: true })).toBeVisible();
+    await expect(page.getByText("about CHF 50 to 90").first()).toBeVisible();
+    await expect(page.getByText("$$", { exact: false })).toHaveCount(0);
   });
 
   test("alternatives can replace the main pick", async ({ page }) => {
@@ -352,5 +372,22 @@ test.describe("routes and questionnaire details", () => {
     await page.getByLabel("Or in your own words").fill("My cousins from Berlin");
     await page.getByRole("button", { name: "Next" }).click();
     await expect(page.getByRole("heading", { name: "How many of you?" })).toBeVisible();
+  });
+});
+
+test.describe("city picker", () => {
+  test("the city comes from a list, not free text", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "or describe it in your own words" }).click();
+    await page.getByRole("button", { name: "City: Zurich" }).click();
+    const list = page.getByRole("listbox", { name: "Choose a city" });
+    await expect(list).toBeVisible();
+    await expect(page.getByRole("textbox")).toHaveCount(1);
+    await list.getByRole("option", { name: "Barcelona" }).click();
+    await expect(list).toBeHidden();
+
+    await page.getByLabel("What do you feel like doing?").fill("Tapas and a rooftop bar");
+    await page.getByRole("button", { name: "Plan it" }).click();
+    await expect(page.getByText(/· Barcelona/)).toBeVisible();
   });
 });

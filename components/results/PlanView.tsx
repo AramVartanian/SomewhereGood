@@ -4,15 +4,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { track } from "@/lib/analytics";
 import type { PlanContext, PlanRequestBody } from "@/lib/plan/types";
-import { browserStorage, readPlanRequest } from "@/lib/plan/url";
+import { clearPlanState, loadPlanState, savePlanState } from "@/lib/plan/persist";
+import { browserStorage, planQuery, readPlanRequest } from "@/lib/plan/url";
+import { contextForRefinement, type SendKind } from "@/lib/plan/typedContext";
 import { usePlanStream } from "@/lib/plan/usePlanStream";
 import { useIsClient } from "@/lib/useIsClient";
 import { ThinkingScreen } from "@/components/thinking/ThinkingScreen";
 import { ErrorState } from "./ErrorState";
 import { ResultsCanvas } from "./ResultsCanvas";
+import { RestoreGuard } from "./RestoreGuard";
 
 const MAX_PINS = 6;
 const RETRYABLE = new Set(["places_unavailable", "ai_unavailable", "timeout", "internal", "no_plan"]);
+
+function requestKeyOf(body: PlanRequestBody): string {
+  return planQuery(body.request, body.location, body.context);
+}
 
 export function PlanView() {
   const router = useRouter();
@@ -20,10 +27,14 @@ export function PlanView() {
   // The request lives in sessionStorage, which only exists in the browser; see the isClient gate below.
   const handoff = useRef(readPlanRequest(params, browserStorage()));
   const initial = useRef<PlanRequestBody | null>(handoff.current.body);
-  const { state, run, select, feedback } = usePlanStream();
-  const [context, setContext] = useState<PlanContext | null>(initial.current?.context ?? null);
-  const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
+  const { state, run, select, feedback, restore } = usePlanStream();
+  // Plans kept from before a reload or Back, for this same request only.
+  const [saved] = useState(() => (initial.current ? loadPlanState(browserStorage(), requestKeyOf(initial.current)) : null));
+  const [context, setContext] = useState<PlanContext | null>(saved?.context ?? initial.current?.context ?? null);
+  const [pinned, setPinned] = useState<ReadonlySet<string>>(() => new Set(saved?.pinned ?? []));
   const started = useRef(false);
+  // True while the plans shown are the ones restored from sessionStorage.
+  const [showingSaved, setShowingSaved] = useState(Boolean(saved));
 
   useEffect(() => {
     if (!initial.current) {
@@ -34,22 +45,45 @@ export function PlanView() {
     if (handoff.current.fromUrl) window.history.replaceState(null, "", "/plan");
     if (started.current) return;
     started.current = true;
-    void run(initial.current);
-  }, [router, run]);
+    if (saved) restore(saved);
+    else void run(initial.current);
+    // The stream hook aborts its request when the page unmounts. If React mounts again
+    // (development double-mount, fast refresh), the plan has to be asked for again,
+    // otherwise the page waits forever on a request that was cancelled.
+    return () => {
+      started.current = false;
+    };
+  }, [router, run, restore, saved]);
+
+  useEffect(() => {
+    const base = initial.current;
+    if (!base || !context || state.sets.length === 0 || state.refining) return;
+    savePlanState(browserStorage(), { requestKey: requestKeyOf(base), sets: state.sets, index: state.index, chat: state.chat, context, pinned: [...pinned], savedAt: Date.now() });
+  }, [state.sets, state.index, state.chat, state.refining, context, pinned]);
 
   const current = state.sets[state.index];
 
-  /** Every change (chat, option chip, card action, settings) updates the current plan. */
+  /**
+   * Every change (chat, option chip, card action, settings) updates the current plan.
+   * The page owns the settings on a refinement: what the visitor typed or chose is
+   * merged here and sent, and the server reads nothing from the message.
+   */
   const refine = useCallback(
-    (display: string, request: string, nextContext?: PlanContext) => {
+    (display: string, request: string, nextContext?: PlanContext, sendKind?: SendKind) => {
       const base = initial.current;
       if (!base || !current) return;
-      track("refine", { searchId: current.searchId, kind: nextContext ? "settings" : display === request ? "chat" : "action" });
+      setShowingSaved(false);
+      const kind = sendKind ?? (display === request ? "typed" : "action");
+      track("refine", { searchId: current.searchId, kind: nextContext ? "settings" : kind === "typed" ? "chat" : kind });
+      const settings = nextContext ?? context ?? base.context;
+      // A chat message or chosen option that names a day, size or amount updates the settings row first.
+      const merged = nextContext ? settings : contextForRefinement(settings, { display, request, kind }, new Date());
+      if (merged !== settings) setContext(merged);
       void run(
         {
           request,
           location: base.location,
-          context: nextContext ?? context ?? base.context,
+          context: merged,
           previousSearchId: current.searchId,
           pinnedPlaceIds: [...pinned],
         },
@@ -72,6 +106,8 @@ export function PlanView() {
   const isClient = useIsClient();
   // Server render and hydration show nothing, so they match; the browser then renders the plan.
   if (!isClient || !initial.current || !context) return null;
+  // A saved plan is restored right after mount; skip the thinking screen meanwhile.
+  if (saved && state.sets.length === 0) return null;
   const request = initial.current.request;
 
   if (state.phase === "error" && state.error) {
@@ -87,22 +123,31 @@ export function PlanView() {
   if (state.phase === "thinking") return <ThinkingScreen request={request} ownWords={handoff.current.ownWords} context={context} steps={state.steps} needs={state.needs} />;
 
   return (
-    <ResultsCanvas
-      state={state}
-      request={request}
-      context={context}
-      pinned={pinned}
-      onTogglePin={togglePin}
-      onSend={(display, req) => refine(display, req)}
-      onFeedback={(index, value) => {
-        feedback(index, value);
-        track("plan_feedback", { searchId: current?.searchId ?? null, value });
+    <RestoreGuard
+      active={showingSaved}
+      onFailed={() => {
+        // Drop the saved plans and plan again from the original request.
+        clearPlanState(browserStorage());
+        window.location.reload();
       }}
-      onContextChange={(next) => {
-        setContext(next);
-        refine("Updated my settings", "I changed my settings (who, when, budget, distance, energy). Update the plan to fit them and keep what still fits.", next);
-      }}
-      onSelectSet={select}
-    />
+    >
+      <ResultsCanvas
+        state={state}
+        request={request}
+        context={context}
+        pinned={pinned}
+        onTogglePin={togglePin}
+        onSend={(display, req, kind) => refine(display, req, undefined, kind)}
+        onFeedback={(index, value) => {
+          feedback(index, value);
+          track("plan_feedback", { searchId: current?.searchId ?? null, value });
+        }}
+        onContextChange={(next) => {
+          setContext(next);
+          refine("Updated my settings", "I changed my settings (who, when, budget, distance, energy). Update the plan to fit them and keep what still fits.", next);
+        }}
+        onSelectSet={select}
+      />
+    </RestoreGuard>
   );
 }

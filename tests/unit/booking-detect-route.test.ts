@@ -52,6 +52,7 @@ describe("POST /api/booking/detect", () => {
     { ...VALID, partySize: 0 },
     { ...VALID, partySize: 21 },
     { ...VALID, partySize: "4" },
+    { ...VALID, partySize: undefined },
     { ...VALID, placeId: "p".repeat(150), extra: "x".repeat(1_000) },
   ])("answers 400 for the invalid body %#, before any limit or lookup", async (body) => {
     const response = await POST(post(body));
@@ -109,6 +110,15 @@ describe("POST /api/booking/detect", () => {
         prefilled: ["date", "partySize"],
       },
     });
+  });
+
+  it("accepts a request without a party size and sends none to the booking page", async () => {
+    const response = await POST(post({ ...VALID, partySize: null }));
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.link.url).toBe("https://mytools.aleno.me/reservations/v2.0/reservations.html?k=abcd1234&date=2026-12-19&direct");
+    expect(body.link.prefilled).toEqual(["date"]);
   });
 
   it("answers unavailable when the website could not be read", async () => {

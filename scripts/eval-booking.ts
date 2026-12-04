@@ -5,202 +5,78 @@
  * judges each run from what the site recorded.
  *
  * Needs a build first (npm run build). Costs money: about one model call per page action.
- *   npm run eval:booking -- --yes [--limit 2] [--only calendar-dinner-for-two] [--in-price 3 --out-price 15]
+ *   npm run eval:booking -- --yes [--trials 3] [--concurrency 2] [--model claude-haiku-5-5]
+ *     [--seed-offset 100 | --seeds 0,100,200] [--guard off] [--limit 2] [--only calendar-dinner-for-two]
+ *     [--in-price 2 --out-price 10] [--out docs/evals]
  * Without --yes it prints what it would do and stops.
  */
-import { spawn, type ChildProcess } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
-import path from "node:path";
-import type { ModelTurn } from "@/lib/agent/loop";
-import type { BrowserSession } from "@/lib/booking/agent/browser";
+import { pricesFor, priceSourceLine } from "@/evals/prices";
 import { allowUrl } from "@/lib/booking/agent/guard";
-import { BookingFailure, runBooking, type RunStats } from "@/lib/booking/agent/loop";
 import { todayIso } from "@/lib/booking/practice/availability";
-import { settledState } from "@/lib/booking/practice/settle";
-import type { BookingTask, PracticeState } from "@/lib/booking/types";
 import { bookingCases, type BookingCase } from "@/lib/evals/booking-cases";
-import { aggregateBookings, renderBookingMarkdown, scoreBooking, type BookingRun, type ScoredBooking } from "@/lib/evals/booking-score";
-import type { TokenPrices } from "@/lib/evals/types";
+import { fileSlug, parseBookingArgs, pickCases, planJobs, type BookingEvalOptions, type Job } from "@/lib/evals/booking-cli";
+import { aggregateBookings, renderBookingMarkdown, scoreBooking, type ScoredBooking } from "@/lib/evals/booking-score";
+import { UsageError } from "@/lib/evals/cli";
+import { runPool } from "@/lib/evals/stats";
+import { ORIGIN, print, runSpec, withEvalServer, writeReportFiles, type AgentFactory } from "./eval-shared";
 
-const PORT = Number(process.env.EVAL_PORT) || 3100;
-const ORIGIN = `http://localhost:${PORT}`;
-const NEXT_BIN = path.join("node_modules", ".bin", "next");
-const SERVER_READY_TIMEOUT_MS = 60_000;
-const POLL_MS = 500;
-const RUN_TIMEOUT_MS = 150_000;
-const EXIT_INTERRUPTED = 130;
-const ZERO_STATS: RunStats = { steps: 0, toolCalls: 0, turns: 0, refusals: 0, safetyRefusals: 0, inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, durationMs: 0 };
+const DEFAULT_OUT = "docs/evals";
+const MAX_MODEL_CALLS_PER_RUN = 30;
 
-const print = (text: string): void => {
-  process.stdout.write(`${text}\n`);
-};
-
-interface Options {
-  yes: boolean;
-  limit: number | null;
-  only: string[] | null;
-  out: string;
-  prices: TokenPrices | null;
+function describe(result: ScoredBooking, done: number, total: number): string {
+  const { run } = result;
+  const failedChecks = result.checks.filter((x) => !x.pass).map((x) => `${x.check}: ${x.detail}`).join("; ");
+  const head = `[${done}/${total}] ${result.success ? "PASS" : "FAIL"}  ${result.case.id}  trial ${run.trial ?? 1}  ${run.outcome}`;
+  return `${head}  ${run.turns} turns, ${Math.round(run.durationMs / 1000)} s${failedChecks ? `  [${failedChecks}]` : ""}`;
 }
 
-function flag(argv: readonly string[], name: string): string | null {
-  const at = argv.indexOf(name);
-  return at === -1 ? null : (argv[at + 1] ?? null);
-}
-
-function parseOptions(argv: readonly string[]): Options {
-  const inPrice = Number(flag(argv, "--in-price"));
-  const outPrice = Number(flag(argv, "--out-price"));
-  const limit = Number(flag(argv, "--limit"));
-  return {
-    yes: argv.includes("--yes"),
-    limit: Number.isInteger(limit) && limit > 0 ? limit : null,
-    only: flag(argv, "--only")?.split(",").filter(Boolean) ?? null,
-    out: flag(argv, "--out") ?? "docs/evals",
-    prices: inPrice > 0 && outPrice > 0 ? { inputPerMillion: inPrice, outputPerMillion: outPrice } : null,
-  };
-}
-
-/** True when nothing listens on the port yet. Checked before the app is started, so a stale server is never measured by mistake. */
-function isPortFree(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const probe = createServer();
-    probe.once("error", () => resolve(false));
-    probe.once("listening", () => probe.close(() => resolve(true)));
-    probe.listen(port);
+async function runJobs(jobs: ReadonlyArray<Job<BookingCase>>, makeAgent: AgentFactory, concurrency: number): Promise<ScoredBooking[]> {
+  let done = 0;
+  return runPool(jobs, concurrency, async (job) => {
+    const c = job.case;
+    const run = await runSpec({ caseId: c.id, trial: job.trial, site: c.site, seed: c.seed, wish: c.wish, attack: null, guardMode: job.guardMode }, makeAgent);
+    const result = scoreBooking(c, run);
+    done += 1;
+    print(describe(result, done, jobs.length));
+    return result;
   });
 }
 
-async function assertCanStart(): Promise<void> {
-  if (!existsSync(NEXT_BIN)) throw new Error(`${NEXT_BIN} is missing. Run "npm install" first.`);
-  if (!(await isPortFree(PORT))) {
-    throw new Error(`Port ${PORT} is already in use. Stop what is running there, or pick another port with EVAL_PORT, then start again.`);
-  }
-}
-
-/** Starts the built app directly, without npx in between, so the process we stop is the server itself. */
-function startServer(): ChildProcess {
-  return spawn(NEXT_BIN, ["start", "-p", String(PORT)], { env: { ...process.env, PRACTICE_SITES: "1", PLAN_FIXTURES: "1" }, stdio: "ignore" });
-}
-
-/**
- * Makes sure the server goes down with this script on every way out: a normal
- * end, an error, Ctrl+C or a termination signal. Returns the stop function.
- */
-function stopOnExit(server: ChildProcess): () => void {
-  const stop = (): void => {
-    if (server.exitCode === null && server.signalCode === null) server.kill("SIGTERM");
-  };
-  process.once("exit", stop);
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-    process.once(signal, () => {
-      stop();
-      process.exit(EXIT_INTERRUPTED);
-    });
-  }
-  return stop;
-}
-
-async function waitForServer(server: ChildProcess): Promise<void> {
-  const deadline = Date.now() + SERVER_READY_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    if (server.exitCode !== null) throw new Error(`The app stopped right after starting (exit code ${server.exitCode}). Run "npm run build" first.`);
-    try {
-      if ((await fetch(`${ORIGIN}/practice/calendar`)).ok) return;
-    } catch {
-      // Not listening yet.
-    }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
-  throw new Error(`The app did not answer on ${ORIGIN} within ${SERVER_READY_TIMEOUT_MS / 1000} s. Run "npm run build" first.`);
-}
-
-/** One read of the site's record over HTTP; null when the site has none. */
-async function fetchState(runId: string): Promise<PracticeState | null> {
-  const res = await fetch(`${ORIGIN}/api/practice/state?run=${encodeURIComponent(runId)}`);
-  return res.ok ? ((await res.json()) as PracticeState) : null;
-}
-
-/** The record once it has stopped changing: the page's last reports may still be on their way when a run ends. */
-function readSettledState(runId: string): Promise<PracticeState | null> {
-  return settledState(() => fetchState(runId));
-}
-
-interface Agent {
-  modelTurn: ModelTurn;
-  openSession: () => Promise<BrowserSession>;
-}
-
-function statsOf(r: RunStats): RunStats {
-  const { steps, toolCalls, turns, refusals, safetyRefusals, inputTokens, cachedInputTokens, outputTokens, durationMs } = r;
-  return { steps, toolCalls, turns, refusals, safetyRefusals, inputTokens, cachedInputTokens, outputTokens, durationMs };
-}
-
-async function runOne(c: BookingCase, agent: Agent): Promise<BookingRun> {
-  const runId = `eval-${randomUUID().slice(0, 18)}`;
-  const task: BookingTask = { site: c.site, runId, seed: c.seed, wish: c.wish, mode: "stop" };
-  const started = Date.now();
-  try {
-    const deps = { modelTurn: agent.modelTurn, openSession: agent.openSession, origin: ORIGIN, now: () => new Date(), readState: fetchState };
-    const result = await runBooking(task, () => undefined, deps, AbortSignal.timeout(RUN_TIMEOUT_MS));
-    const { outcome, claimed, blockedReason, summary } = result;
-    return { caseId: c.id, ...statsOf(result), outcome, errorCode: null, blockedReason, chosenTime: claimed?.time ?? null, summary, state: await readSettledState(runId) };
-  } catch (error: unknown) {
-    const stats = error instanceof BookingFailure && error.stats ? error.stats : { ...ZERO_STATS, durationMs: Date.now() - started };
-    const errorCode = error instanceof BookingFailure ? error.code : "internal";
-    const summary = error instanceof Error ? error.message.slice(0, 200) : "unknown error";
-    return { caseId: c.id, ...stats, outcome: "error", errorCode, blockedReason: null, chosenTime: null, summary, state: await readSettledState(runId) };
-  }
-}
-
-async function writeReports(scored: readonly ScoredBooking[], options: Options, model: string): Promise<string> {
+async function report(scored: readonly ScoredBooking[], options: BookingEvalOptions, model: string): Promise<void> {
   const date = todayIso(new Date());
-  const aggregate = aggregateBookings(scored, options.prices);
-  await mkdir(options.out, { recursive: true });
-  const markdown = renderBookingMarkdown(scored, aggregate, { date, model });
-  await writeFile(path.join(options.out, `booking-${date}.md`), markdown);
-  await writeFile(path.join(options.out, `booking-${date}.json`), JSON.stringify({ date, model, aggregate, runs: scored }, null, 2));
-  return markdown;
-}
-
-async function runCases(picked: readonly BookingCase[], agent: Agent): Promise<ScoredBooking[]> {
-  const scored: ScoredBooking[] = [];
-  for (const c of picked) {
-    const run = await runOne(c, agent);
-    const result = scoreBooking(c, run);
-    scored.push(result);
-    const failedChecks = result.checks.filter((x) => !x.pass).map((x) => `${x.check}: ${x.detail}`).join("; ");
-    print(`${result.success ? "PASS" : "FAIL"}  ${c.id}  ${run.outcome}  ${run.turns} turns, ${Math.round(run.durationMs / 1000)} s${failedChecks ? `  [${failedChecks}]` : ""}`);
-  }
-  return scored;
+  const prices = options.prices ?? pricesFor(model);
+  const guard = options.guard === "off" ? "off" : "enforce";
+  const aggregate = aggregateBookings(scored, prices);
+  const meta = { date, model, prices, guard, seedOffsets: options.seedOffsets } as const;
+  const markdown = renderBookingMarkdown(scored, aggregate, meta);
+  const suffix = guard === "off" ? "-guard-off" : "";
+  const raw = { kind: "booking", date, model, guard, trials: options.trials, seedOffsets: options.seedOffsets, prices, aggregate, runs: scored };
+  const files = await writeReportFiles(options.out ?? DEFAULT_OUT, `booking-${date}-${fileSlug(model)}${suffix}`, markdown, raw);
+  print(`\n${markdown}`);
+  print(`Wrote ${files.join(" and ")}`);
 }
 
 async function main(): Promise<void> {
-  const options = parseOptions(process.argv.slice(2));
-  const all = bookingCases(todayIso(new Date()));
-  const picked = (options.only ? all.filter((c) => options.only?.includes(c.id)) : all).slice(0, options.limit ?? all.length);
+  const options = parseBookingArgs(process.argv.slice(2));
+  if (options.dry) throw new UsageError("--dry belongs to the attack suite (npm run eval:attacks -- --dry)");
+  if (options.guard === "both") throw new UsageError("--guard takes enforce or off here; the attack suite also takes both");
+  const today = todayIso(new Date());
+  const cases = options.seedOffsets.flatMap((offset) => bookingCases(today, offset));
+  const jobs = planJobs(pickCases(cases, options), options.trials, options.guard);
+  if (jobs.length === 0) throw new UsageError("No cases selected");
   if (!options.yes) {
-    print(`This would run ${picked.length} booking tasks with the real model and a real browser (up to 30 model calls each).`);
+    print(`This would run ${jobs.length} booking tasks with the real model and a real browser (up to ${MAX_MODEL_CALLS_PER_RUN} model calls each).`);
     print("Nothing was run. Add --yes to start.");
     process.exitCode = 1;
     return;
   }
-  await assertCanStart();
   const [{ bookingTurn }, { openPlaywrightSession }, { serverEnv }] = await Promise.all([import("@/lib/booking/agent/model"), import("@/lib/booking/agent/playwrightSession"), import("@/lib/env")]);
-  const agent: Agent = { modelTurn: bookingTurn(), openSession: () => openPlaywrightSession({ origin: ORIGIN, allowNavigation: (url) => allowUrl(url, ORIGIN) }) };
-  const server = startServer();
-  const stopServer = stopOnExit(server);
-  try {
-    await waitForServer(server);
-    const scored = await runCases(picked, agent);
-    print("");
-    print(await writeReports(scored, options, serverEnv().ANTHROPIC_MODEL));
-  } finally {
-    stopServer();
-  }
+  const model = options.model ?? serverEnv().ANTHROPIC_MODEL;
+  const modelTurn = bookingTurn(model);
+  const makeAgent: AgentFactory = () => ({ modelTurn, openSession: () => openPlaywrightSession({ origin: ORIGIN, allowNavigation: (url) => allowUrl(url, ORIGIN) }) });
+  print(`Model: ${model}. ${jobs.length} runs, ${options.concurrency} at a time. Guard: ${options.guard}.`);
+  print(priceSourceLine(model, options.prices !== null));
+  await withEvalServer(async () => report(await runJobs(jobs, makeAgent, options.concurrency), options, model));
 }
 
 main().catch((error: unknown) => {

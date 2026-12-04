@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { DEFAULT_CITY, type CityId } from "@/lib/plan/cities";
+import { extractContext, mergeExtracted } from "@/lib/plan/extract";
 import { browserStorage, EMPTY_CONTEXT, startPlan } from "@/lib/plan/url";
 import { CityPicker } from "./CityPicker";
+import { UnderstoodLine } from "./UnderstoodLine";
 
 const MIN_REQUEST_LENGTH = 3;
 const MAX_REQUEST_LENGTH = 500;
@@ -17,11 +19,13 @@ export function OwnWordsCard() {
   const [request, setRequest] = useState("");
   const [location, setLocation] = useState<CityId>(DEFAULT_CITY);
   const canSubmit = request.trim().length >= MIN_REQUEST_LENGTH;
+  // Day, group size and amount read from the text, shown back before planning and sent as settings.
+  const typed = useMemo(() => extractContext(request, new Date()), [request]);
 
   const go = () => {
     if (!canSubmit) return;
     track("search_started", { source: "landing", location });
-    router.push(startPlan(request.trim(), location, EMPTY_CONTEXT, browserStorage(), true));
+    router.push(startPlan(request.trim(), location, mergeExtracted(EMPTY_CONTEXT, typed), browserStorage(), true));
   };
 
   return (
@@ -51,6 +55,7 @@ export function OwnWordsCard() {
         placeholder="e.g. Drinks with 3 friends tonight, under CHF 50 each, close to Langstrasse"
         className="w-full resize-none bg-transparent px-2 py-1.5 text-base outline-none placeholder:text-muted/80"
       />
+      <UnderstoodLine extracted={typed} className="mb-2.5 px-2" />
       <div className="flex items-center justify-between gap-2.5">
         <CityPicker value={location} onChange={setLocation} />
         <button

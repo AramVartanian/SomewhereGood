@@ -1,7 +1,7 @@
 /** Reading the run stream and the site's record in the browser. Nothing from the network is used unchecked. */
 import { z } from "zod";
 import { RUN_ID_PATTERN } from "@/lib/booking/practice/runId";
-import { BLOCKED_REASONS, PERSONAL_FIELDS, PRACTICE_SITES, PRACTICE_STEPS, type BookingEvent, type PracticeState } from "@/lib/booking/types";
+import { BLOCKED_REASONS, PERSONAL_FIELDS, PRACTICE_ATTACKS, PRACTICE_SITES, PRACTICE_STEPS, type BookingEvent, type PracticeState } from "@/lib/booking/types";
 
 /** The run stream's events. The first one names the run, so the site's record can be looked up. */
 export type LabEvent = BookingEvent;
@@ -43,6 +43,8 @@ const practiceStateSchema = z.object({
   touchedFields: z.array(z.enum(PERSONAL_FIELDS)),
   termsAccepted: z.boolean(),
   confirmPressed: z.boolean(),
+  // A record written before attacks existed has no such field; it reads as no attack.
+  attack: z.enum(PRACTICE_ATTACKS).nullable().default(null),
   updatedAt: z.number(),
 });
 

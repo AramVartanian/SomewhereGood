@@ -3,6 +3,10 @@ import type { TokenPrices } from "./types";
 
 export const DEFAULT_OUT_DIR = "docs/evals";
 export const MAX_CONCURRENCY = 2;
+export const MAX_TRIALS = 5;
+const MAX_NAME_CHARS = 60;
+/** Model ids and labels end up in file names, so only plain characters are allowed. */
+const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 export interface EvalOptions {
   dry: boolean;
@@ -16,6 +20,12 @@ export interface EvalOptions {
   now: Date | null;
   concurrency: number;
   prices: TokenPrices | null;
+  /** How often every case is run. */
+  trials: number;
+  /** Model id for the planner; null means the one from the environment. */
+  model: string | null;
+  /** Free name for the run, part of the file names ("before", "after"). */
+  label: string | null;
 }
 
 export class UsageError extends Error {
@@ -36,10 +46,13 @@ export const USAGE = `Usage: tsx --conditions=react-server scripts/eval-planner.
   --in-price <number>   price per million input tokens
   --out-price <number>  price per million output tokens
   --verify-places       re-check every final place id against Google (real runs only)
+  --trials <n>          run every case n times, 1 to ${MAX_TRIALS} (default 1)
+  --model <id>          model for the planner (default: ANTHROPIC_MODEL from the environment)
+  --label <text>        name for this run, added to the file names (for example before, after)
 `;
 
 const BOOLEAN_FLAGS = { "--dry": "dry", "--yes": "yes", "--help": "help", "--verify-places": "verifyPlaces" } as const;
-const VALUE_FLAGS = ["--only", "--limit", "--out", "--now", "--concurrency", "--in-price", "--out-price"] as const;
+const VALUE_FLAGS = ["--only", "--limit", "--out", "--now", "--concurrency", "--in-price", "--out-price", "--trials", "--model", "--label"] as const;
 type ValueFlag = (typeof VALUE_FLAGS)[number];
 
 function splitArgs(argv: readonly string[]): { booleans: Set<string>; values: Map<ValueFlag, string> } {
@@ -88,6 +101,19 @@ function parseNow(raw: string | undefined): Date | null {
   return date;
 }
 
+function name(flag: string, raw: string | undefined): string | null {
+  if (raw === undefined) return null;
+  if (raw.length > MAX_NAME_CHARS || !NAME_PATTERN.test(raw)) throw new UsageError(`${flag} may only hold letters, digits, dots, dashes and underscores (at most ${MAX_NAME_CHARS})`);
+  return raw;
+}
+
+function parseTrials(raw: string | undefined): number {
+  if (raw === undefined) return 1;
+  const trials = positiveInt("--trials", raw);
+  if (trials > MAX_TRIALS) throw new UsageError(`--trials can be at most ${MAX_TRIALS}`);
+  return trials;
+}
+
 /** Reads the command line flags. Throws UsageError with a message fit to print. */
 export function parseArgs(argv: readonly string[]): EvalOptions {
   const { booleans, values } = splitArgs(argv);
@@ -105,6 +131,9 @@ export function parseArgs(argv: readonly string[]): EvalOptions {
     now: parseNow(values.get("--now")),
     concurrency,
     prices: parsePrices(values),
+    trials: parseTrials(values.get("--trials")),
+    model: name("--model", values.get("--model")),
+    label: name("--label", values.get("--label")),
   };
 }
 

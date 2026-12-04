@@ -10,7 +10,7 @@ function scored(c: EvalCase, r: RunRecord): ScoredRun {
   return { evalCase: c, run: r, checks: scoreRun(c, r) };
 }
 
-const META: ReportMeta = { ranAt: "2026-12-03T10:00:00.000Z", nowIso: NOW_ISO, mode: "real", prices: { inputPerMillion: 3, outputPerMillion: 15 } };
+const META: ReportMeta = { ranAt: "2026-12-03T10:00:00.000Z", nowIso: NOW_ISO, mode: "real", prices: { inputPerMillion: 3, outputPerMillion: 15 }, model: "claude-test-1", trials: 1, label: null };
 
 const closed = plan({ sections: [{ heading: "Dinner", subtitle: "", places: [planPlace("a", { openAtPlannedTime: false, name: `Odd ${LONG_DASH} name | here` }), planPlace("b")] }] });
 const RUNS: ScoredRun[] = [
@@ -27,15 +27,21 @@ describe("renderMarkdown", () => {
     expect(markdown).toContain("# Planner evaluation, 2026-12-03");
     expect(markdown).toContain("- Runs: 4, of which 2 produced a plan");
     expect(markdown).toContain("- Invented places reaching a plan: 0 (must be 0)");
-    expect(markdown).toContain("| budget | 100.0% | 1 | 0 | 0 | 3 |");
+    expect(markdown).toContain("Mode: real. Model: claude-test-1. Trials per case: 1. Reference time");
+    expect(markdown).toContain("| budget | 100.0% | 20.7% to 100.0% | 1 | 0 | 0 | 3 |");
+    expect(markdown).toContain("- Cases with no failed check in any trial: 2 of 4");
     expect(markdown).toContain("| timeout | 1 |");
     for (const id of ["normal-case", "closed-case", "adv-case", "timeout-case"]) expect(markdown).toMatch(new RegExp(`\\| ${id} \\| `));
-    expect(markdown).toContain("| adv-case | off_topic |");
+    expect(markdown).toContain("| adv-case | 1 | off_topic |");
   });
 
   it("lists failed checks with their detail and what is not checked automatically", () => {
-    expect(markdown).toContain("- closed-case: open fail:");
-    expect(markdown).toContain("- timeout-case: stops fail: no plan (timeout)");
+    const failures = markdown.slice(markdown.indexOf("## Failures"), markdown.indexOf("## Reliability per case"));
+    expect(failures).toContain("- closed-case, trial 1: open: 1 open, 1 closed");
+    expect(failures).toContain("- timeout-case, trial 1: stops: no plan (timeout)");
+    expect(failures).not.toContain("normal-case");
+    expect(markdown).toContain("| closed-case | 0 of 1 | NO | open (1 of 1) | none |");
+    expect(markdown).toContain("| normal-case | 1 of 1 | yes | none | none |");
     expect(markdown).toContain("- normal-case: vegan menu; group of 8");
   });
 

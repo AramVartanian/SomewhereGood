@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingWishSchema, buildBookingLink, PERSONAL_PARAMS } from "@/lib/booking/deeplink";
+import { reserveWishSchema, buildBookingLink, PERSONAL_PARAMS } from "@/lib/booking/deeplink";
 import { BOOKING_PROVIDERS, PROVIDER_LABELS, type BookingDetection, type BookingProvider, type BookingWish } from "@/lib/booking/types";
 
 const WISH: BookingWish = { date: "2026-12-19", time: "19:30", partySize: 4 };
@@ -26,6 +26,27 @@ describe("buildBookingLink", () => {
     });
     expect(link.url).not.toContain("19:30");
     expect(link.url).not.toContain("19%3A30");
+  });
+
+  it("sets the date and the direct flag but no group size for aleno when the party size is not known", () => {
+    const link = buildBookingLink(detection("aleno", ALENO_URL), { ...WISH, partySize: null });
+
+    expect(link.url).toBe("https://mytools.aleno.me/reservations/v2.0/reservations.html?k=eyJrIjoiZXhhbXBsZSJ9%2B%3D&locale=de&date=2026-12-19&direct");
+    expect(link.url).not.toContain("paxDef");
+    expect(link.prefilled).toEqual(["date"]);
+  });
+
+  it("does not carry over a group size found on the detected aleno address", () => {
+    const link = buildBookingLink(detection("aleno", `${ALENO_URL}&paxDef=9`), { ...WISH, partySize: null });
+
+    expect(link.url).not.toContain("paxDef");
+  });
+
+  it("sets the date for foratable the same way without a party size", () => {
+    const link = buildBookingLink(detection("foratable", FORATABLE_URL), { ...WISH, partySize: null });
+
+    expect(link.url).toBe(`${FORATABLE_URL}?date=2026-12-19`);
+    expect(link.prefilled).toEqual(["date"]);
   });
 
   it("drops everything but the key and locale from an aleno address", () => {
@@ -165,15 +186,21 @@ describe("personal data never reaches a booking link", () => {
   });
 });
 
-describe("bookingWishSchema", () => {
+describe("reserveWishSchema", () => {
   it("accepts a wish with and without a time", () => {
-    expect(bookingWishSchema.safeParse(WISH).success).toBe(true);
-    expect(bookingWishSchema.safeParse({ ...WISH, time: null }).success).toBe(true);
+    expect(reserveWishSchema.safeParse(WISH).success).toBe(true);
+    expect(reserveWishSchema.safeParse({ ...WISH, time: null }).success).toBe(true);
+  });
+
+  it("accepts a wish without a party size", () => {
+    expect(reserveWishSchema.safeParse({ ...WISH, partySize: null }).success).toBe(true);
   });
 
   it("rejects impossible dates, times and group sizes", () => {
-    expect(bookingWishSchema.safeParse({ ...WISH, date: "2026-13-01" }).success).toBe(false);
-    expect(bookingWishSchema.safeParse({ ...WISH, time: "7pm" }).success).toBe(false);
-    expect(bookingWishSchema.safeParse({ ...WISH, partySize: 21 }).success).toBe(false);
+    expect(reserveWishSchema.safeParse({ ...WISH, date: "2026-13-01" }).success).toBe(false);
+    expect(reserveWishSchema.safeParse({ ...WISH, time: "7pm" }).success).toBe(false);
+    expect(reserveWishSchema.safeParse({ ...WISH, partySize: 21 }).success).toBe(false);
+    expect(reserveWishSchema.safeParse({ ...WISH, partySize: 0 }).success).toBe(false);
+    expect(reserveWishSchema.safeParse({ date: WISH.date, time: WISH.time }).success).toBe(false);
   });
 });

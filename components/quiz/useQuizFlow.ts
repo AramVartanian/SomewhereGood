@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics";
+import { extractContext, mergeExtracted } from "@/lib/plan/extract";
 import type { Vibe } from "@/lib/plan/options";
 import { answersToContext, answersToRequest, DEFAULT_SIZE, EMPTY_ANSWERS, skipAnswer, type QuizAnswers } from "@/lib/plan/quiz";
 import { browserStorage, startPlan } from "@/lib/plan/url";
@@ -49,7 +50,9 @@ function useFinish(source: string) {
     if (isFinishing.current) return;
     isFinishing.current = true;
     track("search_started", { source });
-    router.push(startPlan(answersToRequest(final), "Zurich", answersToContext(final), browserStorage()));
+    // What the last step's own words say (day, group size, amount) wins over the taps, like on the start page.
+    const context = mergeExtracted(answersToContext(final), extractContext(final.extra, new Date()));
+    router.push(startPlan(answersToRequest(final), "Zurich", context, browserStorage()));
   };
 }
 

@@ -60,8 +60,8 @@ describe("wishFor", () => {
     expect(wish).toEqual({ date: "2026-12-05", time: "19:30", partySize: 4 });
   });
 
-  test("defaults to two people and no time", () => {
-    expect(wishFor({ plannedTime: null }, "Saturday", null, NOW)).toEqual({ date: "2026-12-05", time: null, partySize: 2 });
+  test("has no party size and no time when the plan knows neither", () => {
+    expect(wishFor({ plannedTime: null }, "Saturday", null, NOW)).toEqual({ date: "2026-12-05", time: null, partySize: null });
   });
 
   test("ignores a planned time that is not a clock time", () => {
@@ -70,7 +70,10 @@ describe("wishFor", () => {
 
   test("keeps the party size inside what a booking page accepts", () => {
     expect(wishFor({ plannedTime: null }, "Saturday", 40, NOW).partySize).toBe(20);
-    expect(wishFor({ plannedTime: null }, "Saturday", 0, NOW).partySize).toBe(2);
+  });
+
+  test.each([0, -3, 2.5, Number.NaN])("does not guess a party size when the settings hold %s", (size) => {
+    expect(wishFor({ plannedTime: null }, "Saturday", size, NOW).partySize).toBeNull();
   });
 });
 
@@ -92,6 +95,19 @@ describe("panelText", () => {
     expect(panelText(link({ provider: "foratable", label: "foratable", prefilled: ["date"] }), wish)).toBe(
       "Books through foratable. This opens the restaurant's own booking page for Saturday 5 Dec. You choose the party size and time and confirm there.",
     );
+  });
+
+  test("names no party size when none was sent with the link", () => {
+    const text = panelText(link({ prefilled: ["date"] }), { ...wish, partySize: null });
+
+    expect(text).toBe("Books through aleno. This opens the restaurant's own booking page for Saturday 5 Dec. You choose the party size and time and confirm there.");
+    expect(text).not.toMatch(/\d+ (?:person|people)/);
+  });
+
+  test("never prints a party size the wish does not hold, whatever the link claims", () => {
+    const text = panelText(link({}), { ...wish, partySize: null });
+
+    expect(text).toBe("Books through aleno. This opens the restaurant's own booking page for Saturday 5 Dec. You choose the party size and time and confirm there.");
   });
 
   test("promises nothing prefilled for other systems", () => {

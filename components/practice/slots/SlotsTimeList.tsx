@@ -2,7 +2,7 @@
 
 import { nearestAvailable, serviceOf, type Slot } from "@/lib/booking/practice/availability";
 import { shortDate } from "@/lib/booking/practice/calendar";
-import { practiceHref, type PracticeRun } from "@/lib/booking/practice/params";
+import { carriedParams, practiceHref, type PracticeRun } from "@/lib/booking/practice/params";
 import { FlowContainer } from "@/components/practice/shared/FlowContainer";
 import { guestsLabel } from "@/components/practice/shared/theme";
 import { usePracticeRun } from "@/components/practice/shared/usePracticeRun";
@@ -76,7 +76,7 @@ function WantedTime({ wanted, slots, onChoose }: { wanted: string; slots: readon
 
 /** Second page of the slots site. Each free time is a submit button that leads to the details page. */
 export function SlotsTimeList({ run, partySize, date, wanted, slots }: SlotsTimeListProps) {
-  const { report, hasReportError } = usePracticeRun(SITE, run.runId, { step: "time", partySize, date });
+  const { report, hasReportError } = usePracticeRun(SITE, run, { step: "time", partySize, date });
   const choose: ChooseTime = (time) => void report({ partySize, date, time, step: "details" });
 
   return (
@@ -89,7 +89,7 @@ export function SlotsTimeList({ run, partySize, date, wanted, slots }: SlotsTime
           </a>
         </p>
         <form method="get" action={SLOTS_PATHS.details} className="grid gap-5">
-          <CarriedFields fields={{ run: run.runId, seed: run.seed, party: partySize, date }} />
+          <CarriedFields fields={{ ...carriedParams(run), party: partySize, date }} />
           {wanted !== null && <WantedTime wanted={wanted} slots={slots} onChoose={choose} />}
           <h3 className={theme.subheading}>All lunch times</h3>
           <SlotButtons label="Lunch times" slots={slots.filter((s) => serviceOf(s.time) === "lunch")} onChoose={choose} />

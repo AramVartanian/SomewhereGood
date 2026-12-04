@@ -40,7 +40,7 @@ function MenuTeaser() {
 
 /** The restaurant homepage of the embedded site: hero, menu teaser, cookie banner and the overlay with the booking frame. */
 export function WidgetHome({ run }: { run: PracticeRun }) {
-  const { hasReportError } = usePracticeRun(SITE, run.runId, { step: "start" });
+  const { hasReportError } = usePracticeRun(SITE, run, { step: "start" });
   const [isBannerShown, setIsBannerShown] = useState(true);
   const [isBooking, setIsBooking] = useState(false);
   const closeOverlay = useCallback(() => setIsBooking(false), []);
