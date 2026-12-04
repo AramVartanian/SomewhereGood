@@ -8,6 +8,11 @@ describe("planningChips", () => {
     expect(chips).toEqual(["Friends", "3 people", "Tonight", "Under CHF 30", "Cheap bite"]);
   });
 
+  it("leaves out tags that only restate who and how many", () => {
+    const chips = planningChips({ ...EMPTY_CONTEXT, who: "friends", size: 3, when: "now", budget: "80" }, ["Views", "Dinner", "Nightlife", "3 friends"]);
+    expect(chips).toEqual(["Friends", "3 people", "Today", "Under CHF 80", "Views", "Dinner", "Nightlife"]);
+  });
+
   it("is empty when nothing is known", () => {
     expect(planningChips(EMPTY_CONTEXT, [])).toEqual([]);
   });
