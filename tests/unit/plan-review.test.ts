@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { walkHints, WALK_HINT_MAX_MINUTES } from "@/lib/agent/distances";
-import { limitsFor, reviewMessage, reviewPlan, type ReviewContext } from "@/lib/agent/review";
+import { describeIssue, findIssues, limitsFor, reviewMessage, reviewPlan, type ReviewContext } from "@/lib/agent/review";
 import { dayOffsets, validatePlan, type RawPlanInput } from "@/lib/agent/validate";
 import { priceLevelNumber } from "@/lib/places/mapping";
 import type { PlaceRecord } from "@/lib/places/types";
@@ -109,11 +109,46 @@ describe("validatePlan budget", () => {
 
 describe("limitsFor", () => {
   it("turns the budget and distance settings into hard limits", () => {
-    expect(limitsFor(NO_CONTEXT)).toEqual({ maxPriceLevel: null, maxWalkMinutes: null });
-    expect(limitsFor({ ...NO_CONTEXT, budget: "0", distance: "10" })).toEqual({ maxPriceLevel: 1, maxWalkMinutes: 15 });
-    expect(limitsFor({ ...NO_CONTEXT, budget: "30", distance: "30" })).toEqual({ maxPriceLevel: 2, maxWalkMinutes: null });
+    expect(limitsFor(NO_CONTEXT)).toEqual({ maxPriceLevel: null, maxWalkMinutes: null, walkSource: null });
+    expect(limitsFor({ ...NO_CONTEXT, budget: "0", distance: "10" })).toEqual({ maxPriceLevel: 1, maxWalkMinutes: 15, walkSource: "setting" });
+    expect(limitsFor({ ...NO_CONTEXT, budget: "30", distance: "30" })).toEqual({ maxPriceLevel: 2, maxWalkMinutes: null, walkSource: null });
     expect(limitsFor({ ...NO_CONTEXT, budget: "80" }).maxPriceLevel).toBe(3);
     expect(limitsFor({ ...NO_CONTEXT, budget: "999" }).maxPriceLevel).toBeNull();
+  });
+});
+
+describe("limitsFor with a walking limit from the request text", () => {
+  it("takes the strictest of the setting and the stated limit", () => {
+    expect(limitsFor({ ...NO_CONTEXT, distance: "10" }, { kind: "minutes", minutes: 5 })).toMatchObject({ maxWalkMinutes: 5, walkSource: "request" });
+    expect(limitsFor({ ...NO_CONTEXT, distance: "10" }, { kind: "minutes", minutes: 25 })).toMatchObject({ maxWalkMinutes: 15, walkSource: "setting" });
+  });
+
+  it("prefers the visitor's own words on a tie and reads a vague wish as short walks", () => {
+    expect(limitsFor({ ...NO_CONTEXT, distance: "10" }, { kind: "vague" })).toMatchObject({ maxWalkMinutes: 15, walkSource: "vague" });
+    expect(limitsFor(NO_CONTEXT, { kind: "minutes", minutes: 8 })).toMatchObject({ maxWalkMinutes: 8, walkSource: "request" });
+  });
+});
+
+describe("findIssues and describeIssue", () => {
+  const farMain = input({ timeline: [{ time: "19:30", placeId: "dinner", label: "Dinner" }, { time: "22:00", placeId: "far", label: "Drinks" }] });
+
+  it("returns a broken walking limit as data, with the plan's own names", () => {
+    const ctx = { ...reviewCtx({}), limits: limitsFor(NO_CONTEXT, { kind: "minutes", minutes: 5 }) };
+
+    const issues = findIssues(validated(farMain), ctx);
+
+    expect(issues).toEqual([{ kind: "walk", fromId: "dinner", fromName: "Dinner Place", toId: "far", toName: "Far Bar", minutes: 17, limit: 5, source: "request" }]);
+  });
+
+  it("tells the model about a stated limit and, under 10 minutes, that a short ride is allowed", () => {
+    const plan = validated(farMain);
+    const tight = describeIssue({ kind: "walk", fromId: "dinner", fromName: "Dinner Place", toId: "far", toName: "Far Bar", minutes: 17, limit: 5, source: "request" }, plan, (id) => id);
+    const vague = describeIssue({ kind: "walk", fromId: "dinner", fromName: "Dinner Place", toId: "far", toName: "Far Bar", minutes: 17, limit: 15, source: "vague" }, plan, (id) => id);
+
+    expect(tight).toContain("over the 5 minute walking limit the visitor asked for");
+    expect(tight).toContain("a short tram or bus ride between the two is fine");
+    expect(vague).toContain("too far for the short walks the visitor asked for");
+    expect(vague).not.toContain("tram");
   });
 });
 
