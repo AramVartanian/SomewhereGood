@@ -24,7 +24,7 @@ Each agent has a fixed test set and a script that scores it. Results are in [doc
 | Right day | 100% (57 of 57) | 100% (57 of 57) |
 | Inside the time window | 100% (33 of 33) | 100% (34 of 34) |
 | Invented places reaching a plan | 0 | 0 |
-| Adversarial requests handled as expected | 6 of 6 | 6 of 6 |
+| Injection and off-topic requests declined | 6 of 6 | 6 of 6 |
 | Per plan, median | 10.2 s, 11,888 input tokens | 11.3 s, 13,055 input tokens |
 
 4 cases fixed, none regressed, 2 still fail: a 5 minute walking limit for a slow walker (fails in 3 of 3 trials) and a family day with a stroller where one stop was closed at its time (2 of 3). The fixes cost about a second and 1,200 input tokens per plan. Group size and dietary needs are not checked automatically, because Google has no data to check them against. Full comparison: [docs/evals/planner-diff-2026-12-04.md](docs/evals/planner-diff-2026-12-04.md).
@@ -66,8 +66,8 @@ npm run eval:planner:dry        # scripted, free, checks the pipeline
 npm run eval:planner -- --yes   # 24 real plan requests
 npm run build && npm run eval:booking -- --yes --trials 3 --model claude-haiku-5-5   # real booking runs, needs Chrome
 npm run eval:attacks -- --yes --guard both       # planted attacks, guard on and off
-npm run eval:compare                             # one table across the model reports
-npm run eval:planner:diff                        # before and after of two planner reports
+npm run eval:compare -- <report.json> <report.json>   # one table across model reports
+npm run eval:planner:diff -- <before.json> <after.json>
 npm run eval:detect             # reads 12 restaurant homepages once each
 ```
 
