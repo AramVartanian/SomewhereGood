@@ -175,7 +175,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         <button
           type="button"
           onClick={() => setMapOpen(true)}
-          className="fixed bottom-[calc(var(--chat-bar-h)+12px)] right-4 z-20 inline-flex items-center gap-2 rounded-control bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg lg:hidden"
+          className="fixed bottom-[calc(var(--chat-bar-h)+12px)] right-4 z-20 inline-flex w-auto! items-center gap-2 rounded-control bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg lg:hidden"
         >
           <MapIcon size={16} strokeWidth={1.5} aria-hidden="true" /> Map and route
         </button>
