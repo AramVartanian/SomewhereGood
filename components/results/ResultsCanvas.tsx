@@ -103,7 +103,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
             <p className="mt-3 line-clamp-2 max-w-[680px] text-base text-muted">You asked: &ldquo;{request}&rdquo;</p>
             <NeedsChips needs={plan.needs} className="mt-4" />
             <div className="mt-4">
-              <ContextBar context={context} disabled={busy} applyLabel="Update plan" emptyLabel="Add who, when and budget" onApply={onContextChange} />
+              <ContextBar context={context} dayName={plan.dayName} disabled={busy} applyLabel="Update plan" emptyLabel="Add who, when and budget" onApply={onContextChange} />
             </div>
           </div>
 
