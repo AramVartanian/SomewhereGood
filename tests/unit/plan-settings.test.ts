@@ -86,6 +86,10 @@ describe("summarizeContext", () => {
     expect(summarizeContext(ctx({}), { dayName: "Saturday", now: FRIDAY })).toEqual(["Saturday"]);
   });
 
+  it("adds no day when nothing is set and the plan is for today", () => {
+    expect(summarizeContext(ctx({}), { dayName: "Friday", now: FRIDAY })).toEqual([]);
+  });
+
   it("lists every part in a fixed order", () => {
     const all = ctx({ who: "friends", size: 3, when: "tomorrow", budget: "30", distance: "10", energy: "3" });
     expect(summarizeContext(all)).toEqual(["Friends", "3 people", "Tomorrow", "Under CHF 30", "Stay in the centre", "Up for anything"]);

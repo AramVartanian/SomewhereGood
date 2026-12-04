@@ -23,7 +23,8 @@ function budgetText(c: PlanContext): string | null {
 function dayText(c: PlanContext, { dayName, now = new Date() }: SummaryOptions): string | null {
   const label = whenLabel(c.when);
   if (!dayName) return label;
-  const settingsDay = c.when ? weekdayName(plannedJsDay(c.when, now)) : null;
+  // No day set means today, so a plan for today adds nothing to the row.
+  const settingsDay = weekdayName(plannedJsDay(c.when, now));
   return settingsDay === dayName ? label : dayName;
 }
 
