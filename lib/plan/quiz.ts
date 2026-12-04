@@ -17,7 +17,8 @@ export type CustomKey = "who" | "when" | "budget" | "duration" | "distance" | "v
 
 export interface QuizAnswers {
   who: Who | null;
-  size: number;
+  /** Null once the person skipped the question: no group size is sent. */
+  size: number | null;
   when: When | null;
   budget: Budget | null;
   duration: Duration | null;
@@ -29,9 +30,12 @@ export interface QuizAnswers {
   custom: Partial<Record<CustomKey, string>>;
 }
 
+/** Shown on the people question until the person changes it. */
+export const DEFAULT_SIZE = 2;
+
 export const EMPTY_ANSWERS: QuizAnswers = {
   who: null,
-  size: 2,
+  size: DEFAULT_SIZE,
   when: null,
   budget: null,
   duration: null,
@@ -64,7 +68,7 @@ export function answersToRequest(a: QuizAnswers): string {
   const vibes = [...a.vibes.map((v) => labelOf(VIBE_OPTIONS, v)?.toLowerCase()), own(a, "vibes")].filter(Boolean);
   const energy = answer(labelOf(ENERGY_OPTIONS, a.energy), own(a, "energy"));
   const parts = [
-    `${who}, ${a.size} ${a.size === 1 ? "person" : "people"}.`,
+    a.size === null ? `${who}.` : `${who}, ${a.size} ${a.size === 1 ? "person" : "people"}.`,
     when && `When: ${when}.`,
     budget && `Budget per person: ${budget}.`,
     time && `Time: ${time}.`,
@@ -85,4 +89,22 @@ export function answersToContext(a: QuizAnswers): PlanContext {
     distance: a.distance,
     energy: a.energy,
   };
+}
+
+/** Every question except "who" can be skipped. */
+export type SkippableKey = "size" | "when" | "budget" | "duration" | "distance" | "energy" | "vibes" | "extra";
+
+/** A skipped question sends no value: its answer and its own words are cleared. */
+export function skipAnswer(a: QuizAnswers, key: SkippableKey): QuizAnswers {
+  const custom = Object.fromEntries(Object.entries(a.custom).filter(([k]) => k !== key));
+  switch (key) {
+    case "size":
+      return { ...a, size: null };
+    case "vibes":
+      return { ...a, vibes: [], custom };
+    case "extra":
+      return { ...a, extra: "" };
+    default:
+      return { ...a, [key]: null, custom };
+  }
 }

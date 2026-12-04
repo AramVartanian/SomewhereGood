@@ -190,12 +190,12 @@ function RouteLines({ segments, activeLegTo, onSelectLeg }: RouteLinesProps) {
           return (
             <AdvancedMarker key={`${s.key}-label`} position={s.labelAt} zIndex={active ? 30 : 5} onClick={() => onSelectLeg(s.legTo)}>
               <span
-                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold shadow transition ${
+                className={`pill pill-xs text-xs font-semibold shadow transition ${
                   active ? "scale-110 bg-red text-white" : activeLegTo ? "bg-white/70 text-muted" : "bg-white text-ink"
                 }`}
               >
-                {s.walk ? <Footprints size={11} strokeWidth={1.75} aria-hidden="true" /> : <TramFront size={11} strokeWidth={1.75} aria-hidden="true" />}
-                {s.label}
+                {s.walk ? <Footprints strokeWidth={1.75} aria-hidden="true" /> : <TramFront strokeWidth={1.75} aria-hidden="true" />}
+                <span>{s.label}</span>
               </span>
             </AdvancedMarker>
           );

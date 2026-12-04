@@ -50,3 +50,9 @@ next-env.d.ts
 
 # generated graphify output (rebuild with `graphify update .`)
 /graphify-out
+
+# Parallel builder checkouts
+.claude/worktrees/
+
+# rehearsal output of the evaluations
+/.eval-scratch

@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { track } from "@/lib/analytics";
 import { createEventDecoder } from "@/lib/sse";
-import { INITIAL_STATE, planReducer, type PlanViewState } from "./state";
-import { ERROR_MESSAGES, type PlanRequestBody } from "./types";
+import { INITIAL_STATE, planReducer, type ChatMessage, type PlanViewState } from "./state";
+import { ERROR_MESSAGES, type Plan, type PlanRequestBody } from "./types";
 
 export interface PlanStream {
   state: PlanViewState;
   run: (body: PlanRequestBody, userText?: string) => Promise<void>;
   select: (index: number) => void;
   feedback: (messageIndex: number, value: "yes" | "no") => void;
+  /** Shows plans saved before a reload, without a request. */
+  restore: (saved: { sets: Plan[]; index: number; chat: ChatMessage[] }) => void;
 }
 
 /** POSTs to /api/plan and feeds the SSE events into the reducer. */
@@ -59,6 +61,7 @@ export function usePlanStream(): PlanStream {
 
   const select = useCallback((index: number) => dispatch({ type: "select", index }), []);
   const feedback = useCallback((messageIndex: number, value: "yes" | "no") => dispatch({ type: "feedback", messageIndex, value }), []);
+  const restore = useCallback((saved: { sets: Plan[]; index: number; chat: ChatMessage[] }) => dispatch({ type: "restore", ...saved }), []);
 
-  return { state, run, select, feedback };
+  return { state, run, select, feedback, restore };
 }

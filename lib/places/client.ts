@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { kv } from "@/lib/redis";
-import { LOCATION_FIELD_MASK, SEARCH_FIELD_MASK } from "./fieldMask";
+import { DETAILS_FIELD_MASK, LOCATION_FIELD_MASK, SEARCH_FIELD_MASK } from "./fieldMask";
 import { searchResponseSchema, toPlaceRecord } from "./mapping";
 import { PlacesError, type LatLng, type PlaceRecord, type PriceLevel, type ResolvedLocation } from "./types";
 
@@ -109,6 +109,33 @@ export async function resolveLocation(text: string): Promise<ResolvedLocation> {
   const resolved: ResolvedLocation = { label: first.formattedAddress ?? text, center, radiusM };
   await kv().set(key, resolved, LOCATION_CACHE_TTL_S);
   return resolved;
+}
+
+const DETAILS_URL = "https://places.googleapis.com/v1/places/";
+const PLACE_ID = /^[A-Za-z0-9_-]{1,300}$/;
+const NOT_FOUND = 404;
+
+export function isValidPlaceId(id: string): boolean {
+  return PLACE_ID.test(id);
+}
+
+/**
+ * Place Details (New) for one id, mapped like a search result. Null when the
+ * id is malformed, Google no longer knows the place, or it closed for good.
+ */
+export async function getPlace(placeId: string): Promise<PlaceRecord | null> {
+  if (!isValidPlaceId(placeId)) return null;
+  const { GOOGLE_MAPS_SERVER_KEY } = serverEnv();
+  const url = new URL(`${DETAILS_URL}${placeId}`);
+  url.searchParams.set("languageCode", "en");
+  const res = await fetch(url, {
+    headers: { "X-Goog-Api-Key": GOOGLE_MAPS_SERVER_KEY, "X-Goog-FieldMask": DETAILS_FIELD_MASK },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    cache: "no-store",
+  });
+  if (res.status === NOT_FOUND) return null;
+  if (!res.ok) throw new PlacesError(`Place details failed with status ${res.status}`, res.status);
+  return toPlaceRecord(await res.json());
 }
 
 const PHOTO_NAME = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;

@@ -1,10 +1,11 @@
-import type { Budget, Distance, Energy, When, Who } from "./types";
+import { localDay, weekdayName, weekdayValue } from "./day";
+import type { Budget, Distance, Energy, Weekday, When, Who } from "./types";
 
 /** Icon names map to Lucide components in components/Icon.tsx. */
 export type IconName =
   | "users" | "heart-handshake" | "house" | "baby" | "heart" | "user"
   | "leaf" | "coins" | "wallet" | "sparkles"
-  | "timer" | "sun-medium" | "sun" | "luggage" | "calendar" | "moon"
+  | "timer" | "sun-medium" | "sun" | "sunrise" | "luggage" | "calendar" | "moon"
   | "footprints" | "tram-front" | "train-front"
   | "utensils" | "wine" | "palette" | "trees" | "mountain-snow" | "bath" | "activity" | "tree-pine"
   | "sofa" | "smile" | "zap";
@@ -35,9 +36,53 @@ export const BUDGET_OPTIONS: Option<Budget>[] = [
 export const WHEN_OPTIONS: Option<When>[] = [
   { value: "now", label: "Today", icon: "sun" },
   { value: "tonight", label: "Tonight", icon: "moon" },
-  { value: "tomorrow", label: "Tomorrow", icon: "sun-medium" },
+  { value: "tomorrow", label: "Tomorrow", icon: "sunrise" },
   { value: "weekend", label: "This weekend", icon: "calendar" },
 ];
+
+const WEEKDAY_LABELS: Record<Weekday, string> = {
+  monday: "Monday",
+  tuesday: "Tuesday",
+  wednesday: "Wednesday",
+  thursday: "Thursday",
+  friday: "Friday",
+  saturday: "Saturday",
+  sunday: "Sunday",
+};
+
+/** Days after tomorrow offered in the picker: seven days ahead in total with today and tomorrow. */
+const LATER_DAYS = 5;
+
+/** Readable label for any `when` value, weekdays included ("Sunday"). */
+export function whenLabel(when: When | null): string | null {
+  if (!when) return null;
+  return labelOf(WHEN_OPTIONS, when) ?? WEEKDAY_LABELS[when as Weekday] ?? null;
+}
+
+/** Today, Tonight, Tomorrow, the next five days by name, then This weekend (set by the quiz, still selectable). */
+export function whenOptions(now: Date): Option<When>[] {
+  const today = localDay(now).jsDay;
+  const byValue = (v: When) => WHEN_OPTIONS.find((o) => o.value === v) as Option<When>;
+  const later = Array.from({ length: LATER_DAYS }, (_, i): Option<When> => {
+    const value = weekdayValue((today + 2 + i) % 7);
+    return { value, label: WEEKDAY_LABELS[value], icon: "calendar" };
+  });
+  return [
+    { ...byValue("now"), hint: weekdayName(today) },
+    byValue("tonight"),
+    { ...byValue("tomorrow"), hint: weekdayName((today + 1) % 7) },
+    ...later,
+    byValue("weekend"),
+  ];
+}
+
+/** The tile that stands for a value: a weekday that is today or tomorrow shows as that tile. */
+export function whenTileValue(when: When | null, now: Date): When | null {
+  const today = localDay(now).jsDay;
+  if (when === weekdayValue(today)) return "now";
+  if (when === weekdayValue((today + 1) % 7)) return "tomorrow";
+  return when;
+}
 
 export const DISTANCE_OPTIONS: Option<Distance>[] = [
   { value: "10", label: "Stay in the centre", icon: "footprints", hint: "~10 min" },

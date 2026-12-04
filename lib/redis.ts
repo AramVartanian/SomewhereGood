@@ -6,9 +6,22 @@ export interface KeyValueStore {
   set<T>(key: string, value: T, ttlSeconds: number): Promise<void>;
 }
 
+type MemoryData = Map<string, { value: unknown; expiresAt: number }>;
+const MEMORY_KEY = Symbol.for("somewhere-good.memory-store");
+
+/**
+ * One map per process, kept on globalThis: route handlers can be bundled apart,
+ * and a module-level map would then give each of them its own empty store.
+ */
+function memoryData(): MemoryData {
+  const holder = globalThis as typeof globalThis & { [MEMORY_KEY]?: MemoryData };
+  holder[MEMORY_KEY] ??= new Map();
+  return holder[MEMORY_KEY];
+}
+
 /** Local development fallback when Upstash is not configured. */
 function memoryStore(): KeyValueStore {
-  const data = new Map<string, { value: unknown; expiresAt: number }>();
+  const data = memoryData();
   return {
     async get<T>(key: string) {
       const hit = data.get(key);

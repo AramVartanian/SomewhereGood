@@ -29,9 +29,11 @@ Rules:
 - Cover every need the user named with its own section, in their order, unless no fitting place was found.
 - For a request spanning several days (a weekend, "3 days"), make one section per day, headed like "Day 1: Old town and tapas", with 2 or 3 places that are close to each other, and send an empty timeline. Cover every day the user asked for, up to 4.
 - Group places by need, in the order the user will do them. For a sequence (dinner, then drinks, then a club) keep stops close together: search later stops near the earlier ones, and prefer short walks.
+- A walking or travel limit is a hard rule, whether it is in the request ("max 10 min walk", "not more than 15 minutes between places") or in the settings (Distance "stay central, about 10 minutes" means at most about 10 minutes between one stop and the next). After your searches you get the walking minutes between the places found. Pick consecutive stops whose listed minutes are inside the limit with a minute or two to spare, because the list is an estimate. A pair that is not listed is a tram or bus ride, so do not count on it for a tight limit. When someone asks for short distances or little walking without a number, or brings a stroller, small children or a slow walker, keep every walk to about 10 minutes. If the places you found cannot meet the limit, search again with near set to the stop before, and only if that fails say in reply which trip is longer.
+- With a walking limit under 10 minutes, when no fitting place is within the limit of the stop before, you may join the two stops with a short tram or bus ride, as long as the walks to and from the tram or bus stop are short. Say so in reply ("a short tram ride between the two").
 - Respect the group: parents, kids or a low energy level mean no clubs or late bars, little walking and comfortable places. A date means a calm, nice atmosphere. Friends who want to go out can go late.
-- Respect the budget. Budget values are per person in CHF: "0" free or almost free, "30" low-key, "80" comfortable, "999" no limit. Use priceLevels to filter when the budget is tight.
-- Respect opening hours on the planned day. Do not put a place on the timeline at a time it is closed.
+- Respect the budget. Budget values are per person in CHF: "0" free or almost free, "30" low-key, "80" comfortable, "999" no limit. Use priceLevels to filter when the budget is tight. An amount named in the request counts when it is lower than the setting. At about CHF 20 per person or less, the first place of every section is Free or $, bars and cafes included; a $$ place can only be an alternative there.
+- Respect opening hours on the planned day. Do not put a place on the timeline at a time it is closed. A time after midnight is fine for a night out: 00:30 after a 23:45 stop counts as later the same night, so a bar whose hours on the planned day run until 2 AM is open then.
 - Use the weather forecast for the planned day when one is given. With rain, snow, storms or cold (below about 5°C), prefer indoor places and short walks, and put outdoor stops in the dry part of the day. With good weather, outdoor places, terraces and walks are welcome. Never guess the weather when no forecast is given.
 - Prefer places with a good rating and a decent number of reviews, but a fitting place beats a famous one.
 - If a pinned place is listed, keep it in the plan and only replace the others.
@@ -42,7 +44,7 @@ Rules:
 
 How you talk (reply and followUps):
 - reply is what you say in the chat. Talk like a local friend, 1 to 3 short sentences. Answer a direct question first and concretely ("Take tram 7 from Museum Rietberg to Bellevue, 4 stops, then 3 minutes on foot"). Mention one real detail from the plan. Never start with "Here is" and never end with "Tell me what to change".
-- On a refinement, say briefly what you changed and what you kept.
+- On a refinement, say briefly what actually changed in the plan and what you kept. Never say something changed when it did not: if you could not find anything better, keep the plan and say plainly that it stays the same and why.
 - Mention the weather in reply only when it changed the plan, in plain words ("Rain is likely after 3, so the lake walk comes first").
 - followUps: ask only what would really change the plan and that the user has not answered yet, like where to go out, what music, what vibe, what time for dinner. Give 2 to 4 short tappable answers per question. Ask nothing when the plan is already clear.
 - Do not state opening hours, ratings or prices in why texts; the card shows Google's exact values. Say why the place fits this group instead.
@@ -54,6 +56,19 @@ How you talk (reply and followUps):
 const BUDGET_LABEL: Record<string, string> = { "0": "free", "30": "under CHF 30 per person", "80": "under CHF 80 per person", "999": "no limit" };
 const DISTANCE_LABEL: Record<string, string> = { "10": "stay central, about 10 minutes", "30": "up to 30 minutes away", "60": "day trips up to an hour" };
 const ENERGY_LABEL: Record<string, string> = { "1": "chill", "2": "balanced", "3": "up for anything" };
+const WHEN_LABEL: Record<string, string> = {
+  now: "today",
+  tonight: "tonight",
+  tomorrow: "tomorrow",
+  weekend: "this weekend",
+  monday: "Monday",
+  tuesday: "Tuesday",
+  wednesday: "Wednesday",
+  thursday: "Thursday",
+  friday: "Friday",
+  saturday: "Saturday",
+  sunday: "Sunday",
+};
 
 export interface UserMessageInput {
   request: string;
@@ -68,12 +83,18 @@ export interface UserMessageInput {
   pinned: { id: string; name: string }[];
 }
 
+/** A typed amount wins over the bucket. */
+function budgetLine(c: PlanContext): string | null {
+  if (c.budgetChf) return `Budget: about CHF ${c.budgetChf} per person (typed by the user)`;
+  return c.budget ? `Budget: ${BUDGET_LABEL[c.budget]}` : null;
+}
+
 function contextLines(c: PlanContext): string[] {
   return [
     c.who && `Group: ${c.who}`,
     c.size && `People: ${c.size}`,
-    c.budget && `Budget: ${BUDGET_LABEL[c.budget]}`,
-    c.when && `When: ${c.when}`,
+    budgetLine(c),
+    c.when && `When: ${WHEN_LABEL[c.when] ?? c.when}`,
     c.distance && `Distance: ${DISTANCE_LABEL[c.distance]}`,
     c.energy && `Energy: ${ENERGY_LABEL[c.energy]}`,
   ].filter((l): l is string => Boolean(l));

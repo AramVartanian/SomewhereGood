@@ -7,11 +7,13 @@
   --red-dark: #861a24;
   --red-soft: #f5e3e1;
   --ink: #2a1c1c;
-  --muted: #7a6a66;
+  --muted: #6b5c58;
   --line: #e9dfd3;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px -24px rgba(92, 16, 24, 0.28);
   --shadow-pop: 0 24px 48px -16px rgba(42, 28, 28, 0.28);
+  /* Height of the phone chat bar. ChatPanel keeps it current; the map button and the page padding read it. */
+  --chat-bar-h: 6.5rem;
 }
 
 @theme inline {
@@ -25,7 +27,7 @@
   --color-line: var(--line);
   --font-serif: var(--font-playfair), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --radius-card: 20px;
+  --radius-card: 12px;
 }
 
 /*
@@ -56,6 +58,20 @@
   color: var(--red);
 }
 
+/* The one surface for focused screens (questions, thinking): paper on cream with a soft shadow. */
+@utility card-panel {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+/* The same heading on a red or dark card: white on #a8232f is about 7.8 to 1. */
+@utility t-heading-on-red {
+  @apply t-heading;
+  color: #fff;
+}
+
 html,
 body {
   background: var(--cream);
@@ -66,6 +82,14 @@ body {
 
 button {
   cursor: pointer;
+}
+
+/* One visible keyboard focus style everywhere; fields that show their own focus state opt out. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+  }
 }
 
 /* Leather grain over the whole page, turning the cream into soft sand-coloured hide. */
@@ -80,7 +104,7 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background: url("/textures/leather.svg") 0 0 / 260px 260px;
-  opacity: 0.38;
+  opacity: 0.28;
   mix-blend-mode: multiply;
 }
 
@@ -148,6 +172,36 @@ body::before {
   animation-delay: var(--delay, 0ms);
 }
 
+/* A new question slides in a few pixels from the side it came from (--step-from). */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--step-from, 12px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-step {
+  animation: step-in 200ms var(--ease-out) both;
+}
+
+/* A card that opens in place fades up a few pixels. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-reveal {
+  animation: reveal 220ms var(--ease-out) both;
+}
+
 /* Popovers grow from their trigger. */
 @keyframes popover-in {
   from {
@@ -167,7 +221,9 @@ body::before {
   .animate-pop,
   .animate-breathe,
   .animate-fade-up,
-  .animate-popover {
+  .animate-popover,
+  .animate-step,
+  .animate-reveal {
     animation: none;
     opacity: 1;
   }
@@ -180,5 +236,81 @@ body::before {
 @keyframes fade {
   from {
     opacity: 0;
+  }
+}
+
+/* The guided start pins its actions to the bottom of a phone screen; leave the footer clear of them. */
+@media (max-width: 639px) {
+  html:has([data-sticky-actions]) {
+    scroll-padding-bottom: 6rem;
+  }
+  body:has([data-sticky-actions]) footer {
+    padding-bottom: 6rem;
+  }
+}
+
+/*
+ * Pills (chips, tags, map labels). Geometry from _standards/pills.md:
+ * a real radius of half the height, text pushed in by r x (1 - pi/4) because the round end
+ * cuts the corners away, and icons centred on the round end. Text must sit in an element.
+ */
+@layer components {
+  .pill {
+    --h: 2.25rem;
+    --r: calc(var(--h) / 2);
+    --pad: 1em;
+    --icon: 0.875rem;
+    --bw: 0px; /* border width, so the spacing is measured from the outer edge */
+    --text-edge: calc(var(--pad) + var(--r) * 0.2146 - var(--bw));
+    --icon-edge: calc(var(--r) - var(--icon) / 2 - var(--bw));
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    height: var(--h);
+    padding-inline: 0;
+    border-radius: var(--r);
+    white-space: nowrap;
+  }
+  .pill-sm {
+    --h: 1.75rem;
+    --pad: 0.75em;
+    --icon: 0.75rem;
+  }
+  .pill-xs {
+    --h: 1.375rem;
+    --pad: 0.5em;
+    --icon: 0.6875rem;
+    font-variant-numeric: tabular-nums; /* minutes on map labels keep one width */
+  }
+  .pill.border {
+    --bw: 1px;
+  }
+  .pill > * {
+    --edge: var(--text-edge);
+  }
+  .pill > svg {
+    --edge: var(--icon-edge);
+    width: var(--icon);
+    height: var(--icon);
+    flex: none;
+  }
+  .pill > :first-child {
+    margin-inline-start: var(--edge);
+  }
+  .pill > :last-child {
+    margin-inline-end: var(--edge);
+  }
+  /* On touch screens a small pill still gets a 44px tall tap area. */
+  @media (pointer: coarse) {
+    button.pill::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: 50%;
+      height: max(100%, 44px);
+      transform: translateY(-50%);
+    }
   }
 }

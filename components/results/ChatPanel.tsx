@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, ChevronUp, Plus, ThumbsDown, ThumbsUp, TramFront } from "lucide-react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { ArrowUp, ChevronDown, ChevronUp, Plus, ThumbsDown, ThumbsUp, TramFront, Umbrella } from "lucide-react";
+import { track } from "@/lib/analytics";
+import { trackChatBarHeight } from "@/lib/chatBarHeight";
+import { offerRainSwitch, RAIN_SWITCH } from "@/lib/plan/rain";
 import type { ChatMessage, StepView } from "@/lib/plan/state";
-import type { FollowUp } from "@/lib/plan/types";
+import type { SendKind } from "@/lib/plan/typedContext";
+import type { FollowUp, Plan } from "@/lib/plan/types";
 import { StepList } from "@/components/thinking/ThinkingScreen";
 
-export type SendFn = (display: string, request: string) => void;
+/** kind defaults to "typed" when display and request are the same text, else "action"; follow-up chips pass "answer". */
+export type SendFn = (display: string, request: string, kind?: SendKind) => void;
 
 interface ChatPanelProps {
   messages: ChatMessage[];
@@ -16,12 +21,28 @@ interface ChatPanelProps {
   onFeedback: (messageIndex: number, value: "yes" | "no") => void;
   /** "sidebar" on wide screens, "sheet" docked to the bottom elsewhere. */
   variant: "sidebar" | "sheet";
+  /** The plan shown now; its forecast decides whether the rain switch is offered. */
+  plan?: Plan | null;
 }
 
 const STARTERS = ["Make it cheaper", "Closer together", "Swap the last stop", "Add brunch tomorrow"];
 
 function answerRequest(question: string, option: string): string {
   return `My answer to "${question}": ${option}. Update the current plan with this and keep what still fits.`;
+}
+
+function RainSwitch({ plan, messages, busy, onSend, compact = false }: Pick<ChatPanelProps, "plan" | "messages" | "busy" | "onSend"> & { compact?: boolean }) {
+  if (!offerRainSwitch(plan?.weather?.kind, busy, messages)) return null;
+  const send = () => {
+    track("rain_switch", { kind: plan?.weather?.kind ?? null });
+    onSend(RAIN_SWITCH.label, RAIN_SWITCH.request);
+  };
+  return (
+    <button type="button" onClick={send} className={`pill flex-none border border-line bg-white text-sm text-ink transition hover:border-red hover:text-red ${compact ? "pill-sm" : "mb-2"}`}>
+      <Umbrella strokeWidth={1.5} aria-hidden="true" />
+      <span>{RAIN_SWITCH.label}</span>
+    </button>
+  );
 }
 
 function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
@@ -34,7 +55,7 @@ function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
   };
   return (
     <form
-      className="flex items-end gap-2 rounded-2xl border-[1.5px] border-line bg-white p-2 focus-within:border-red"
+      className="flex items-end gap-2 rounded-lg border-[1.5px] border-line bg-white p-1.5 focus-within:border-red"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -58,7 +79,7 @@ function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
         placeholder="Ask anything, or say what to change"
         className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-base outline-none"
       />
-      <button type="submit" disabled={busy || text.trim().length < 3} aria-label="Send" className="grid size-9 flex-none place-items-center rounded-full bg-red text-white disabled:opacity-40">
+      <button type="submit" disabled={busy || text.trim().length < 3} aria-label="Send" className="grid size-9 flex-none place-items-center rounded-md bg-red text-white disabled:opacity-40">
         <ArrowUp size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
     </form>
@@ -77,10 +98,11 @@ function FollowUps({ followUps, busy, onSend }: { followUps: FollowUp[]; busy: b
                 key={o}
                 type="button"
                 disabled={busy}
-                onClick={() => onSend(o, answerRequest(f.question, o))}
-                className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-line bg-white px-3 py-1.5 text-sm text-ink transition hover:border-red hover:text-red disabled:opacity-50"
+                onClick={() => onSend(o, answerRequest(f.question, o), "answer")}
+                className="pill border border-line bg-white text-sm text-ink transition hover:border-red hover:text-red disabled:opacity-50"
               >
-                <Plus size={14} strokeWidth={1.5} aria-hidden="true" /> {o}
+                <Plus strokeWidth={1.5} aria-hidden="true" />
+                <span>{o}</span>
               </button>
             ))}
           </div>
@@ -108,11 +130,13 @@ function Feedback({ value, onPick }: { value: ChatMessage["feedback"]; onPick: (
   return (
     <div className="mt-3 flex items-center gap-2 text-xs text-muted">
       Was this helpful?
-      <button type="button" onClick={() => onPick("yes")} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 hover:border-red hover:text-red">
-        <ThumbsUp size={12} strokeWidth={1.5} aria-hidden="true" /> Yes
+      <button type="button" onClick={() => onPick("yes")} className="pill pill-sm border border-line hover:border-red hover:text-red">
+        <ThumbsUp strokeWidth={1.5} aria-hidden="true" />
+        <span>Yes</span>
       </button>
-      <button type="button" onClick={() => onPick("no")} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 hover:border-red hover:text-red">
-        <ThumbsDown size={12} strokeWidth={1.5} aria-hidden="true" /> No
+      <button type="button" onClick={() => onPick("no")} className="pill pill-sm border border-line hover:border-red hover:text-red">
+        <ThumbsDown strokeWidth={1.5} aria-hidden="true" />
+        <span>No</span>
       </button>
     </div>
   );
@@ -142,7 +166,7 @@ function Thread({ messages, steps, busy, onSend, onFeedback }: Omit<ChatPanelPro
     <div className="space-y-4">
       {messages.map((m, i) =>
         m.role === "user" ? (
-          <p key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl bg-red-soft px-3.5 py-2 text-base text-ink">
+          <p key={i} className="ml-auto w-fit max-w-[85%] rounded-lg bg-red-soft px-3.5 py-2 text-base text-ink">
             {m.text}
           </p>
         ) : (
@@ -165,7 +189,7 @@ export function ChatPanel(props: ChatPanelProps) {
 
   if (variant === "sidebar") {
     return (
-      <aside className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col rounded-[20px] border border-line bg-paper" aria-label="Chat with your planner">
+      <aside className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col rounded-xl border border-line bg-paper" aria-label="Chat with your planner">
         <div className="border-b border-line px-4 py-3">
           <h2 className="t-heading">Your planner</h2>
           <p className="text-xs text-muted">Ask anything or tap an answer to change the plan.</p>
@@ -177,67 +201,89 @@ export function ChatPanel(props: ChatPanelProps) {
           {!busy && messages.length <= 1 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {STARTERS.map((s) => (
-                <button key={s} type="button" onClick={() => onSend(s, s)} className="rounded-full border border-line bg-white px-3 py-1 text-xs hover:border-red hover:text-red">
-                  {s}
+                <button key={s} type="button" onClick={() => onSend(s, s)} className="pill pill-sm border border-line bg-white text-xs hover:border-red hover:text-red">
+                  <span>{s}</span>
                 </button>
               ))}
             </div>
           )}
+          <RainSwitch plan={props.plan} messages={messages} busy={busy} onSend={onSend} />
           <Composer busy={busy} onSend={onSend} />
         </div>
       </aside>
     );
   }
 
+  return <SheetChat {...props} expanded={expanded} onToggle={() => setExpanded((e) => !e)} />;
+}
+
+/** Keeps --chat-bar-h on the page equal to the bar's real height, so the map button and the page padding follow it. */
+function useChatBarHeight(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    return trackChatBarHeight(el, document.documentElement, typeof ResizeObserver === "undefined" ? undefined : ResizeObserver);
+  }, [ref]);
+}
+
+function SheetChat(props: ChatPanelProps & { expanded: boolean; onToggle: () => void }) {
+  const { messages, busy, onSend, expanded, onToggle } = props;
+  const barRef = useRef<HTMLElement>(null);
+  useChatBarHeight(barRef);
   const latest = messages.findLast((m) => m.role === "assistant");
+  const followUp = latest?.followUps?.[0];
   return (
     <section
-      className="fixed inset-x-0 bottom-0 z-30 rounded-t-[22px] border-t border-line bg-cream/97 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2 shadow-[0_-8px_30px_rgba(42,28,28,0.10)] backdrop-blur"
+      ref={barRef}
+      className="fixed inset-x-0 bottom-0 z-30 rounded-t-xl border-t border-line bg-cream/97 px-3 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 shadow-[0_-8px_30px_rgba(42,28,28,0.10)] backdrop-blur"
       aria-label="Chat with your planner"
     >
-      <button
-        type="button"
-        onClick={() => setExpanded((e) => !e)}
-        aria-expanded={expanded}
-        className="mx-auto mb-1 flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-muted"
-      >
-        {expanded ? <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" /> : <ChevronUp size={14} strokeWidth={1.5} aria-hidden="true" />}
-        {expanded ? "Hide chat" : "Show chat"}
-      </button>
-      {expanded ? (
+      {expanded && (
         <div className="mb-2 max-h-[60dvh] overflow-y-auto px-1">
           <Thread {...props} />
         </div>
-      ) : (
-        <div className="mb-2 px-1">
-          {busy ? (
-            <p className="truncate text-sm text-muted" aria-live="polite">
-              {props.steps.at(-1)?.text ?? "Updating your plan"}
-            </p>
-          ) : (
-            latest && (
-              <>
-                <p className={`text-sm ${latest.followUps?.[0] ? "line-clamp-1" : "line-clamp-2"} ${latest.isError ? "text-red" : "text-ink"}`}>{latest.text}</p>
-                {latest.followUps?.[0] && <p className="mt-1.5 text-sm font-semibold text-ink">{latest.followUps[0].question}</p>}
-                {latest.followUps?.[0] && (
-                  <div className="mt-1.5 flex gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden">
-                    {latest.followUps[0].options.map((o) => (
-                      <button
-                        key={o}
-                        type="button"
-                        onClick={() => onSend(o, answerRequest(latest.followUps?.[0]?.question ?? "", o))}
-                        className="inline-flex flex-none items-center gap-1 rounded-full border-[1.5px] border-line bg-white px-3 py-1.5 text-sm"
-                      >
-                        <Plus size={14} strokeWidth={1.5} aria-hidden="true" /> {o}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </>
-            )
-          )}
-        </div>
       )}
+      <div className="mb-1.5 flex h-8 items-center gap-1">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          aria-label={expanded ? "Hide chat" : "Show chat"}
+          className="grid size-8 flex-none place-items-center rounded-md text-muted"
+        >
+          {expanded ? <ChevronDown size={18} strokeWidth={1.5} aria-hidden="true" /> : <ChevronUp size={18} strokeWidth={1.5} aria-hidden="true" />}
+        </button>
+        {!expanded && busy && (
+          <p className="min-w-0 flex-1 truncate text-sm text-muted" aria-live="polite">
+            {props.steps.at(-1)?.text ?? "Updating your plan"}
+          </p>
+        )}
+        {!expanded && !busy && latest && followUp && (
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+            <RainSwitch compact plan={props.plan} messages={messages} busy={busy} onSend={onSend} />
+            <span className={`block max-w-[14rem] flex-none truncate text-sm ${latest.isError ? "text-red" : "text-ink"}`}>{latest.text}</span>
+            <span className="flex-none text-sm font-semibold text-ink">{followUp.question}</span>
+            {followUp.options.map((o) => (
+              <button
+                key={o}
+                type="button"
+                onClick={() => onSend(o, answerRequest(followUp.question, o), "answer")}
+                className="pill pill-sm flex-none border border-line bg-white text-sm"
+              >
+                <Plus strokeWidth={1.5} aria-hidden="true" />
+                <span>{o}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {!expanded && !busy && latest && !followUp && <RainSwitch compact plan={props.plan} messages={messages} busy={busy} onSend={onSend} />}
+        {!expanded && !busy && latest && !followUp && (
+          <button type="button" onClick={onToggle} tabIndex={-1} className={`min-w-0 flex-1 truncate text-left text-sm ${latest.isError ? "text-red" : "text-ink"}`}>
+            {latest.text}
+          </button>
+        )}
+      </div>
+      {expanded && <RainSwitch plan={props.plan} messages={messages} busy={busy} onSend={onSend} />}
       <Composer busy={busy} onSend={onSend} />
     </section>
   );
