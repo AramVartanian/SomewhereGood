@@ -21,7 +21,9 @@ test.describe("from plan to table", () => {
     await openPlan(page);
     const list = page.getByTestId("book-list");
     await expect(list.getByRole("heading", { name: "Book these" })).toBeVisible();
-    await expect(list).toContainText("19:30 · Fixture Sushi");
+    const row = list.getByRole("listitem").filter({ hasText: "Fixture Sushi" });
+    await expect(row).toContainText("19:30");
+    await expect(row.getByRole("button", { name: "Reserve" })).toBeVisible();
     await expect(list).toContainText("Nothing is booked until you confirm there");
     await expect(list.getByRole("button", { name: /Reserve/ }).first()).toBeVisible();
   });
@@ -37,7 +39,11 @@ test.describe("from plan to table", () => {
     await page.getByRole("button", { name: "Reserve at Fixture Sushi" }).click();
     await expect(page.getByRole("link", { name: /Open booking page/ }).first()).toBeVisible();
     expect(lookups()).toBe(1);
-    await page.getByTestId("book-list").getByRole("button", { name: /Reserve/ }).first().click();
+    // The list shares the answer: its row for that place shows the result instead of a second Reserve.
+    const row = page.getByTestId("book-list").getByRole("listitem").filter({ hasText: "Fixture Sushi" });
+    await expect(row.getByRole("link", { name: /Open booking page/ })).toBeVisible();
+    await expect(row.getByRole("button", { name: /Reserve/ })).toHaveCount(0);
+    await expect(row).toContainText("Through aleno");
     await page.waitForTimeout(300);
     expect(lookups()).toBe(1);
   });
@@ -51,5 +57,17 @@ test.describe("from plan to table", () => {
     const box = await button.boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(44);
     expect(box?.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test("a place that books by phone shows the number on the button", async ({ page }) => {
+    await page.route("**/api/booking/detect", (route) =>
+      route.fulfill({ json: { status: "ok", link: { provider: "contact", label: "phone or email", url: null, contactHref: "tel:+41441234567", prefilled: [] } } }),
+    );
+    await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
+    const list = page.getByTestId("book-list");
+    await list.getByRole("button", { name: "Reserve" }).first().click();
+    const call = list.getByRole("link", { name: "Call +41 44 123 45 67" });
+    await expect(call).toBeVisible();
+    await expect(call).toHaveAttribute("href", "tel:+41441234567");
   });
 });

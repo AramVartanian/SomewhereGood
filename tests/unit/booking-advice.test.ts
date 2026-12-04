@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { bookAhead } from "@/lib/booking/advice";
-import { bookableMainPicks, bookHeading, bookLine } from "@/lib/booking/stops";
+import { bookableMainPicks, bookHeading } from "@/lib/booking/stops";
 import { beginLookup, finishLookup, reserveKey, stateOf } from "@/lib/booking/reserveStore";
 import type { PlanPlace } from "@/lib/plan/types";
 import { planPlace } from "./eval-fixtures";
@@ -63,9 +63,7 @@ describe("bookable stops", () => {
     expect(bookableMainPicks([section(a, altOfA), section(museum), section(b)]).map((p) => p.id)).toEqual(["a", "b"]);
   });
 
-  test("line and heading", () => {
-    expect(bookLine({ name: "Zeughauskeller", plannedTime: "12:45" })).toBe("12:45 · Zeughauskeller");
-    expect(bookLine({ name: "Zeughauskeller", plannedTime: null })).toBe("Zeughauskeller");
+  test("heading", () => {
     expect(bookHeading(1)).toBe("Book this");
     expect(bookHeading(2)).toBe("Book these");
   });

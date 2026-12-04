@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatWishDate, isBookable, nextDateFor, panelText, wishFor } from "@/lib/booking/wish";
+import { formatWishDate, isBookable, nextDateFor, panelText, providerLine, wishFor } from "@/lib/booking/wish";
 import type { BookingLink } from "@/lib/booking/types";
 
 // Thursday 3 December 2026, mid afternoon in Zurich.
@@ -126,5 +126,23 @@ describe("panelText", () => {
 
   test("uses the singular for one person", () => {
     expect(panelText(link({}), { ...wish, partySize: 1 })).toContain("1 person.");
+  });
+});
+
+describe("providerLine", () => {
+  const wish = { date: "2026-12-05", time: "19:30", partySize: 4 };
+  const link = (over: Partial<BookingLink>): BookingLink => ({ provider: "aleno", label: "aleno", url: "https://x", contactHref: null, prefilled: ["date", "partySize"], ...over });
+
+  test("names the system and what the link sets, in one short line", () => {
+    expect(providerLine(link({}), wish)).toBe("Through aleno, for Saturday 5 Dec, 4 people");
+    expect(providerLine(link({ prefilled: ["date"] }), wish)).toBe("Through aleno, for Saturday 5 Dec");
+    expect(providerLine(link({}), { ...wish, partySize: null })).toBe("Through aleno, for Saturday 5 Dec");
+    expect(providerLine(link({ provider: "thefork", label: "TheFork", prefilled: [] }), wish)).toBe("Through TheFork");
+  });
+
+  test("says how to reach a place without online booking", () => {
+    expect(providerLine(link({ provider: "contact", url: null, contactHref: "tel:+41440000000", prefilled: [] }), wish)).toBe("No online booking, they take bookings by phone");
+    expect(providerLine(link({ provider: "contact", url: null, contactHref: "mailto:a@b.example", prefilled: [] }), wish)).toBe("No online booking, they take bookings by email");
+    expect(providerLine(link({ provider: "none", url: null, prefilled: [] }), wish)).toBe("No online booking found on their website");
   });
 });

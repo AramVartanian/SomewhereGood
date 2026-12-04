@@ -77,3 +77,15 @@ export function panelText(link: BookingLink, wish: ReserveWish): string {
   }
   return `Books through ${link.label}. This opens their booking page. You fill in the details there.`;
 }
+
+/** The one muted line under a name in the "Book these" list once the lookup is done. */
+export function providerLine(link: BookingLink, wish: ReserveWish): string {
+  if (link.provider === "none" || (!link.url && !link.contactHref)) return "No online booking found on their website";
+  if (!link.url) return `No online booking, they take bookings by ${link.contactHref?.startsWith("mailto:") ? "email" : "phone"}`;
+  if (!link.prefilled.includes("date")) return `Through ${link.label}`;
+  const when = formatWishDate(wish.date);
+  if (link.prefilled.includes("partySize") && wish.partySize !== null) {
+    return `Through ${link.label}, for ${when}, ${wish.partySize} ${wish.partySize === 1 ? "person" : "people"}`;
+  }
+  return `Through ${link.label}, for ${when}`;
+}
