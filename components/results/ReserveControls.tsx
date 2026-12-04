@@ -32,7 +32,7 @@ export function StopReserveButton({ target, onUse }: ReserveTargetProps) {
         booking.start();
         onUse?.(place);
       }}
-      className="inline-flex size-11 flex-none items-center justify-center gap-1.5 rounded-md border border-line text-sm text-ink hover:border-red hover:text-red disabled:opacity-60 sm:h-9 sm:w-auto sm:px-3.5"
+      className="inline-flex size-11 flex-none items-center justify-center gap-1.5 rounded-control border border-line text-sm text-ink hover:border-red hover:text-red disabled:opacity-60 sm:h-9 sm:w-auto sm:px-3.5"
     >
       <CalendarCheck size={14} strokeWidth={1.5} aria-hidden="true" />
       <span className="hidden sm:inline">Reserve</span>

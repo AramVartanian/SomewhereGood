@@ -23,7 +23,7 @@ function MakeYourOwn({ className = "" }: { className?: string }) {
     <Link
       href="/"
       onClick={() => track("shared_plan_cta")}
-      className={`inline-flex items-center gap-2 rounded-md bg-red px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-dark ${className}`}
+      className={`inline-flex items-center gap-2 rounded-control bg-red px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-dark ${className}`}
     >
       Make your own plan <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
     </Link>
@@ -109,14 +109,14 @@ export function SharedPlan({ plan }: { plan: Plan }) {
         <Timeline stops={plan.timeline} legs={[]} dayName={plan.dayName} activeLegTo={null} onSelectLeg={noop} />
 
         {hasMap && !mapBeside && (
-          <section className="mt-8 overflow-hidden rounded-xl border border-line bg-paper" aria-label="Map of the plan">
+          <section className="mt-8 overflow-hidden rounded-card border border-line bg-paper" aria-label="Map of the plan">
             <div className="h-[300px]">{map}</div>
           </section>
         )}
 
         <SectionCards plan={plan} onFocus={setActiveId} />
 
-        <section className="mt-12 rounded-xl border border-line bg-paper p-5 sm:p-6" aria-labelledby="own-plan-heading">
+        <section className="mt-12 rounded-card border border-line bg-paper p-5 sm:p-6" aria-labelledby="own-plan-heading">
           <h2 id="own-plan-heading" className="t-heading">
             Hosting someone in Zurich?
           </h2>
@@ -128,7 +128,7 @@ export function SharedPlan({ plan }: { plan: Plan }) {
       </main>
 
       {hasMap && mapBeside && (
-        <section className="sticky top-20 overflow-hidden rounded-xl border border-line bg-paper" aria-labelledby="map-heading">
+        <section className="sticky top-20 overflow-hidden rounded-card border border-line bg-paper" aria-labelledby="map-heading">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
             <div>
               <h2 id="map-heading" className="t-heading">

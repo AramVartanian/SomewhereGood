@@ -16,7 +16,7 @@ const FIT_PADDING_PX = 56;
 const SINGLE_PLACE_ZOOM = 15;
 const MAX_FIT_ZOOM = 16;
 const RED = "#A8232F";
-const INK = "#2A1C1C";
+const INK = "#1C1A17";
 
 interface PlaceMapProps {
   places: PlanPlace[];
@@ -313,5 +313,5 @@ export function MapLegend({ inline = false }: { inline?: boolean }) {
     </>
   );
   if (inline) return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">{items}</div>;
-  return <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col gap-1 rounded-xl bg-white/95 px-3 py-2 text-xs text-ink shadow">{items}</div>;
+  return <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col gap-1 rounded-card bg-white px-3 py-2 text-xs text-ink shadow">{items}</div>;
 }

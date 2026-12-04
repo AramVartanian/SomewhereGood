@@ -5,13 +5,13 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { isAnswered, skipKey } from "./questions";
 import type { QuizFlow } from "./useQuizFlow";
 
-const QUIET_BUTTON = "press inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted transition-colors hover:text-ink";
+const QUIET_BUTTON = "press inline-flex min-h-11 items-center gap-1.5 rounded-control px-3 text-sm font-medium text-muted transition-colors hover:text-ink";
 
 export function QuizProgress({ step, total }: { step: number; total: number }) {
   return (
     <div className="flex items-center gap-3">
       <div
-        className="h-1 flex-1 overflow-hidden rounded bg-line"
+        className="h-1 flex-1 overflow-hidden rounded-full bg-line"
         role="progressbar"
         aria-label="Progress"
         aria-valuenow={step + 1}
@@ -70,7 +70,7 @@ export function QuizActions({ flow, finishLabel }: { flow: QuizFlow; finishLabel
               type="button"
               onClick={next}
               disabled={!isAnswered(q, answers)}
-              className="press inline-flex min-h-12 items-center gap-2 rounded-md bg-red px-7 text-base font-semibold text-white transition-colors hover:bg-red-dark disabled:opacity-40"
+              className="press inline-flex min-h-12 items-center gap-2 rounded-control bg-red px-7 text-base font-semibold text-white transition-colors hover:bg-red-dark disabled:opacity-40"
             >
               {isLast ? finishLabel : "Next"} <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
             </button>

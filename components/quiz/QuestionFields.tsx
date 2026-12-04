@@ -29,7 +29,7 @@ export function OptionButton({ option, selected, onClick }: { option: Option<str
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`press flex min-h-[88px] flex-col justify-center gap-2 rounded-lg border-[1.5px] p-4 text-left text-base font-medium transition-colors sm:min-h-[72px] sm:flex-row sm:items-center sm:gap-3 ${
+      className={`press flex min-h-[88px] flex-col justify-center gap-2 rounded-control border-[1.5px] p-4 text-left text-base font-medium transition-colors sm:min-h-[72px] sm:flex-row sm:items-center sm:gap-3 ${
         selected ? "border-red bg-red-soft" : "border-line bg-paper hover:border-red/40"
       }`}
     >
@@ -67,13 +67,13 @@ export function CustomField({ value, placeholder, onChange, onSubmit }: CustomFi
           onSubmit();
         }}
         placeholder={placeholder}
-        className="min-h-12 w-full rounded-lg border-[1.5px] border-line bg-paper px-4 py-3 text-base focus:border-red focus:outline-none"
+        className="min-h-12 w-full rounded-control border-[1.5px] border-line bg-paper px-4 py-3 text-base focus:border-red focus:outline-none"
       />
     </div>
   );
 }
 
-const STEP_BUTTON = "press grid size-14 flex-none place-items-center rounded-md border-[1.5px] border-red text-red transition-colors hover:bg-red-soft disabled:opacity-40";
+const STEP_BUTTON = "press grid size-14 flex-none place-items-center rounded-control border-[1.5px] border-red text-red transition-colors hover:bg-red-soft disabled:opacity-40";
 
 /** The answer itself: a big number in the title face between two round buttons, the word for it underneath. */
 export function SizeStepper({ value, onChange }: { value: number; onChange: (value: number) => void }) {

@@ -34,7 +34,7 @@ function Tiles<V extends string>({ label, options, value, onChange, note }: Tile
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(selected ? null : o.value)}
-              className={`flex items-center gap-2.5 rounded-lg border-[1.5px] px-3 py-3 text-left text-sm transition ${
+              className={`flex items-center gap-2.5 rounded-control border-[1.5px] px-3 py-3 text-left text-sm transition ${
                 selected ? "border-red bg-red-soft text-ink" : "border-line bg-paper hover:border-[#D4B8B2]"
               }`}
             >
@@ -57,13 +57,13 @@ function SizeStepper({ value, onChange }: { value: number | null; onChange: (v: 
     <fieldset className="mb-5">
       <legend className="mb-2 text-sm font-semibold text-ink">How many people</legend>
       <div className="flex items-center gap-4">
-        <button type="button" aria-label="Fewer people" onClick={() => onChange(Math.max(1, n - 1))} className="grid size-11 place-items-center rounded-md border-[1.5px] border-red text-red">
+        <button type="button" aria-label="Fewer people" onClick={() => onChange(Math.max(1, n - 1))} className="grid size-11 place-items-center rounded-control border-[1.5px] border-red text-red">
           <Minus size={20} strokeWidth={1.5} aria-hidden="true" />
         </button>
         <output className="min-w-12 text-center text-lg font-semibold text-ink" aria-live="polite">
           {value ?? "–"}
         </output>
-        <button type="button" aria-label="More people" onClick={() => onChange(Math.min(MAX_SIZE, n + 1))} className="grid size-11 place-items-center rounded-md border-[1.5px] border-red text-red">
+        <button type="button" aria-label="More people" onClick={() => onChange(Math.min(MAX_SIZE, n + 1))} className="grid size-11 place-items-center rounded-control border-[1.5px] border-red text-red">
           <Plus size={20} strokeWidth={1.5} aria-hidden="true" />
         </button>
       </div>
@@ -106,7 +106,7 @@ export function ContextPicker({ open, initial, title = "Your plan settings", app
           >
             Clear all
           </button>
-          <button type="button" onClick={() => onApply(draft)} className="rounded-md bg-red px-6 py-3 font-semibold text-white hover:bg-red-dark">
+          <button type="button" onClick={() => onApply(draft)} className="rounded-control bg-red px-6 py-3 font-semibold text-white hover:bg-red-dark">
             {applyLabel}
           </button>
         </div>

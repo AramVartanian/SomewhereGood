@@ -29,7 +29,7 @@ export function DiveDeeper({ plan, request }: { plan: Plan | null; request: stri
   };
 
   return (
-    <section className="my-10 rounded-xl bg-red px-7 py-9 text-center text-white">
+    <section className="my-10 rounded-card bg-red px-7 py-9 text-center text-white">
       <h2 className="t-heading-on-red">Want something more detailed?</h2>
       <p className="mx-auto mb-6 mt-2 max-w-[520px] text-white">
         Our team reviews your request and hand-curates a personal plan: bookings, timings, the hidden spots and a backup if plans change.
@@ -37,7 +37,7 @@ export function DiveDeeper({ plan, request }: { plan: Plan | null; request: stri
       <Link
         href="/personal"
         onClick={save}
-        className="inline-flex items-center gap-2 rounded-md bg-white px-7 py-3.5 font-semibold text-red transition hover:bg-red-soft"
+        className="inline-flex items-center gap-2 rounded-control bg-white px-7 py-3.5 font-semibold text-red transition hover:bg-red-soft"
       >
         Dive deeper <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
       </Link>

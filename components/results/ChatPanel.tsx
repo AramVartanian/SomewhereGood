@@ -55,7 +55,7 @@ function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
   };
   return (
     <form
-      className="flex items-end gap-2 rounded-lg border-[1.5px] border-line bg-white p-1.5 focus-within:border-red"
+      className="flex items-end gap-2 rounded-control border-[1.5px] border-line bg-white p-1.5 focus-within:border-red"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -79,7 +79,7 @@ function Composer({ busy, onSend }: Pick<ChatPanelProps, "busy" | "onSend">) {
         placeholder="Ask anything, or say what to change"
         className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-base outline-none"
       />
-      <button type="submit" disabled={busy || text.trim().length < 3} aria-label="Send" className="grid size-9 flex-none place-items-center rounded-md bg-red text-white disabled:opacity-40">
+      <button type="submit" disabled={busy || text.trim().length < 3} aria-label="Send" className="grid size-9 flex-none place-items-center rounded-control bg-red text-white disabled:opacity-40">
         <ArrowUp size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
     </form>
@@ -114,7 +114,7 @@ function FollowUps({ followUps, busy, onSend }: { followUps: FollowUp[]; busy: b
 
 function Routes({ routes }: { routes: string[] }) {
   return (
-    <div className="mt-3 rounded-xl bg-white px-3 py-2.5">
+    <div className="mt-3 rounded-card bg-white px-3 py-2.5">
       <p className="text-xs font-medium text-muted">Getting there</p>
       {routes.map((r) => (
         <p key={r} className="mt-1 flex items-start gap-2 text-sm text-ink">
@@ -166,7 +166,7 @@ function Thread({ messages, steps, busy, onSend, onFeedback }: Omit<ChatPanelPro
     <div className="space-y-4">
       {messages.map((m, i) =>
         m.role === "user" ? (
-          <p key={i} className="ml-auto w-fit max-w-[85%] rounded-lg bg-red-soft px-3.5 py-2 text-base text-ink">
+          <p key={i} className="ml-auto w-fit max-w-[85%] rounded-control bg-red-soft px-3.5 py-2 text-base text-ink">
             {m.text}
           </p>
         ) : (
@@ -189,7 +189,7 @@ export function ChatPanel(props: ChatPanelProps) {
 
   if (variant === "sidebar") {
     return (
-      <aside className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col rounded-xl border border-line bg-paper" aria-label="Chat with your planner">
+      <aside className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col rounded-card border border-line bg-paper" aria-label="Chat with your planner">
         <div className="border-b border-line px-4 py-3">
           <h2 className="t-heading">Your planner</h2>
           <p className="text-xs text-muted">Ask anything or tap an answer to change the plan.</p>
@@ -235,7 +235,7 @@ function SheetChat(props: ChatPanelProps & { expanded: boolean; onToggle: () => 
   return (
     <section
       ref={barRef}
-      className="fixed inset-x-0 bottom-0 z-30 rounded-t-xl border-t border-line bg-cream/97 px-3 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 shadow-[0_-8px_30px_rgba(42,28,28,0.10)] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-30 rounded-t-card border-t border-line bg-cream/97 px-3 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 shadow-[0_-8px_30px_rgba(42,28,28,0.10)] backdrop-blur"
       aria-label="Chat with your planner"
     >
       {expanded && (
@@ -249,7 +249,7 @@ function SheetChat(props: ChatPanelProps & { expanded: boolean; onToggle: () => 
           onClick={onToggle}
           aria-expanded={expanded}
           aria-label={expanded ? "Hide chat" : "Show chat"}
-          className="grid size-8 flex-none place-items-center rounded-md text-muted"
+          className="grid size-8 flex-none place-items-center rounded-full text-muted"
         >
           {expanded ? <ChevronDown size={18} strokeWidth={1.5} aria-hidden="true" /> : <ChevronUp size={18} strokeWidth={1.5} aria-hidden="true" />}
         </button>

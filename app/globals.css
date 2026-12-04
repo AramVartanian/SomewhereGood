@@ -6,12 +6,16 @@
   --red: #a8232f;
   --red-dark: #861a24;
   --red-soft: #f5e3e1;
-  --ink: #2a1c1c;
-  --muted: #6b5c58;
+  /* Text uses only these two outside headings, links and buttons: one warm-neutral family.
+     On cream #fbf8f1: ink 16.4 to 1, muted 7.9 to 1 (paper: 17.1 and 8.2). */
+  --ink: #1c1a17;
+  --muted: #524d47;
   --line: #e9dfd3;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px -24px rgba(92, 16, 24, 0.28);
-  --shadow-pop: 0 24px 48px -16px rgba(42, 28, 28, 0.28);
+  --shadow-pop: 0 24px 48px -16px rgba(28, 26, 23, 0.28);
+  /* Secondary font. Temporary switch (lib/fonts.ts): data-font on <html> picks a candidate. */
+  --font-body: var(--font-figtree);
   /* Height of the phone chat bar. ChatPanel keeps it current; the map button and the page padding read it. */
   --chat-bar-h: 6.5rem;
 }
@@ -26,8 +30,30 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --font-serif: var(--font-playfair), Georgia, serif;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  /*
+   * Three corners only, outside the practice sites:
+   * rounded-card (12px) for cards and panels, rounded-control (8px) for buttons, fields,
+   * the chat composer and popover controls, rounded-full for pills, tags and icon-only round buttons.
+   */
   --radius-card: 12px;
+  --radius-control: 8px;
+  /* Chat replies sit next to 14px card text: one step up, same colour and weight. */
+  --text-chat: 15px;
+  --text-chat--line-height: 1.6;
+}
+
+html[data-font="inter"] {
+  --font-body: var(--font-inter);
+}
+html[data-font="figtree"] {
+  --font-body: var(--font-figtree);
+}
+html[data-font="instrument"] {
+  --font-body: var(--font-instrument);
+}
+html[data-font="source"] {
+  --font-body: var(--font-source);
 }
 
 /*
@@ -35,8 +61,9 @@
  * - Playfair Display, weight 600, in red, only for:
  *   the landing lockup and tagline, page titles (t-title) and section headings (t-heading).
  *   Italic only in the signature "Good" (header) and "&".
- * - Inter for everything else, at four sizes only:
- *   text-xs 12 (captions, chips), text-sm 14 (UI, cards), text-base 16 (body, chat), text-lg 18 (place names).
+ * - The secondary font (Figtree by default) for everything else, at these sizes only:
+ *   text-xs 12 (captions, chips), text-sm 14 (UI, cards), text-chat 15 (chat replies), text-base 16 (body), text-lg 18 (place names).
+ *   Numbers that line up in columns (times, prices) use tabular-nums.
  *   Weights 400 (text), 500 (labels, buttons) and 600 (names, main actions). Never bold, italic or spaced capitals.
  * - Map pins are graphics and may use smaller numerals.
  */
@@ -48,6 +75,7 @@
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--red);
+  -webkit-font-smoothing: antialiased;
 }
 
 @utility t-heading {
@@ -56,6 +84,7 @@
   font-size: 24px;
   line-height: 1.25;
   color: var(--red);
+  -webkit-font-smoothing: antialiased;
 }
 
 /* The one surface for focused screens (questions, thinking): paper on cream with a soft shadow. */
@@ -76,8 +105,7 @@ html,
 body {
   background: var(--cream);
   color: var(--ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+  font-family: var(--font-body), system-ui, sans-serif;
 }
 
 button {
@@ -89,6 +117,11 @@ button {
   :focus-visible {
     outline: 2px solid var(--red);
     outline-offset: 2px;
+  }
+  /* Placeholders in the muted text colour (7.9 to 1), not the browser's lighter grey. */
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
   }
 }
 
@@ -286,6 +319,18 @@ body::before {
   }
   .pill.border {
     --bw: 1px;
+  }
+  /* The soft red tag (planning chips, need tags): one look everywhere. Red-dark on red-soft is 7.8 to 1. */
+  .pill-tag {
+    --h: 1.75rem;
+    --pad: 0.75em;
+    --bw: 1px;
+    border: 1px solid color-mix(in srgb, var(--red) 22%, var(--red-soft));
+    background: var(--red-soft);
+    color: var(--red-dark);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
   }
   .pill > * {
     --edge: var(--text-edge);

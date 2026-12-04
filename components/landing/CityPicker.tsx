@@ -47,7 +47,7 @@ export function CityPicker({ value, onChange }: CityPickerProps) {
         aria-controls={listId}
         aria-label={`City: ${cityById(value).name}`}
         onClick={() => setOpen((o) => !o)}
-        className="press flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-paper px-3.5 text-sm font-medium text-ink transition-colors hover:border-red"
+        className="press flex min-h-11 items-center gap-1.5 rounded-control border border-line bg-paper px-3.5 text-sm font-medium text-ink transition-colors hover:border-red"
       >
         <MapPin size={16} strokeWidth={1.5} className="text-red" aria-hidden="true" />
         {cityById(value).name}
@@ -58,7 +58,7 @@ export function CityPicker({ value, onChange }: CityPickerProps) {
           id={listId}
           role="listbox"
           aria-label="Choose a city"
-          className="animate-popover absolute left-0 top-full z-50 mt-2 max-h-72 w-56 origin-top-left overflow-y-auto rounded-lg border border-line bg-paper p-1.5 shadow-[var(--shadow-pop)]"
+          className="animate-popover absolute left-0 top-full z-50 mt-2 max-h-72 w-56 origin-top-left overflow-y-auto rounded-card border border-line bg-paper p-1.5 shadow-[var(--shadow-pop)]"
         >
           {GROUPS.map((group) => (
             <div key={group} role="group" aria-label={group}>
@@ -70,7 +70,7 @@ export function CityPicker({ value, onChange }: CityPickerProps) {
                   role="option"
                   aria-selected={c.id === value}
                   onClick={() => pick(c.id)}
-                  className="flex min-h-11 w-full items-center justify-between rounded-xl px-2.5 text-left text-sm font-medium text-ink hover:bg-red-soft aria-selected:text-red"
+                  className="flex min-h-11 w-full items-center justify-between rounded-control px-2.5 text-left text-sm font-medium text-ink hover:bg-red-soft aria-selected:text-red"
                 >
                   {c.name}
                   {c.id === value && <Check size={15} strokeWidth={1.5} aria-hidden="true" />}

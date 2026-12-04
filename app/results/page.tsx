@@ -35,7 +35,7 @@ function BigNumber({ value, label, note }: { value: string; label: string; note?
 
 function TableBox({ caption, children }: { caption: string; children: ReactNode }) {
   return (
-    <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-paper">
+    <div className="mt-6 overflow-x-auto rounded-card border border-line bg-paper">
       <table className="w-full text-left text-sm tabular-nums">
         <caption className="sr-only">{caption}</caption>
         {children}

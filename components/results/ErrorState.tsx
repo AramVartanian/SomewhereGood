@@ -18,11 +18,11 @@ export function ErrorState({ message, request, canRetry, onRetry }: ErrorStatePr
       </p>
       <div className="mt-7 flex flex-wrap justify-center gap-3">
         {canRetry && (
-          <button type="button" onClick={onRetry} className="inline-flex items-center gap-2 rounded-md bg-red px-6 py-3 font-semibold text-white hover:bg-red-dark">
+          <button type="button" onClick={onRetry} className="inline-flex items-center gap-2 rounded-control bg-red px-6 py-3 font-semibold text-white hover:bg-red-dark">
             <RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" /> Try again
           </button>
         )}
-        <Link href="/" className="rounded-md border border-red px-6 py-3 font-semibold text-red hover:bg-red-soft">
+        <Link href="/" className="rounded-control border border-red px-6 py-3 font-semibold text-red hover:bg-red-soft">
           Back to start
         </Link>
       </div>

@@ -10,7 +10,7 @@ export function NeedsChips({ needs, className = "" }: NeedsChipsProps) {
       {needs.map((need, i) => (
         <li
           key={`${need}-${i}`}
-          className="pill pill-sm bg-red-soft text-xs font-medium text-red animate-pop"
+          className="pill pill-tag animate-pop"
           style={{ animationDelay: `${i * 90}ms` }}
         >
           <span>{need}</span>

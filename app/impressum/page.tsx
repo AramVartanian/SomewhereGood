@@ -42,7 +42,7 @@ export default function ImpressumPage() {
           </p>
         </div>
       ) : (
-        <div className="mt-6 rounded-xl border border-line bg-paper p-5" role="status">
+        <div className="mt-6 rounded-card border border-line bg-paper p-5" role="status">
           <p className="text-base font-semibold text-ink">Not yet published</p>
           <p className="mt-2 text-sm text-muted">The details of who runs Somewhere Good are still to be added. Missing: {missing.map((f) => FIELD_NAMES[f]).join(", ")}.</p>
         </div>

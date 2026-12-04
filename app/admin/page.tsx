@@ -139,7 +139,7 @@ function Kpis({ label, data }: { label: string; data: Awaited<ReturnType<typeof 
       <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{label}</h2>
       <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {items.map(([k, v]) => (
-          <div key={k} className="rounded-xl border border-line bg-paper p-3">
+          <div key={k} className="rounded-card border border-line bg-paper p-3">
             <dt className="text-xs text-muted">{k}</dt>
             <dd className="font-serif text-2xl text-red">{v}</dd>
           </div>
@@ -180,7 +180,7 @@ export default async function AdminPage() {
         <div className="mt-3 space-y-3">
           {paid.length === 0 && <p className="text-muted">None yet.</p>}
           {paid.map((r) => (
-            <article key={r.id} className="rounded-xl border border-line bg-paper p-4 text-sm">
+            <article key={r.id} className="rounded-card border border-line bg-paper p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <b>
                   {r.name} · <a href={`mailto:${r.email}`} className="text-red underline">{r.email}</a>

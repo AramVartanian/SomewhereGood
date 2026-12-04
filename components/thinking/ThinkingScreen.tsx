@@ -58,7 +58,7 @@ function PlanningFor({ request, ownWords, chips }: { request: string; ownWords: 
       {chips.length > 0 && (
         <ul data-testid="thinking-settings" className="mt-3 flex flex-wrap gap-2">
           {chips.map((chip) => (
-            <li key={chip} className="pill bg-red-soft text-sm font-medium text-red [--h:2rem]">
+            <li key={chip} className="pill pill-tag">
               <span>{chip}</span>
             </li>
           ))}

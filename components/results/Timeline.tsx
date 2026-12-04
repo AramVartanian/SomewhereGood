@@ -38,7 +38,7 @@ function Transfer({ leg, minutes, toPlaceId, active, onSelect }: TransferProps) 
         type="button"
         onClick={() => onSelect(toPlaceId)}
         aria-pressed={active}
-        className={`group flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm transition ${
+        className={`group flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-sm transition ${
           active ? "bg-red-soft font-semibold text-red" : "text-muted hover:bg-paper hover:text-ink"
         }`}
       >

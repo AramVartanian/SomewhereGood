@@ -88,7 +88,7 @@ export function ReservePanel({ state, placeId, placeName, wish }: ReservePanelPr
   return (
     <div role="status" aria-live="polite" className="empty:-mt-2">
       {state.phase !== "idle" && (
-        <div className="mt-1 rounded-md border border-line bg-cream px-3.5 py-3 text-sm text-ink">
+        <div className="mt-1 rounded-control border border-line bg-cream px-3.5 py-3 text-sm text-ink">
           {state.phase === "checking" && (
             <p className="flex items-center gap-2 text-muted">
               <Loader2 size={14} strokeWidth={1.5} className="animate-spin" aria-hidden="true" /> Checking how {placeName} takes bookings
@@ -108,7 +108,7 @@ export function ReservePanel({ state, placeId, placeName, wish }: ReservePanelPr
 }
 
 function FoundAction({ link, placeId }: { link: BookingLink; placeId: string }) {
-  const className = "mt-2.5 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md bg-red px-4 text-sm font-semibold text-white hover:bg-red-dark sm:min-h-9";
+  const className = "mt-2.5 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-red px-4 text-sm font-semibold text-white hover:bg-red-dark sm:min-h-9";
   if (link.url) {
     return (
       <a href={link.url} target="_blank" rel="noopener noreferrer" onClick={() => track("booking_link_open", { placeId, provider: link.provider })} className={className}>

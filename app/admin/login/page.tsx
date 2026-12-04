@@ -17,7 +17,7 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
         <label htmlFor="password" className="block text-sm font-medium">
           Password
         </label>
-        <input id="password" name="password" type="password" required autoComplete="current-password" className="w-full rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-3 focus:border-red focus:outline-none" />
+        <input id="password" name="password" type="password" required autoComplete="current-password" className="w-full rounded-control border-[1.5px] border-line bg-paper px-3.5 py-3 focus:border-red focus:outline-none" />
         {error && ERRORS[error] && <p className="text-sm text-red" role="alert">{ERRORS[error]}</p>}
         <button type="submit" className="rounded-full bg-red px-6 py-3 font-semibold text-white hover:bg-red-dark">
           Log in

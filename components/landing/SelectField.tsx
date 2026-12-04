@@ -50,12 +50,12 @@ export function SelectField({ label, icon: FieldIcon, value, placeholder, ariaLa
         aria-controls={panelId}
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
-        className={`press flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition-colors hover:bg-cream ${open ? "bg-cream" : ""}`}
+        className={`press flex w-full items-center gap-3 rounded-control px-3.5 py-3 text-left transition-colors hover:bg-cream ${open ? "bg-cream" : ""}`}
       >
         <FieldIcon size={18} strokeWidth={1.5} className="flex-none text-red" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-medium text-muted">{label}</span>
-          <span className={`block truncate text-sm font-medium ${value ? "text-ink" : "text-muted/70"}`}>{value ?? placeholder}</span>
+          <span className={`block truncate text-sm font-medium ${value ? "text-ink" : "text-muted"}`}>{value ?? placeholder}</span>
         </span>
         <ChevronDown size={16} strokeWidth={1.5} className={`hidden flex-none text-muted transition-transform duration-200 sm:block ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
@@ -64,7 +64,7 @@ export function SelectField({ label, icon: FieldIcon, value, placeholder, ariaLa
           id={panelId}
           role="dialog"
           aria-label={panelLabel}
-          className={`animate-popover absolute top-full z-50 mt-2 w-[min(320px,calc(100vw-40px))] rounded-3xl border border-line bg-paper p-2 shadow-[var(--shadow-pop)] ${
+          className={`animate-popover absolute top-full z-50 mt-2 w-[min(320px,calc(100vw-40px))] rounded-card border border-line bg-paper p-2 shadow-[var(--shadow-pop)] ${
             align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"
           }`}
         >
