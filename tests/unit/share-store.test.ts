@@ -45,6 +45,15 @@ describe("share store", () => {
     await kv().set("share:tamperedXXXX", { version: 2, title: "x" }, 60);
     expect(await loadShare("tamperedXXXX")).toBeNull();
   });
+
+  it("rejects a record with text longer than a skeleton can hold", async () => {
+    const skeleton = toSkeleton(samplePlan());
+    await kv().set("share:tooLongXXXXX", { ...skeleton, title: "x".repeat(161) }, 60);
+    expect(await loadShare("tooLongXXXXX")).toBeNull();
+    const longWhy = { ...skeleton, sections: skeleton.sections.map((s) => ({ ...s, places: s.places.map((p) => ({ ...p, why: "x".repeat(601) })) })) };
+    await kv().set("share:tooLongWhyXX", longWhy, 60);
+    expect(await loadShare("tooLongWhyXX")).toBeNull();
+  });
 });
 
 describe("loadSharedPlan", () => {

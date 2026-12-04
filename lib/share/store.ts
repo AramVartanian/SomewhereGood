@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { PlaceRecord } from "@/lib/places/types";
 import { kv } from "@/lib/redis";
 import { isShareId } from "./id";
+import { SKELETON_LIMITS } from "./skeleton";
 import type { ShareSkeleton } from "./types";
 
 /** A shared link works for 30 days. */
@@ -14,29 +15,30 @@ const PLACE_TTL_S = 60 * 60;
 const ID_BYTES = 9;
 
 const text = z.string().max(2_000);
+const capped = (field: keyof typeof SKELETON_LIMITS) => z.string().max(SKELETON_LIMITS[field]);
 const skeletonSchema = z.object({
   version: z.literal(1),
-  title: text,
+  title: capped("title"),
   dayName: text,
   location: text,
   sections: z.array(
     z.object({
-      heading: text,
-      subtitle: text,
+      heading: capped("heading"),
+      subtitle: capped("subtitle"),
       places: z.array(
         z.object({
           id: z.string().min(1).max(300),
           number: z.number().int(),
           pinLabel: z.string().max(10),
           isMain: z.boolean(),
-          why: text,
-          highlight: text.nullable(),
+          why: capped("why"),
+          highlight: capped("highlight").nullable(),
           plannedTime: z.string().max(10).nullable(),
         }),
       ),
     }),
   ),
-  timeline: z.array(z.object({ time: z.string().max(10), label: text, placeId: z.string().min(1).max(300), number: z.number().int() })),
+  timeline: z.array(z.object({ time: z.string().max(10), label: capped("label"), placeId: z.string().min(1).max(300), number: z.number().int() })),
 });
 
 export function newShareId(): string {

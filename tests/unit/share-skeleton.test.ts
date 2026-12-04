@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hydrateShare, skeletonPlaceIds } from "@/lib/share/hydrate";
-import { cityLabel, toSkeleton } from "@/lib/share/skeleton";
+import { cityLabel, SKELETON_LIMITS, toSkeleton } from "@/lib/share/skeleton";
 import { RECORDS, REQUEST_TEXT, samplePlan } from "./share-fixtures";
 
 const NOW = new Date("2026-12-04T10:00:00Z");
@@ -23,6 +23,24 @@ describe("toSkeleton", () => {
       { time: "19:00", label: "Dinner", placeId: "ChIJdinner", number: 1 },
       { time: "21:30", label: "A nightcap", placeId: "ChIJbar", number: 2 },
     ]);
+  });
+
+  it("cuts model-written text to realistic lengths", () => {
+    const plan = samplePlan();
+    const long = (n: number) => "x".repeat(n + 50);
+    const skeleton = toSkeleton({
+      ...plan,
+      title: long(160),
+      sections: plan.sections.map((s) => ({ ...s, heading: long(160), subtitle: long(240), places: s.places.map((p) => ({ ...p, why: long(600), highlight: long(200) })) })),
+      timeline: plan.timeline.map((t) => ({ ...t, label: long(160) })),
+    });
+
+    expect(skeleton.title).toHaveLength(SKELETON_LIMITS.title);
+    expect(skeleton.sections[0].heading).toHaveLength(160);
+    expect(skeleton.sections[0].subtitle).toHaveLength(240);
+    expect(skeleton.sections[0].places[0].why).toHaveLength(600);
+    expect(skeleton.sections[0].places[0].highlight).toHaveLength(200);
+    expect(skeleton.timeline[0].label).toHaveLength(160);
   });
 
   it("stores no Google content and none of the visitor's words", () => {
