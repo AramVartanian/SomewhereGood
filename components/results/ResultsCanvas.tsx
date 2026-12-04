@@ -4,15 +4,19 @@ import { useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Map as MapIcon, X } from "lucide-react";
 import { newPlaceIds, type PlanViewState } from "@/lib/plan/state";
 import type { PlanContext, PlanPlace } from "@/lib/plan/types";
-import { wishFor } from "@/lib/booking/wish";
+import { bookableMainPicks } from "@/lib/booking/stops";
+import { isBookable, wishFor } from "@/lib/booking/wish";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { NeedsChips } from "@/components/thinking/NeedsChips";
 import { ContextBar } from "@/components/plan/ContextBar";
 import { ChatPanel, type SendFn } from "./ChatPanel";
+import { BookList } from "./BookList";
 import { DiveDeeper } from "./DiveDeeper";
 import { AltCard, PlaceCard } from "./PlaceCard";
 import { MapLegend, mapsConfigured, PlaceMap } from "./PlaceMap";
 import { PAGE_CONTAINER } from "@/components/SiteHeader";
+import { ReserveProvider } from "./Reserve";
+import type { ReserveTarget } from "./ReserveControls";
 import { Timeline } from "./Timeline";
 import { WeatherLine } from "./WeatherLine";
 
@@ -67,6 +71,11 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
   const legTo = useMemo(() => new Map((plan?.legs ?? []).map((l) => [l.toPlaceId, l])), [plan]);
 
   if (!plan) return null;
+  const targetFor = (place: PlanPlace): ReserveTarget => ({ place, context: { searchId: plan.searchId, wish: wishFor(place, plan.dayName, context.size, new Date()) } });
+  const reserveFor = (placeId: string) => {
+    const place = places.find((p) => p.id === placeId);
+    return place && isBookable(place) ? targetFor(place) : null;
+  };
   const hasMap = mapsConfigured();
   const busy = state.refining;
   const focusCard = (id: string) => {
@@ -84,7 +93,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
   const map = <PlaceMap places={places} legs={plan.legs} activeId={activeId} onSelect={focusCard} activeLegTo={activeLegTo} onSelectLeg={selectLeg} />;
 
   return (
-    <>
+    <ReserveProvider>
       <div className={`${PAGE_CONTAINER} gap-6 pt-6 lg:grid lg:grid-cols-2 lg:items-start xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,0.9fr)]`}>
         {isWide && <ChatPanel variant="sidebar" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} />}
 
@@ -107,7 +116,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
             </div>
           </div>
 
-          <Timeline stops={plan.timeline} legs={plan.legs} dayName={plan.dayName} activeLegTo={activeLegTo} onSelectLeg={selectLeg} />
+          <Timeline stops={plan.timeline} legs={plan.legs} dayName={plan.dayName} activeLegTo={activeLegTo} onSelectLeg={selectLeg} reserveFor={reserveFor} />
 
           {plan.sections.map((section, si) => {
             const [main, ...alternatives] = section.places;
@@ -146,6 +155,8 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
               </section>
             );
           })}
+
+          <BookList targets={bookableMainPicks(plan.sections).map(targetFor)} />
 
           <p className="mt-8 text-xs text-muted">Places, ratings, photos, opening hours and routes from Google Maps.</p>
           <DiveDeeper plan={plan} request={request} />
@@ -194,6 +205,6 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
       )}
 
       {!isWide && <ChatPanel variant="sheet" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} />}
-    </>
+    </ReserveProvider>
   );
 }
