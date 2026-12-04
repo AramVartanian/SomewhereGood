@@ -10,7 +10,7 @@ function ctx(extra: Partial<PlanContext>): PlanContext {
 }
 
 function estimate(extra: Partial<CostEstimate> = {}): CostEstimate {
-  return { minChf: 60, maxChf: 110, counted: 2, unknown: [], anyEstimate: true, multiDay: false, ...extra };
+  return { minChf: 60, maxChf: 110, counted: 2, unknown: [], anyEstimate: true, multiDay: false, onlyFreeOrCheap: false, ...extra };
 }
 
 function section(heading: string, ...places: ReturnType<typeof planPlace>[]): PlanSection {
@@ -47,14 +47,20 @@ describe("placeCost", () => {
 describe("estimateCost", () => {
   it("adds up the first place of each section only", () => {
     const cost = estimateCost(plan());
-    expect(cost).toEqual({ minChf: 50, maxChf: 100, counted: 2, unknown: [], anyEstimate: true, multiDay: false });
+    expect(cost).toEqual({ minChf: 50, maxChf: 100, counted: 2, unknown: [], anyEstimate: true, multiDay: false, onlyFreeOrCheap: false });
+  });
+
+  it("knows when every counted stop is Free or $", () => {
+    const cheap = plan({ sections: [section("Coffee", planPlace("a", { price: "$" })), section("Park", planPlace("b", { price: "Free" })), section("Walk", planPlace("w", { price: null }))] });
+    expect(estimateCost(cheap).onlyFreeOrCheap).toBe(true);
+    expect(estimateCost(plan({ sections: [section("Walk", planPlace("w", { price: null }))] })).onlyFreeOrCheap).toBe(false);
   });
 
   it("lists stops without a price and leaves them out of the range", () => {
     const p = plan({
       sections: [section("Dinner", planPlace("a", { priceRange: { minChf: 40, maxChf: 70 } })), section("Walk", planPlace("w", { name: "Lake walk", price: null }))],
     });
-    expect(estimateCost(p)).toEqual({ minChf: 40, maxChf: 70, counted: 1, unknown: [{ id: "w", name: "Lake walk" }], anyEstimate: false, multiDay: false });
+    expect(estimateCost(p)).toEqual({ minChf: 40, maxChf: 70, counted: 1, unknown: [{ id: "w", name: "Lake walk" }], anyEstimate: false, multiDay: false, onlyFreeOrCheap: false });
   });
 
   it("has no upper bound when any stop has none", () => {
@@ -165,6 +171,15 @@ describe("costLine", () => {
   it("judges a free budget in plain words", () => {
     expect(costLine(estimate({ minChf: 0, maxChf: 25 }), ctx({ budget: "0" }))).toContain("may not be free");
     expect(costLine(estimate({ minChf: 10, maxChf: 25 }), ctx({ budget: "0" }))).toContain(", not free.");
+  });
+
+  it("says nothing about a free budget when every counted stop is Free or $, as the planner allows", () => {
+    expect(costLine(estimate({ minChf: 10, maxChf: 25, onlyFreeOrCheap: true }), ctx({ budget: "0" }))).toBe("About CHF 10 to 25 per person.");
+    expect(costLine(estimate({ minChf: 10, maxChf: 25, onlyFreeOrCheap: true }), ctx({ budgetChf: 20 }))).toContain("may go over your CHF 20 budget");
+  });
+
+  it("gives no budget verdict for a plan over several days", () => {
+    expect(costLine(estimate({ multiDay: true, minChf: 200, maxChf: 300 }), ctx({ budgetChf: 50 }))).toBe("About CHF 200 to 300 per person for all days.");
   });
 
   it("gives no verdict with no limit", () => {

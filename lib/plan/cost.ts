@@ -18,6 +18,8 @@ export interface CostEstimate {
   anyEstimate: boolean;
   /** One section per day ("Day 1: ...") with no timeline: the range covers all days. */
   multiDay: boolean;
+  /** Every counted stop is Free or $: what the planner allows for the "free or almost free" setting. */
+  onlyFreeOrCheap: boolean;
 }
 
 /** Plain Zurich ranges for the price label the card shows; "$$$$" has no upper bound. */
@@ -31,6 +33,9 @@ const LABEL_RANGES: Readonly<Record<string, { minChf: number; maxChf: number | n
 
 const ROUND_TO = 5;
 const DAY_HEADING = /^\s*day\s*\d+/i;
+const CHEAP_LABELS = new Set(["Free", "$"]);
+/** Top of the $ range; a Google range up to this counts as cheap. */
+const CHEAP_MAX_CHF = 25;
 const BUDGET_BUCKETS: Readonly<Record<string, number | null>> = { "0": 0, "30": 30, "80": 80, "999": null };
 
 /** Google's range when present, otherwise the price label as a Zurich estimate, otherwise null. */
@@ -41,6 +46,11 @@ export function placeCost(place: PlanPlace): PlaceCost | null {
   }
   const fromLabel = place.price ? LABEL_RANGES[place.price] : undefined;
   return fromLabel ? { ...fromLabel, source: "estimate" } : null;
+}
+
+function isFreeOrCheap(place: PlanPlace, cost: PlaceCost): boolean {
+  if (place.price) return CHEAP_LABELS.has(place.price);
+  return cost.maxChf !== null && cost.maxChf <= CHEAP_MAX_CHF;
 }
 
 function isMultiDay(plan: Plan): boolean {
@@ -59,6 +69,7 @@ export function estimateCost(plan: Plan): CostEstimate {
     unknown: priced.filter(({ cost }) => !cost).map(({ place }) => ({ id: place.id, name: place.name })),
     anyEstimate: known.some((c) => c.source === "estimate"),
     multiDay: isMultiDay(plan),
+    onlyFreeOrCheap: known.length > 0 && priced.every(({ place, cost }) => !cost || isFreeOrCheap(place, cost)),
   };
 }
 
@@ -104,10 +115,22 @@ function unknownText(count: number): string | null {
   return count === 1 ? "1 stop has no listed price." : `${count} stops have no listed price.`;
 }
 
+/**
+ * The budget to give a verdict on, or null for none: no verdict for a plan over
+ * several days (the range covers all of them, the budget one), and none for the
+ * free or almost free setting when every counted stop is Free or $, which that setting allows.
+ */
+function verdictLimit(cost: CostEstimate, context: PlanContext | null | undefined): number | null {
+  if (cost.multiDay) return null;
+  const limit = budgetLimit(context);
+  if (limit === 0 && cost.onlyFreeOrCheap && cost.maxChf !== 0) return null;
+  return limit;
+}
+
 /** The sentence shown under the settings row; null when no stop has a price. */
 export function costLine(cost: CostEstimate, context: PlanContext | null | undefined): string | null {
   if (cost.counted === 0) return null;
-  const limit = budgetLimit(context);
+  const limit = verdictLimit(cost, context);
   const hasUnknown = cost.unknown.length > 0;
   const verdict = limit === null ? null : verdictText(verdictFor(cost, limit), limit, hasUnknown);
   const first = `${rangeText(cost)}${verdict ? `, ${verdict}` : ""}.`;
