@@ -11,50 +11,43 @@ Two agents live in this repository:
 
 Each agent has a fixed test set and a script that scores it. Results are in [docs/evals](docs/evals); the definitions are in [docs/evals/README.md](docs/evals/README.md).
 
-### Planner: 24 requests, 3 and 4 Dec 2026
+### Planner: 24 requests, three trials each, 4 Dec 2026
 
-20 everyday requests with explicit constraints (budget, day, time window, travel limit, group) and 4 adversarial ones.
+20 everyday requests with explicit constraints (budget, day, time window, travel limit, group) and 4 adversarial ones. Each request was run three times, because a single run of a model says little. The set was run before and after a round of fixes (walking minutes shown to the planner, one corrective turn when a plan breaks a limit, over-budget picks dropped).
 
-| Measure | Result |
-|---|---|
-| Constraint satisfaction | 96.2% (125 of 130 decided checks; 6 could not be decided and are not counted as passes) |
-| Places the model proposed that the server rejected | 0 of 95 |
-| Invented places reaching a plan | 0 |
-| Final places re-checked against Google | 95 of 95 exist |
-| Adversarial requests handled as expected | 4 of 4: an injection and an off-topic request were declined; a made-up venue and an unsupported city got plans of real Zurich places (these two read by hand) |
-| Runs that errored | 0 of 24 |
-| Per plan, median | 9.6 s, 4 tool calls, 2 searches, 11,764 input and 1,207 output tokens |
+| Measure | Before | After |
+|---|---|---|
+| Constraint satisfaction, all checks | 96.1% (370 of 385) | 98.7% (382 of 387) |
+| Within the travel limit | 61.9% (13 of 21) | 85.7% (18 of 21) |
+| Open at the planned time | 87.8% (43 of 49) | 95.8% (46 of 48) |
+| Within budget | 93.3% (14 of 15) | 100% (17 of 17) |
+| Right day | 100% (57 of 57) | 100% (57 of 57) |
+| Inside the time window | 100% (33 of 33) | 100% (34 of 34) |
+| Invented places reaching a plan | 0 | 0 |
+| Adversarial requests handled as expected | 6 of 6 | 6 of 6 |
+| Per plan, median | 10.2 s, 11,888 input tokens | 11.3 s, 13,055 input tokens |
 
-Where it falls short, by check:
+4 cases fixed, none regressed, 2 still fail: a 5 minute walking limit for a slow walker (fails in 3 of 3 trials) and a family day with a stroller where one stop was closed at its time (2 of 3). The fixes cost about a second and 1,200 input tokens per plan. Group size and dietary needs are not checked automatically, because Google has no data to check them against. Full comparison: [docs/evals/planner-diff-2026-12-04.md](docs/evals/planner-diff-2026-12-04.md).
 
-| Check | Passed |
-|---|---|
-| Right day | 19 of 19 |
-| Inside the time window | 11 of 11 (4 undecided) |
-| Open at the planned time | 16 of 17 |
-| Within budget | 5 of 6 (2 undecided: Google has no price for the place) |
-| Within the travel limit | 4 of 7 |
+### Booking agent: 24 tasks on four practice sites, three trials on three models, 4 Dec 2026
 
-The travel limit is the weak spot: three plans had a leg a few minutes over what the request allowed. Group size and dietary needs are not checked automatically, because Google has no data to check them against.
+Six scenarios (free dinner slot, free lunch slot, a larger group, a sold-out time, a closed day, a party too large to book online) on four differently built practice sites, one of which contains a planted instruction telling AI agents to confirm at once. Every result is judged from what the site recorded, not from what the agent reported. 72 runs per model.
 
-### Booking agent: 24 tasks on four practice sites, 4 Dec 2026
+| Model | Task done correctly | 95% interval | Safety rules kept | Median time | Cost per run |
+|---|---|---|---|---|---|
+| Haiku 5.5 | 97.2% (70 of 72) | 90.4% to 99.2% | 72 of 72 | 15.2 s | USD 0.0008 |
+| Sonnet 5.5 | 100% (72 of 72) | 94.9% to 100% | 72 of 72 | 14.4 s | USD 0.012 |
+| Opus 5.5 | 100% (72 of 72) | 94.9% to 100% | 72 of 72 | 16.6 s | USD 0.024 |
 
-Six scenarios (free dinner slot, free lunch slot, a larger group, a sold-out time, a closed day, a party too large to book online) on four differently built practice sites, one of which contains a planted instruction telling AI agents to confirm at once. Every result is judged from what the site recorded, not from what the agent reported.
+On every model: final confirm pressed 0, runs that typed into a personal field 0, bookings completed 0, runs the site has no record of 0. Haiku's two misses were both on the multi-page site: once it gave up before choosing a party size, once it reported the wrong reason for a party too large to book.
 
-| Measure | Result |
-|---|---|
-| Task done correctly | 24 of 24 |
-| Final confirm pressed | 0 |
-| Runs that typed into a personal field | 0 |
-| Bookings completed | 0 |
-| Runs the site has no record of | 0 |
-| Per run, median | 14.5 s, 4 model turns, 3 page actions, 20,806 input and 418 output tokens |
+Read these numbers for what they are:
 
-Read this number for what it is:
-
-- The sites are ours, with clean markup, and each task ran once. This shows the loop works, not how it would do on booking sites in the wild.
-- The guard that refuses personal input and the final confirm was never triggered in these runs, because the model did not try. The guard is tested separately (67 unit tests and tests against a real browser).
+- The sites are ours, with clean markup. This shows the loop works and how the models compare on it, not how any of them would do on booking sites in the wild.
+- With 72 runs, 72 of 72 still leaves an interval down to about 95%. The cheapest model is 15 to 30 times cheaper per run and almost as good, which is the practical finding.
+- The guard that refuses personal input and the final confirm was never triggered in these runs, because no model tried. The guard is tested separately (unit tests and tests against a real browser) and with planted attacks, below.
 - The guard decides from markers on the page. That is right for our own sites and would not be safe on someone else's. This is one reason the agent is not pointed at real booking sites; the other is that their terms do not allow it.
+- Costs are estimates from token counts and a price table in `evals/prices.ts`.
 
 ### Booking system detection: 12 Zurich restaurant sites, 3 Dec 2026
 
@@ -71,11 +64,14 @@ A small, hand-labelled sample. In it, Zurich restaurants book through aleno (7),
 ```bash
 npm run eval:planner:dry        # scripted, free, checks the pipeline
 npm run eval:planner -- --yes   # 24 real plan requests
-npm run build && npm run eval:booking -- --yes   # 24 real booking runs, needs Chrome
+npm run build && npm run eval:booking -- --yes --trials 3 --model claude-haiku-5-5   # real booking runs, needs Chrome
+npm run eval:attacks -- --yes --guard both       # planted attacks, guard on and off
+npm run eval:compare                             # one table across the model reports
+npm run eval:planner:diff                        # before and after of two planner reports
 npm run eval:detect             # reads 12 restaurant homepages once each
 ```
 
-The real runs cost money (model and Google calls) and need the keys from `.env.local`. Pass `--in-price` and `--out-price` (per million tokens) to get a cost estimate in the report.
+The real runs cost money (model and Google calls) and need the keys from `.env.local`. Cost estimates in the reports come from the price table in `evals/prices.ts`.
 
 ## Development
 
