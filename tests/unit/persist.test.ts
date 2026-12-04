@@ -60,8 +60,7 @@ describe("plan state persistence", () => {
 
   it("drops a state saved before plans carried a time", () => {
     const storage = memory();
-    const { savedAt: _dropped, ...old } = saved();
-    storage.setItem(PLAN_STATE_KEY, JSON.stringify(old));
+    storage.setItem(PLAN_STATE_KEY, JSON.stringify({ ...saved(), savedAt: undefined }));
     expect(loadPlanState(storage, "q=Sushi&loc=zurich", SAVED_AT)).toBeNull();
   });
 
