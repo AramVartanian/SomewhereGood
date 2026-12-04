@@ -10,7 +10,9 @@ const EVALS_DIR = path.join(process.cwd(), "docs", "evals");
 export function readReports(dir: string = EVALS_DIR): RawReport[] {
   let names: string[];
   try {
-    names = readdirSync(dir).filter((n) => n.endsWith(".json"));
+    names = readdirSync(dir)
+      .filter((n) => n.endsWith(".json"))
+      .sort();
   } catch {
     return [];
   }

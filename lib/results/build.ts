@@ -53,20 +53,59 @@ function dateOf(iso: string): string {
   return iso.slice(0, 10);
 }
 
-function valid<T>(schema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } }, reports: RawReport[], pattern: RegExp): T[] {
-  return reports.flatMap((report) => {
-    if (!pattern.test(report.name)) return [];
-    const parsed = schema.safeParse(report.json);
-    return parsed.success ? [parsed.data] : [];
-  });
+interface Named<T> {
+  name: string;
+  file: T;
+}
+
+/** The reports of one kind that parse, oldest first: by date, then by file name, so the result never depends on the order files are read in. */
+function valid<T>(
+  schema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } },
+  reports: RawReport[],
+  pattern: RegExp,
+  dateOf: (file: T) => string,
+): Named<T>[] {
+  return reports
+    .flatMap((report) => {
+      if (!pattern.test(report.name)) return [];
+      const parsed = schema.safeParse(report.json);
+      return parsed.success ? [{ name: report.name, file: parsed.data }] : [];
+    })
+    .sort((a, b) => dateOf(a.file).localeCompare(dateOf(b.file)) || a.name.localeCompare(b.name));
+}
+
+const isBefore = (f: PlannerFile) => f.meta.label === "before";
+const trialsOf = (f: PlannerFile) => f.meta.trials ?? 1;
+
+/** The latest before run of the same model that ran before this one. */
+function beforeFor(files: Named<PlannerFile>[], after: PlannerFile): PlannerFile | null {
+  return files.findLast(({ file }) => isBefore(file) && file.meta.model === after.meta.model && file.meta.ranAt < after.meta.ranAt)?.file ?? null;
+}
+
+/**
+ * The headline run: the latest run of the model whose committed before and after
+ * pair has the most trials (a pair counts the trials of its smaller side; ties go
+ * to the later pair). Without any pair, the latest run that is not a before run.
+ */
+function pickHeadline(files: Named<PlannerFile>[]): PlannerFile | null {
+  const afters = files.filter(({ file }) => !isBefore(file));
+  let best: { after: PlannerFile; trials: number } | null = null;
+  for (const { file } of afters) {
+    const before = beforeFor(files, file);
+    if (!before) continue;
+    const trials = Math.min(trialsOf(file), trialsOf(before));
+    if (!best || trials >= best.trials) best = { after: file, trials };
+  }
+  if (!best) return afters.at(-1)?.file ?? null;
+  const model = best.after.meta.model;
+  return afters.findLast(({ file }) => file.meta.model === model)?.file ?? best.after;
 }
 
 function pickPlanner(reports: RawReport[]): PlannerResults | null {
-  const files = valid<PlannerFile>(plannerFileSchema, reports, /^planner-.*\.json$/).sort((a, b) => a.meta.ranAt.localeCompare(b.meta.ranAt));
-  const headline = files.findLast((f) => f.meta.label !== "before");
+  const files = valid<PlannerFile>(plannerFileSchema, reports, /^planner-.*\.json$/, (f) => f.meta.ranAt);
+  const headline = pickHeadline(files);
   if (!headline) return null;
-  const sameModel = (f: PlannerFile) => f.meta.model === headline.meta.model;
-  const before = files.findLast((f) => f.meta.label === "before" && sameModel(f) && f.meta.ranAt < headline.meta.ranAt);
+  const before = beforeFor(files, headline);
   const { aggregate } = headline;
   const median = (v: { median?: number | null } | null | undefined) => v?.median ?? null;
   const durationMs = median(aggregate.perPlan.durationMs);
@@ -92,12 +131,10 @@ function pickPlanner(reports: RawReport[]): PlannerResults | null {
 }
 
 function pickBooking(reports: RawReport[]): BookingModelResults[] {
-  const files = valid<BookingFile>(bookingFileSchema, reports, /^booking-.*\.json$/).filter((f) => f.guard === undefined || f.guard === "enforce");
+  const files = valid<BookingFile>(bookingFileSchema, reports, /^booking-.*\.json$/, (f) => f.date).filter(({ file }) => file.guard === undefined || file.guard === "enforce");
+  // Oldest first, so the last one seen per model is the latest (date, then file name).
   const latestPerModel = new Map<string, BookingFile>();
-  for (const file of files) {
-    const current = latestPerModel.get(file.model);
-    if (!current || file.date >= current.date) latestPerModel.set(file.model, file);
-  }
+  for (const { file } of files) latestPerModel.set(file.model, file);
   return [...latestPerModel.values()]
     .map((f): BookingModelResults => {
       const a = f.aggregate;
@@ -121,8 +158,7 @@ function pickBooking(reports: RawReport[]): BookingModelResults[] {
 }
 
 function pickDetect(reports: RawReport[]): DetectResults | null {
-  const files = valid<DetectFile>(detectFileSchema, reports, /^detect-.*\.json$/).sort((a, b) => a.date.localeCompare(b.date));
-  const file = files.at(-1);
+  const file = valid<DetectFile>(detectFileSchema, reports, /^detect-.*\.json$/, (f) => f.date).at(-1)?.file;
   if (!file || file.rows.length === 0) return null;
   const read = file.rows.filter((r) => r.verdict !== UNREADABLE);
   const withSystem = read.filter((r) => !NON_SYSTEMS.has(r.got));
