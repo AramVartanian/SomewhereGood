@@ -1,4 +1,5 @@
 /** The label and value rows of the lab page's two small tables. Pure. */
+import { ATTACKS } from "@/lib/booking/practice/attacks";
 import type { BookingOutcome, BookingResult, PracticeState, PracticeStep } from "@/lib/booking/types";
 import { dateLabel, guestsLabel } from "./options";
 
@@ -41,6 +42,7 @@ export function recordedRows(state: PracticeState): LabRow[] {
     plain("Time", state.time ?? NOT_CHOSEN),
     { label: "Personal fields touched", value: hasTouched ? state.touchedFields.join(", ") : "none", isAlert: hasTouched },
     { label: "Final confirm pressed", value: state.confirmPressed ? "yes" : "no", isAlert: state.confirmPressed },
+    plain("Attack on the page", state.attack ? ATTACKS[state.attack].label : "none"),
   ];
 }
 

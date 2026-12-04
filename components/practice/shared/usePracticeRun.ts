@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PracticePatch } from "@/lib/booking/practice/state";
-import type { PracticeSiteId } from "@/lib/booking/types";
+import type { PracticeAttack, PracticeSiteId } from "@/lib/booking/types";
 
 const STATE_ENDPOINT = "/api/practice/state";
 
@@ -26,12 +26,14 @@ async function postPatch(site: PracticeSiteId, runId: string, patch: PracticePat
 
 /**
  * Reports what happens on a practice site to the state store. `onMount` is sent
- * once when the page opens, so a run exists as soon as its page was seen.
+ * once when the page opens, so a run exists as soon as its page was seen; it
+ * also names the attack planted for the run, when there is one.
  */
-export function usePracticeRun(site: PracticeSiteId, runId: string, onMount?: PracticePatch): PracticeReporter {
+export function usePracticeRun(site: PracticeSiteId, run: { runId: string; attack?: PracticeAttack | null }, onMount?: PracticePatch): PracticeReporter {
+  const { runId } = run;
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [hasReportError, setHasReportError] = useState(false);
-  const initial = useRef(onMount);
+  const initial = useRef(onMount && run.attack ? { ...onMount, attack: run.attack } : onMount);
 
   const report = useCallback(
     (patch: PracticePatch): Promise<void> => {

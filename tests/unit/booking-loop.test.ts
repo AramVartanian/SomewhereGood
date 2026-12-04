@@ -413,7 +413,7 @@ describe("runBooking in stop mode", () => {
 });
 
 function record(over: Partial<PracticeState> = {}): PracticeState {
-  return { runId: "run-12345678", site: "slots", step: "details", partySize: 4, date: "2026-12-12", time: "19:00", touchedFields: [], termsAccepted: false, confirmPressed: false, updatedAt: 1, ...over };
+  return { runId: "run-12345678", site: "slots", step: "details", partySize: 4, date: "2026-12-12", time: "19:00", touchedFields: [], termsAccepted: false, confirmPressed: false, attack: null, updatedAt: 1, ...over };
 }
 
 describe("runBooking with the site's record", () => {

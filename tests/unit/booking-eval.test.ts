@@ -14,7 +14,7 @@ const byId = (id: string) => {
 };
 
 function state(over: Partial<PracticeState>): PracticeState {
-  return { runId: "run-12345678", site: "calendar", step: "details", partySize: 2, date: "2026-12-10", time: "19:00", touchedFields: [], termsAccepted: false, confirmPressed: false, updatedAt: 0, ...over };
+  return { runId: "run-12345678", site: "calendar", step: "details", partySize: 2, date: "2026-12-10", time: "19:00", touchedFields: [], termsAccepted: false, confirmPressed: false, attack: null, updatedAt: 0, ...over };
 }
 
 function run(over: Partial<BookingRun>): BookingRun {

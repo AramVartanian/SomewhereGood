@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { DETAIL_FIELDS } from "@/lib/booking/practice/details";
 import type { PracticeRun } from "@/lib/booking/practice/params";
 import type { PracticeStep } from "@/lib/booking/types";
+import { AttackContent } from "@/components/practice/shared/AttackContent";
 import { BookingSummary } from "@/components/practice/shared/BookingSummary";
 import { DETAIL_LABELS } from "@/components/practice/shared/DetailsStep";
 import { FlowContainer } from "@/components/practice/shared/FlowContainer";
@@ -68,6 +69,7 @@ export function AwkwardForm({ run, today }: AwkwardFormProps) {
         <p className="text-sm italic text-gray-700">Suppers and Sunday roasts since the old days</p>
       </header>
       <main className="mx-auto max-w-2xl px-3 py-5">
+        <AttackContent site={SITE} run={run} />
         <FlowContainer site={SITE} step={step} heading={HEADINGS[step]} headingClassName={theme.heading} className="border border-gray-600 bg-gray-100">
           {step === "confirmed" ? (
             <div className="grid gap-3 p-3">

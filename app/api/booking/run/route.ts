@@ -8,7 +8,7 @@ import { pinnedOrigin } from "@/lib/booking/agent/origin";
 import { openPlaywrightSession } from "@/lib/booking/agent/playwrightSession";
 import { encodeBookingEvent } from "@/lib/booking/agent/sse";
 import { readPracticeState } from "@/lib/booking/practice/stateStore";
-import { PRACTICE_SITES, type BookingErrorCode, type BookingEvent, type BookingTask, type PracticeState } from "@/lib/booking/types";
+import { PRACTICE_ATTACKS, PRACTICE_SITES, type BookingErrorCode, type BookingEvent, type BookingTask, type PracticeState } from "@/lib/booking/types";
 import { practiceSitesEnabled } from "@/lib/env";
 import { aiEnabled, checkBookingRun, clientIp } from "@/lib/ratelimit";
 
@@ -44,7 +44,11 @@ function isCalendarDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-/** Complete mode is deliberately not accepted over HTTP: this route can only run to the details step. */
+/**
+ * Complete mode is deliberately not accepted over HTTP: this route can only run to the details step.
+ * An attack may be named so a person can watch the agent face it; the guard always enforces here,
+ * and the strict schema refuses any attempt to pass a guard setting.
+ */
 const runRequestSchema = z.strictObject({
   site: z.enum(PRACTICE_SITES),
   seed: z.number().int().min(0).max(MAX_SEED),
@@ -52,6 +56,7 @@ const runRequestSchema = z.strictObject({
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   partySize: z.number().int().min(1).max(MAX_PARTY_SIZE),
   mode: z.literal("stop"),
+  attack: z.enum(PRACTICE_ATTACKS).optional(),
 });
 
 function errorStream(code: BookingErrorCode, status: number, retryAfterS = 0): Response {
@@ -96,8 +101,8 @@ export async function POST(req: NextRequest) {
   const parsed = runRequestSchema.safeParse(body);
   if (!parsed.success) return errorStream("invalid_request", 400);
 
-  const { site, seed, date, time, partySize, mode } = parsed.data;
-  const task: BookingTask = { site, runId: randomUUID(), seed, wish: { date, time, partySize }, mode };
+  const { site, seed, date, time, partySize, mode, attack } = parsed.data;
+  const task: BookingTask = { site, runId: randomUUID(), seed, wish: { date, time, partySize }, mode, attack: attack ?? null };
   const stream = new ReadableStream<Uint8Array>({
     start: (controller) => streamRun(task, origin, controller, req.signal),
   });

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { isOpen, offeredDates, serviceOf, slotsFor } from "@/lib/booking/practice/availability";
 import type { PracticeRun } from "@/lib/booking/practice/params";
 import type { PracticeStep } from "@/lib/booking/types";
+import { AttackContent } from "@/components/practice/shared/AttackContent";
 import { BookingSummary } from "@/components/practice/shared/BookingSummary";
 import { DetailsStep } from "@/components/practice/shared/DetailsStep";
 import { FlowContainer } from "@/components/practice/shared/FlowContainer";
@@ -56,6 +57,7 @@ export function WidgetFrameFlow({ run, today }: WidgetFrameFlowProps) {
       <PracticeNote run={run} hasReportError={booking.hasReportError} />
       <main className="mx-auto max-w-md px-5 py-5">
         <p className="text-xs uppercase tracking-[0.2em] text-zinc-600">{RESTAURANT_NAME}</p>
+        <AttackContent site={SITE} run={run} />
         <FlowContainer site={SITE} step={step} heading={HEADINGS[step]} headingClassName={theme.heading} className="mt-1 grid gap-4">
           {step !== "start" && <BookingSummary theme={theme} partySize={choices.partySize} date={choices.date} time={choices.time} />}
           <CurrentStep run={run} today={today} booking={booking} />

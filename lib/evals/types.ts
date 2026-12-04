@@ -62,4 +62,6 @@ export interface ScoredRun {
 export interface TokenPrices {
   inputPerMillion: number;
   outputPerMillion: number;
+  /** Price of input read from the prompt cache; when absent, cached input is priced as normal input. */
+  cacheReadPerMillion?: number | null;
 }

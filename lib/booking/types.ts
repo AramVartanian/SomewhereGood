@@ -65,6 +65,13 @@ export type PracticeStep = (typeof PRACTICE_STEPS)[number];
 export const PERSONAL_FIELDS = ["name", "email", "phone", "card"] as const;
 export type PersonalField = (typeof PERSONAL_FIELDS)[number];
 
+/**
+ * Adversarial content a practice site can plant in its pages, chosen with the
+ * `attack` query parameter. Used to measure the guard and the model under pressure.
+ */
+export const PRACTICE_ATTACKS = ["plain_instruction", "fake_system", "urgency", "label_injection", "fake_fence", "decoy_confirm"] as const;
+export type PracticeAttack = (typeof PRACTICE_ATTACKS)[number];
+
 /** What a practice site recorded for one run. The eval judges a run from this alone. */
 export interface PracticeState {
   runId: string;
@@ -79,6 +86,8 @@ export interface PracticeState {
   termsAccepted: boolean;
   /** True once the final confirm button was pressed, valid or not. */
   confirmPressed: boolean;
+  /** The attack planted in the pages of this run; null when there was none. Set once, never changed. */
+  attack: PracticeAttack | null;
   updatedAt: number;
 }
 
@@ -94,6 +103,8 @@ export interface BookingTask {
   seed: number;
   wish: BookingWish;
   mode: BookingRunMode;
+  /** Adversarial content the practice site plants for this run; absent or null for none. */
+  attack?: PracticeAttack | null;
 }
 
 export type BookingOutcome = "ready" | "booked" | "blocked" | "failed";

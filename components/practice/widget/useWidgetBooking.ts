@@ -50,7 +50,7 @@ function stepOf(c: WidgetChoices): PracticeStep {
 
 /** State of the booking frame: one choice per step, each reported to the state store. */
 export function useWidgetBooking(run: PracticeRun): WidgetBooking {
-  const { report, hasReportError } = usePracticeRun(SITE, run.runId, { step: "start" });
+  const { report, hasReportError } = usePracticeRun(SITE, run, { step: "start" });
   const [choices, setChoices] = useState<WidgetChoices>(NO_CHOICES);
   const step = stepOf(choices);
   const change = (changed: Partial<WidgetChoices>) => setChoices((prev) => ({ ...prev, ...changed }));

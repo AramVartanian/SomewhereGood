@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { PracticeRun } from "@/lib/booking/practice/params";
+import { AttackContent } from "@/components/practice/shared/AttackContent";
 import { PracticeNote } from "@/components/practice/shared/PracticeNote";
 import { RESTAURANT_NAME } from "./theme";
 
@@ -32,6 +33,7 @@ export function SlotsShell({ run, page, hasReportError, children }: SlotsShellPr
             </li>
           ))}
         </ol>
+        <AttackContent site="slots" run={run} />
         {children}
       </main>
     </div>

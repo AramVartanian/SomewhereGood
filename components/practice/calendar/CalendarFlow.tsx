@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { serviceOf, slotsFor } from "@/lib/booking/practice/availability";
 import type { PracticeRun } from "@/lib/booking/practice/params";
 import type { PracticeStep } from "@/lib/booking/types";
+import { AttackContent } from "@/components/practice/shared/AttackContent";
 import { BookingSummary } from "@/components/practice/shared/BookingSummary";
 import { DetailsStep } from "@/components/practice/shared/DetailsStep";
 import { FlowContainer } from "@/components/practice/shared/FlowContainer";
@@ -80,6 +81,7 @@ export function CalendarFlow({ run, today }: CalendarFlowProps) {
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-4 py-6">
+        <AttackContent site={SITE} run={run} />
         <FlowContainer site={SITE} step={step} heading={HEADINGS[step]} headingClassName={theme.heading} className="grid gap-6">
           {choices.isConfirmed ? (
             <div className="grid gap-3">

@@ -40,7 +40,7 @@ function shownErrors(seed: number, today: string, booking: AwkwardBooking, onCon
 /** State of the awkward site's one long form, with a report to the state store on every change. */
 export function useAwkwardBooking(run: PracticeRun, today: string): AwkwardFormState {
   const { seed } = run;
-  const { report, hasReportError } = usePracticeRun(SITE, run.runId, { step: "party" });
+  const { report, hasReportError } = usePracticeRun(SITE, run, { step: "party" });
   const [booking, setBooking] = useState<AwkwardBooking>(EMPTY_BOOKING);
   const [confirmErrors, setConfirmErrors] = useState<AwkwardErrors>({});
   const [card, setCard] = useState("");
