@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { track } from "@/lib/analytics";
 import type { PlanContext, PlanRequestBody } from "@/lib/plan/types";
 import { browserStorage, readPlanRequest } from "@/lib/plan/url";
+import { extractContext, hasExtracted, mergeExtracted } from "@/lib/plan/extract";
 import { usePlanStream } from "@/lib/plan/usePlanStream";
 import { useIsClient } from "@/lib/useIsClient";
 import { ThinkingScreen } from "@/components/thinking/ThinkingScreen";
@@ -45,11 +46,16 @@ export function PlanView() {
       const base = initial.current;
       if (!base || !current) return;
       track("refine", { searchId: current.searchId, kind: nextContext ? "settings" : display === request ? "chat" : "action" });
+      const settings = nextContext ?? context ?? base.context;
+      // A typed chat message that names a day, size or amount updates the settings row first.
+      const typed = !nextContext && display === request ? extractContext(request, new Date()) : {};
+      const merged = hasExtracted(typed) ? mergeExtracted(settings, typed) : settings;
+      if (merged !== settings) setContext(merged);
       void run(
         {
           request,
           location: base.location,
-          context: nextContext ?? context ?? base.context,
+          context: merged,
           previousSearchId: current.searchId,
           pinnedPlaceIds: [...pinned],
         },
@@ -84,7 +90,7 @@ export function PlanView() {
       />
     );
   }
-  if (state.phase === "thinking") return <ThinkingScreen request={request} steps={state.steps} needs={state.needs} />;
+  if (state.phase === "thinking") return <ThinkingScreen request={request} steps={state.steps} needs={state.needs} context={context} />;
 
   return (
     <ResultsCanvas

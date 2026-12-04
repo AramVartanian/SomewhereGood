@@ -1,7 +1,8 @@
 "use client";
 
 import { CalendarDays, Minus, Plus, Users, Wallet } from "lucide-react";
-import { BUDGET_OPTIONS, labelOf, WHEN_OPTIONS, WHO_OPTIONS } from "@/lib/plan/options";
+import { useState } from "react";
+import { BUDGET_OPTIONS, labelOf, whenLabel, whenOptions, whenTileValue, WHO_OPTIONS } from "@/lib/plan/options";
 import type { PlanContext } from "@/lib/plan/types";
 import type { CityId } from "@/lib/plan/cities";
 import { CityPicker } from "./CityPicker";
@@ -47,6 +48,7 @@ function SizeStepper({ value, onChange }: { value: number | null; onChange: (v: 
 
 /** The first row of the search card: where, who, when and budget. */
 export function SearchFields({ city, context, onCity, onContext }: SearchFieldsProps) {
+  const [now] = useState(() => new Date());
   const set = <K extends keyof PlanContext>(key: K, value: PlanContext[K]) => onContext({ ...context, [key]: value });
   const cell = "border-line [&:nth-child(odd)]:border-r sm:border-r sm:last:border-r-0 [&:nth-child(-n+2)]:border-b sm:[&:nth-child(-n+2)]:border-b-0";
 
@@ -61,12 +63,12 @@ export function SearchFields({ city, context, onCity, onContext }: SearchFieldsP
           </>
         )}
       </SelectField>
-      <SelectField label="When" icon={CalendarDays} value={labelOf(WHEN_OPTIONS, context.when)} placeholder="Any time" ariaLabel="When" panelLabel="When" className={cell}>
+      <SelectField label="When" icon={CalendarDays} value={whenLabel(context.when)} placeholder="Any time" ariaLabel="When" panelLabel="When" className={cell}>
         {(close) => (
           <OptionList
             label="When"
-            options={WHEN_OPTIONS}
-            value={context.when}
+            options={whenOptions(now)}
+            value={whenTileValue(context.when, now)}
             onPick={(v) => {
               set("when", v);
               close();
@@ -81,7 +83,7 @@ export function SearchFields({ city, context, onCity, onContext }: SearchFieldsP
             options={BUDGET_OPTIONS}
             value={context.budget}
             onPick={(v) => {
-              set("budget", v);
+              onContext({ ...context, budget: v, budgetChf: null });
               close();
             }}
           />
