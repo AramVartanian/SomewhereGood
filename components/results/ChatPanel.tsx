@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowUp, ChevronDown, ChevronUp, Plus, ThumbsDown, ThumbsUp, TramFront, Umbrella } from "lucide-react";
 import { track } from "@/lib/analytics";
+import { trackChatBarHeight } from "@/lib/chatBarHeight";
 import { offerRainSwitch, RAIN_SWITCH } from "@/lib/plan/rain";
 import type { ChatMessage, StepView } from "@/lib/plan/state";
 import type { SendKind } from "@/lib/plan/typedContext";
@@ -217,16 +218,7 @@ function useChatBarHeight(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const root = document.documentElement;
-    const sync = () => root.style.setProperty("--chat-bar-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
-    sync();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
-    observer?.observe(el);
-    // The height is set either way, so it is removed either way when the bar goes.
-    return () => {
-      observer?.disconnect();
-      root.style.removeProperty("--chat-bar-h");
-    };
+    return trackChatBarHeight(el, document.documentElement, typeof ResizeObserver === "undefined" ? undefined : ResizeObserver);
   }, [ref]);
 }
 
