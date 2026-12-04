@@ -86,7 +86,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
   return (
     <>
       <div className={`${PAGE_CONTAINER} gap-6 pt-6 lg:grid lg:grid-cols-2 lg:items-start xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,0.9fr)]`}>
-        {isWide && <ChatPanel variant="sidebar" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} />}
+        {isWide && <ChatPanel variant="sidebar" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} plan={plan} />}
 
         <main className={`min-w-0 pb-56 xl:pb-10 ${busy ? "opacity-60 transition-opacity" : ""}`} aria-busy={busy}>
           <div>
@@ -193,7 +193,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
         </div>
       )}
 
-      {!isWide && <ChatPanel variant="sheet" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} />}
+      {!isWide && <ChatPanel variant="sheet" messages={state.chat} steps={state.steps} busy={busy} onSend={onSend} onFeedback={onFeedback} plan={plan} />}
     </>
   );
 }
