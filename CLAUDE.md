@@ -12,8 +12,12 @@ AI planning concierge for people in Zurich hosting friends and family. Free AI p
 Next.js App Router, TypeScript, Tailwind, Anthropic SDK (tool use), Google Places API (New), Google Maps JS (`@vis.gl/react-google-maps`), Neon Postgres + Drizzle, Upstash Redis, Vercel.
 
 ## Env vars
-- `ANTHROPIC_API_KEY`
+- `AI_PROVIDER` (`anthropic` by default, or `nebius`: one switch for every model call, planner and booking agent)
+- `ANTHROPIC_API_KEY` (needed when the provider is `anthropic`)
 - `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`)
+- `NEBIUS_API_KEY` (needed when the provider is `nebius`)
+- `NEBIUS_MODEL` (default `moonshotai/Kimi-K2.5`; any Nebius Token Factory model with function calling)
+- `NEBIUS_BASE_URL` (default `https://api.tokenfactory.nebius.com/v1/`)
 - `GOOGLE_MAPS_SERVER_KEY` (Places, server only, never sent to the client)
 - `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` (Maps JS only, restricted by HTTP referrer)
 - `NEXT_PUBLIC_GOOGLE_MAP_ID` (Map ID from Google Cloud, needed for the numbered map pins)

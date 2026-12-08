@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { ModelApiError } from "@/lib/ai/errors";
 import { describe, expect, it, vi } from "vitest";
 import type { ModelTurn } from "@/lib/agent/loop";
 import type { ActionResult, BrowserSession, PageSnapshot, SnapshotElement } from "@/lib/booking/agent/browser";
@@ -283,6 +284,18 @@ describe("runBooking in stop mode", () => {
 
     await expect(run).rejects.toMatchObject({ code: "ai_unavailable" });
     expect(session.closed).toBe(1);
+  });
+
+  it("maps Nebius API errors: 429 to rate_limited, others to ai_unavailable", async () => {
+    const limited: ModelTurn = async () => {
+      throw new ModelApiError("Nebius API error 429", 429);
+    };
+    const down: ModelTurn = async () => {
+      throw new ModelApiError("Nebius API error 500", 500);
+    };
+
+    await expect(runBooking(task(), collect().emit, deps(limited, fakeSession()), signal)).rejects.toMatchObject({ code: "rate_limited" });
+    await expect(runBooking(task(), collect().emit, deps(down, fakeSession()), signal)).rejects.toMatchObject({ code: "ai_unavailable" });
   });
 
   it("maps a missing browser, a rate limit and an unknown error to their codes", async () => {

@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { ModelTurn } from "@/lib/agent/loop";
+import { nebiusTurn } from "@/lib/ai/nebius";
 import { serverEnv } from "@/lib/env";
 import { BOOKING_SYSTEM_PROMPT } from "./prompt";
 import { BOOKING_TOOL_DEFINITIONS } from "./tools";
@@ -24,11 +25,8 @@ function getClient(): Anthropic {
  * planner's. The system block and the last tool carry cache breakpoints; the
  * top-level cache_control also caches the growing conversation, which is
  * resent with every page outline.
- * `modelOverride` lets an evaluation compare models without touching the
- * environment; everything else uses the configured model.
  */
-export function bookingTurn(modelOverride?: string): ModelTurn {
-  const model = modelOverride ?? serverEnv().ANTHROPIC_MODEL;
+function claudeBookingTurn(model: string): ModelTurn {
   const fallback = model.startsWith(NO_FALLBACK_PREFIX) ? {} : { betas: [FALLBACK_BETA], fallbacks: "default" as const };
   return async (messages, hooks, signal) => {
     const stream = getClient().beta.messages.stream(
@@ -56,4 +54,24 @@ export function bookingTurn(modelOverride?: string): ModelTurn {
     });
     return stream.finalMessage();
   };
+}
+
+/**
+ * The booking agent's model call, from the provider AI_PROVIDER names (Claude by
+ * default, or Nebius Token Factory). `modelOverride` lets an evaluation compare
+ * models without touching the environment; everything else uses the configured model.
+ */
+export function bookingTurn(modelOverride?: string): ModelTurn {
+  const env = serverEnv();
+  if (env.AI_PROVIDER === "nebius") {
+    return nebiusTurn({
+      apiKey: env.NEBIUS_API_KEY ?? "",
+      baseUrl: env.NEBIUS_BASE_URL,
+      model: modelOverride ?? env.NEBIUS_MODEL,
+      system: BOOKING_SYSTEM_PROMPT,
+      tools: BOOKING_TOOL_DEFINITIONS,
+      maxTokens: MAX_OUTPUT_TOKENS,
+    });
+  }
+  return claudeBookingTurn(modelOverride ?? env.ANTHROPIC_MODEL);
 }

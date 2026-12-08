@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { isRateLimited, ModelApiError } from "@/lib/ai/errors";
 import type { ModelTurn, TurnHooks } from "@/lib/agent/loop";
 import { settledState, type Sleep } from "@/lib/booking/practice/settle";
 import type { BookingErrorCode, BookingEvent, BookingResult, BookingTask, BookingWish, PracticeState } from "@/lib/booking/types";
@@ -291,6 +292,8 @@ function mapError(error: unknown, stats: RunStats): BookingFailure {
   if (error instanceof Anthropic.APIUserAbortError) return new BookingFailure("timeout", "Request aborted", stats);
   if (error instanceof Anthropic.RateLimitError) return new BookingFailure("rate_limited", "Model API rate limit", stats);
   if (error instanceof Anthropic.APIError) return new BookingFailure("ai_unavailable", `Model API error ${error.status ?? ""}`.trim(), stats);
+  if (isRateLimited(error)) return new BookingFailure("rate_limited", "Model API rate limit", stats);
+  if (error instanceof ModelApiError) return new BookingFailure("ai_unavailable", error.message, stats);
   if (error instanceof Error && error.name === BROWSER_ERROR_NAME) return new BookingFailure("browser_unavailable", error.message, stats);
   if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return new BookingFailure("timeout", error.message, stats);
   return new BookingFailure("internal", error instanceof Error ? error.message : "Unknown error", stats);

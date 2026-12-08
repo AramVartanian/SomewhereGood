@@ -5,6 +5,7 @@ import { PlacesError, type LatLng, type PlaceRecord, type PlaceSummary, type Res
 import { cityById } from "@/lib/plan/cities";
 import { localDay, plannedJsDay, weekdayName, type ValidPlanRequest } from "@/lib/plan/request";
 import type { Plan, PlanErrorCode, PlanEvent } from "@/lib/plan/types";
+import { isAbortError, ModelApiError } from "@/lib/ai/errors";
 import { walkHints } from "./distances";
 import { cleanText, leaksInternals } from "./guard";
 import { buildUserMessage, NUDGE_MESSAGE } from "./prompt";
@@ -185,6 +186,8 @@ function mapError(error: unknown): PlanFailure {
   if (error instanceof PlacesError) return new PlanFailure(error.status === 404 ? "location_not_found" : "places_unavailable", error.message);
   if (error instanceof Anthropic.APIUserAbortError) return new PlanFailure("timeout", "Request aborted");
   if (error instanceof Anthropic.APIError) return new PlanFailure("ai_unavailable", `Claude API error ${error.status ?? ""}`.trim());
+  if (error instanceof ModelApiError) return new PlanFailure("ai_unavailable", error.message);
+  if (isAbortError(error)) return new PlanFailure("timeout", "Request aborted");
   if (error instanceof Error && error.name === "TimeoutError") return new PlanFailure("timeout", error.message);
   return new PlanFailure("internal", error instanceof Error ? error.message : "Unknown error");
 }

@@ -38,7 +38,7 @@ Read `docs/tripadvisor-teardown.md` first: the UX model is TripAdvisor's "Plan w
 
 - **Next.js (App Router) + TypeScript + Tailwind**, deployed on **Vercel**.
 - `POST /api/plan`: streams events (SSE or AI SDK stream) to the client.
-- **Claude API** (Anthropic SDK) with tool use. Model from env `ANTHROPIC_MODEL`, default `claude-sonnet-5-5`.
+- **Claude API** (Anthropic SDK) with tool use. Model from env `ANTHROPIC_MODEL`, default `claude-sonnet-5-5`. `AI_PROVIDER=nebius` sends every model call to Nebius Token Factory instead (OpenAI-compatible API, `NEBIUS_MODEL`), through `lib/ai/`.
 - **Google Places API (New)**, server-side only.
 - **Map**: Google Maps JavaScript API via `@vis.gl/react-google-maps` with a separate browser key restricted by HTTP referrer.
 - **DB**: Postgres (Neon via Vercel Marketplace) with Drizzle. Tables below.
