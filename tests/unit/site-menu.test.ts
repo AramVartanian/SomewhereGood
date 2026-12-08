@@ -36,20 +36,23 @@ describe("site menu", () => {
 });
 
 describe("feedbackToShow", () => {
-  const real: Feedback[] = [{ name: "Anna", age: 34, quote: "Easy." }];
+  it("shows real quotes once there are some", () => {
+    const real: Feedback[] = [{ name: "Anna", age: 34, quote: "Easy." }];
 
-  it("shows real feedback everywhere", () => {
-    expect(feedbackToShow(real, { isProduction: true })).toEqual({ entries: real, isExample: false });
+    expect(feedbackToShow(real)).toEqual({ kind: "quotes", entries: real });
   });
 
-  it("shows nothing on production while there is no real feedback", () => {
-    expect(feedbackToShow([], { isProduction: true })).toEqual({ entries: [], isExample: false });
+  it("shows four planned-day notes, not quotes, while there is no real feedback", () => {
+    const shown = feedbackToShow([]);
+
+    expect(shown.kind).toBe("moments");
+    expect(shown.entries).toHaveLength(4);
   });
 
-  it("shows labelled example cards on test links while there is no real feedback", () => {
-    const shown = feedbackToShow([], { isProduction: false });
+  it("keeps the planned-day notes free of long dashes", () => {
+    const shown = feedbackToShow([]);
+    if (shown.kind !== "moments") throw new Error("expected moments");
 
-    expect(shown.isExample).toBe(true);
-    expect(shown.entries.length).toBeGreaterThanOrEqual(3);
+    for (const m of shown.entries) expect(`${m.label} ${m.text}`).not.toMatch(/\u2014/);
   });
 });

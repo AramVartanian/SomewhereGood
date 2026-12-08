@@ -1,4 +1,5 @@
 export interface Feedback {
+  /** A real guest's name. */
   name: string;
   age: number | null;
   quote: string;
@@ -10,23 +11,24 @@ export interface Feedback {
  */
 export const FEEDBACK: readonly Feedback[] = [];
 
-/** Layout stand-ins for test links, shown with an "Example" label and obviously placeholder text. */
-const EXAMPLES: readonly Feedback[] = [
-  { name: "Guest name", age: null, quote: "A short quote from a guest about their plan goes here." },
-  { name: "Guest name", age: null, quote: "A second guest quote, one or two sentences long." },
-  { name: "Guest name", age: null, quote: "A third guest quote about the places or the day." },
-];
-
-export interface FeedbackShown {
-  entries: readonly Feedback[];
-  isExample: boolean;
+export interface Moment {
+  /** The kind of visit, shown as the note's label. */
+  label: string;
+  /** What a plan for it looks like, in our words, not a customer's. */
+  text: string;
 }
 
-/**
- * Real feedback when there is some. Until then, test links show labelled examples
- * so the layout can be judged, and production shows nothing.
- */
-export function feedbackToShow(real: readonly Feedback[], { isProduction }: { isProduction: boolean }): FeedbackShown {
-  if (real.length > 0) return { entries: real, isExample: false };
-  return isProduction ? { entries: [], isExample: false } : { entries: EXAMPLES, isExample: true };
+/** Until there are real quotes, the notes show the kinds of days people plan here. */
+const MOMENTS: readonly Moment[] = [
+  { label: "Parents in town", text: "Four evenings planned, each one close to the hotel. Fondue on the last night." },
+  { label: "Group of six", text: "CHF 50 each, short walks, one table that takes six. Ready to send to the group." },
+  { label: "Rainy Saturday", text: "Indoor spots the kids will like, and a warm lunch in between." },
+  { label: "Old friends", text: "Drinks, dinner and a late bar, all a few minutes apart." },
+];
+
+export type FeedbackShown = { kind: "quotes"; entries: readonly Feedback[] } | { kind: "moments"; entries: readonly Moment[] };
+
+/** Real quotes when there are some; otherwise the planned-day notes, which make no claim about any guest. */
+export function feedbackToShow(real: readonly Feedback[]): FeedbackShown {
+  return real.length > 0 ? { kind: "quotes", entries: real } : { kind: "moments", entries: MOMENTS };
 }

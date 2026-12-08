@@ -68,10 +68,41 @@ test.describe("about and help", () => {
 });
 
 test.describe("customer feedback", () => {
-  test("shows example cards, labelled as examples, while there is no real feedback", async ({ page }) => {
+  test("shows four pinned planned-day notes, with no quotes or labels claiming to be guests", async ({ page }) => {
     await page.goto("/");
-    const section = page.getByRole("region", { name: "What guests say" });
-    await expect(section).toBeVisible();
-    await expect(section.getByText("Example", { exact: true }).first()).toBeVisible();
+    const section = page.getByRole("region", { name: "Days people plan here" });
+    await expect(section.getByRole("listitem")).toHaveCount(4);
+    await expect(section.getByText("Parents in town")).toBeVisible();
+    await expect(section.getByText("Example", { exact: true })).toHaveCount(0);
+    await expect(section.locator("blockquote")).toHaveCount(0);
+  });
+
+  test("the notes sit beside the title on a wide screen", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones show the notes in a row below");
+    await page.setViewportSize({ width: 1130, height: 900 });
+    await page.goto("/");
+    // The heading is a full-width block; measure the words themselves.
+    const title = await page.getByRole("heading", { level: 1 }).evaluate((h) => {
+      const range = document.createRange();
+      range.selectNodeContents(h);
+      const r = range.getBoundingClientRect();
+      return { x: r.x, width: r.width };
+    });
+    const notes = page.getByRole("region", { name: "Days people plan here" }).getByRole("listitem");
+    const first = await notes.nth(0).boundingBox();
+    const last = await notes.nth(3).boundingBox();
+    expect(title && first && last).toBeTruthy();
+    expect(first!.x + first!.width).toBeLessThanOrEqual(title!.x + 10);
+    expect(last!.x).toBeGreaterThanOrEqual(title!.x + title!.width - 10);
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
+    expect(scrollWidth).toBe(clientWidth);
+  });
+
+  test("does not make the phone page scroll sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Days people plan here" })).toBeVisible();
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
+    expect(scrollWidth).toBe(clientWidth);
   });
 });

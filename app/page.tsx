@@ -15,7 +15,7 @@ const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 
 export default function Home() {
   return (
-    <main className="group/main mx-auto max-w-[960px] px-5 pb-20 pt-10 text-center sm:pt-16">
+    <main className="group/main relative mx-auto max-w-[960px] px-5 pb-20 pt-10 text-center sm:pt-16">
       <h1 className="animate-rise font-serif text-[clamp(52px,11vw,112px)] font-semibold leading-[0.92] tracking-[-1.5px] text-red" style={delay(0)}>
         Somewhere
         <br />
@@ -52,7 +52,7 @@ export default function Home() {
         </ol>
       </section>
 
-      <GuestFeedback shown={feedbackToShow(FEEDBACK, { isProduction: process.env.VERCEL_ENV === "production" })} />
+      <GuestFeedback shown={feedbackToShow(FEEDBACK)} />
     </main>
   );
 }
