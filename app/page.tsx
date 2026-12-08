@@ -1,5 +1,8 @@
 import type { CSSProperties } from "react";
+import Link from "next/link";
+import { GuestFeedback } from "@/components/landing/GuestFeedback";
 import { OccasionCard } from "@/components/landing/OccasionCard";
+import { FEEDBACK, feedbackToShow } from "@/lib/feedback";
 
 const STEPS = [
   { title: "Say the occasion", text: "In your own words." },
@@ -22,7 +25,10 @@ export default function Home() {
         Your people <em className="px-[0.1em] align-[-0.1em] text-[1.5em] italic">&amp;</em> the perfect plan.
       </p>
       <p className="animate-rise mx-auto mb-10 mt-5 max-w-[520px] text-base text-muted" style={delay(160)}>
-        Tell us what is happening and we plan it with real places from Google Maps.
+        Tell us what is happening and we plan it with real places from Google Maps.{" "}
+        <Link href="/about" className="whitespace-nowrap text-red underline underline-offset-2">
+          Find out more
+        </Link>
       </p>
 
       <div className="animate-rise relative z-10" style={delay(240)}>
@@ -45,6 +51,8 @@ export default function Home() {
           ))}
         </ol>
       </section>
+
+      <GuestFeedback shown={feedbackToShow(FEEDBACK, { isProduction: process.env.VERCEL_ENV === "production" })} />
     </main>
   );
 }
