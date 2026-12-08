@@ -52,7 +52,7 @@ export default function Home() {
         </ol>
       </section>
 
-      <GuestFeedback shown={feedbackToShow(FEEDBACK)} />
+      <GuestFeedback shown={feedbackToShow(FEEDBACK, { isProduction: process.env.VERCEL_ENV === "production" })} />
     </main>
   );
 }

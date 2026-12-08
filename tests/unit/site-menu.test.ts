@@ -36,23 +36,31 @@ describe("site menu", () => {
 });
 
 describe("feedbackToShow", () => {
-  it("shows real quotes once there are some", () => {
+  it("shows real quotes once there are some, everywhere", () => {
     const real: Feedback[] = [{ name: "Anna", age: 34, quote: "Easy." }];
 
-    expect(feedbackToShow(real)).toEqual({ kind: "quotes", entries: real });
+    expect(feedbackToShow(real, { isProduction: true })).toEqual({ kind: "quotes", entries: real });
+    expect(feedbackToShow(real, { isProduction: false })).toEqual({ kind: "quotes", entries: real });
   });
 
-  it("shows four planned-day notes, not quotes, while there is no real feedback", () => {
-    const shown = feedbackToShow([]);
+  it("shows four sample quotes on the test links", () => {
+    const shown = feedbackToShow([], { isProduction: false });
+
+    expect(shown.kind).toBe("quotes");
+    expect(shown.entries).toHaveLength(4);
+  });
+
+  it("never shows the sample quotes on production", () => {
+    const shown = feedbackToShow([], { isProduction: true });
 
     expect(shown.kind).toBe("moments");
     expect(shown.entries).toHaveLength(4);
   });
 
-  it("keeps the planned-day notes free of long dashes", () => {
-    const shown = feedbackToShow([]);
-    if (shown.kind !== "moments") throw new Error("expected moments");
-
-    for (const m of shown.entries) expect(`${m.label} ${m.text}`).not.toMatch(/\u2014/);
+  it("keeps every note free of long dashes", () => {
+    for (const isProduction of [true, false]) {
+      const text = JSON.stringify(feedbackToShow([], { isProduction }).entries);
+      expect(text).not.toMatch(/\u2014/);
+    }
   });
 });

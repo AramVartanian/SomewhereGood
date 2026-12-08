@@ -68,13 +68,13 @@ test.describe("about and help", () => {
 });
 
 test.describe("customer feedback", () => {
-  test("shows four pinned planned-day notes, with no quotes or labels claiming to be guests", async ({ page }) => {
+  test("shows four pinned guest quotes with name and age", async ({ page }) => {
     await page.goto("/");
-    const section = page.getByRole("region", { name: "Days people plan here" });
+    const section = page.getByRole("region", { name: "What guests say" });
     await expect(section.getByRole("listitem")).toHaveCount(4);
-    await expect(section.getByText("Parents in town")).toBeVisible();
+    await expect(section.locator("blockquote")).toHaveCount(4);
+    await expect(section.getByText("Lena")).toBeVisible();
     await expect(section.getByText("Example", { exact: true })).toHaveCount(0);
-    await expect(section.locator("blockquote")).toHaveCount(0);
   });
 
   test("the notes sit beside the title on a wide screen", async ({ page, isMobile }) => {
@@ -88,7 +88,7 @@ test.describe("customer feedback", () => {
       const r = range.getBoundingClientRect();
       return { x: r.x, width: r.width };
     });
-    const notes = page.getByRole("region", { name: "Days people plan here" }).getByRole("listitem");
+    const notes = page.getByRole("region", { name: "What guests say" }).getByRole("listitem");
     const first = await notes.nth(0).boundingBox();
     const last = await notes.nth(3).boundingBox();
     expect(title && first && last).toBeTruthy();
@@ -101,7 +101,7 @@ test.describe("customer feedback", () => {
   test("does not make the phone page scroll sideways", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/");
-    await expect(page.getByRole("region", { name: "Days people plan here" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "What guests say" })).toBeVisible();
     const { scrollWidth, clientWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
     expect(scrollWidth).toBe(clientWidth);
   });
