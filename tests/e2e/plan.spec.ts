@@ -294,7 +294,7 @@ test.describe("personal plan", () => {
   test("Dive deeper prefills the personal plan form", async ({ page }) => {
     await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
     await page.getByRole("link", { name: /Dive deeper/ }).click();
-    await expect(page.getByRole("heading", { name: "A plan made by people who live here." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tell us about your visitors" })).toBeVisible();
     await expect(page.getByLabel("Anything we should know?")).toHaveValue(/Japanese dinner: Fixture Sushi/);
   });
 });
