@@ -1,0 +1,108 @@
+import { expect, test } from "@playwright/test";
+
+const NEWSLETTER = "https://app.us17.list-manage.com/subscribe?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
+
+test.describe("site menu", () => {
+  test("opens from the top right and links the newsletter sign-up in a new tab", async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Menu" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await toggle.click();
+
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const newsletter = page.getByRole("link", { name: "Subscribe to our newsletter" });
+    await expect(newsletter).toHaveAttribute("href", NEWSLETTER);
+    await expect(newsletter).toHaveAttribute("target", "_blank");
+    await expect(newsletter).toHaveAttribute("rel", /noopener/);
+  });
+
+  test("closes with Escape and gives focus back to the button", async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Menu" });
+    await toggle.click();
+    await expect(page.getByRole("link", { name: "Our mission" })).toBeVisible();
+
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("link", { name: "Our mission" })).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
+
+  test("Our team leads to its section on the About page", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Menu" }).click();
+
+    await page.getByRole("link", { name: "Our team" }).click();
+
+    await expect(page).toHaveURL(/\/about#team$/);
+    await expect(page.getByRole("heading", { name: "Our team" })).toBeVisible();
+  });
+
+  test("is on the plan pages too", async ({ page }) => {
+    await page.goto("/privacy");
+    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+  });
+});
+
+test.describe("about and help", () => {
+  test("has the mission, team, why and help sections", async ({ page }) => {
+    await page.goto("/about");
+    for (const name of ["Our mission", "Our team", "Our why", "Need help?"]) {
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    }
+  });
+
+  test("the start page has a Find out more link to the About page", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Find out more" }).click();
+    await expect(page).toHaveURL(/\/about$/);
+  });
+
+  test("does not scroll sideways on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/about");
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
+    expect(scrollWidth).toBe(clientWidth);
+  });
+});
+
+test.describe("customer feedback", () => {
+  test("shows four pinned planned-day notes, with no quotes or labels claiming to be guests", async ({ page }) => {
+    await page.goto("/");
+    const section = page.getByRole("region", { name: "Days people plan here" });
+    await expect(section.getByRole("listitem")).toHaveCount(4);
+    await expect(section.getByText("Parents in town")).toBeVisible();
+    await expect(section.getByText("Example", { exact: true })).toHaveCount(0);
+    await expect(section.locator("blockquote")).toHaveCount(0);
+  });
+
+  test("the notes sit beside the title on a wide screen", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones show the notes in a row below");
+    await page.setViewportSize({ width: 1130, height: 900 });
+    await page.goto("/");
+    // The heading is a full-width block; measure the words themselves.
+    const title = await page.getByRole("heading", { level: 1 }).evaluate((h) => {
+      const range = document.createRange();
+      range.selectNodeContents(h);
+      const r = range.getBoundingClientRect();
+      return { x: r.x, width: r.width };
+    });
+    const notes = page.getByRole("region", { name: "Days people plan here" }).getByRole("listitem");
+    const first = await notes.nth(0).boundingBox();
+    const last = await notes.nth(3).boundingBox();
+    expect(title && first && last).toBeTruthy();
+    expect(first!.x + first!.width).toBeLessThanOrEqual(title!.x + 10);
+    expect(last!.x).toBeGreaterThanOrEqual(title!.x + title!.width - 10);
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
+    expect(scrollWidth).toBe(clientWidth);
+  });
+
+  test("does not make the phone page scroll sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Days people plan here" })).toBeVisible();
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
+    expect(scrollWidth).toBe(clientWidth);
+  });
+});

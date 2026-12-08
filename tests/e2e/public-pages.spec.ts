@@ -42,7 +42,7 @@ test.describe("privacy and impressum", () => {
     await page.getByRole("navigation", { name: "About" }).getByRole("link", { name: "Privacy" }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
-    await expect(page.getByText("Last updated 4 December 2026")).toBeVisible();
+    await expect(page.getByText("Last updated 8 December 2026")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Who receives data" })).toBeVisible();
   });
 
@@ -52,6 +52,8 @@ test.describe("privacy and impressum", () => {
     await expect(page.getByText(/anyone with the link can open it/i)).toBeVisible();
     await expect(page.getByText(/sg:plan-state/)).toBeVisible();
     await expect(page.getByText(/without a model call/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "The newsletter" })).toBeVisible();
+    await expect(page.getByText(/hosted by Mailchimp/)).toBeVisible();
   });
 
   test("the impressum says it is not published and stays out of search and out of the footer while empty", async ({ page }) => {

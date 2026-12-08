@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
+import { SiteMenu } from "./SiteMenu";
 
 /** Shared page width, used by the header and the results canvas so everything lines up. */
 export const PAGE_CONTAINER = "mx-auto w-full max-w-[1680px] px-4 sm:px-6";
@@ -41,6 +42,7 @@ export function SiteHeader() {
               <Plus size={15} strokeWidth={1.75} aria-hidden="true" /> New plan
             </Link>
           )}
+          <SiteMenu />
         </nav>
       </div>
     </header>

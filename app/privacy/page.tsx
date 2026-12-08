@@ -76,6 +76,15 @@ const BLOCKS: Block[] = [
     ),
   },
   {
+    id: "newsletter",
+    title: "The newsletter",
+    body: (
+      <p>
+        The newsletter link opens a sign-up form hosted by Mailchimp. What you enter there goes to Mailchimp and onto our newsletter list; it does not pass through our server. Mailchimp&rsquo;s own privacy notice applies on that page, and every newsletter has a link to unsubscribe.
+      </p>
+    ),
+  },
+  {
     id: "browser",
     title: "What stays in your browser",
     body: (
@@ -119,6 +128,9 @@ const BLOCKS: Block[] = [
           </li>
           <li>
             <strong className="font-semibold text-ink">Google</strong> supplies the places (Places), the walking and transit times (Routes) and the weather. Our server sends the search words the planner chose and coordinates. Your browser also talks to Google directly to draw the map and to load place photos, so Google sees your IP address for those.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">Mailchimp</strong> runs the newsletter sign-up form and the list, only if you choose to subscribe.
           </li>
         </ul>
         <p>
