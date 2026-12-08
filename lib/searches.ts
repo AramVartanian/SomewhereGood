@@ -1,5 +1,7 @@
 import "server-only";
+import { activeModel } from "@/lib/ai/provider";
 import { getDb } from "@/lib/db/client";
+import { serverEnv } from "@/lib/env";
 import { searches } from "@/lib/db/schema";
 import type { Plan, PlanContext, PlanErrorCode } from "@/lib/plan/types";
 import { appVariant } from "@/lib/variant";
@@ -30,7 +32,7 @@ export async function recordSearch(log: SearchLog): Promise<void> {
       location: log.location,
       context: log.context,
       plan: log.plan,
-      model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5",
+      model: activeModel(serverEnv()),
       toolCalls: log.toolCalls,
       durationMs: log.durationMs,
       status: log.errorCode ? "error" : "ok",

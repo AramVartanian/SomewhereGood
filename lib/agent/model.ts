@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { nebiusTurn } from "@/lib/ai/nebius";
 import { serverEnv } from "@/lib/env";
 import type { ModelTurn } from "./loop";
 import { SYSTEM_PROMPT } from "./prompt";
@@ -17,13 +18,10 @@ function getClient(): Anthropic {
 }
 
 /**
- * One streamed model call. Low effort keeps a full plan within the 25 second
+ * One streamed Claude call. Low effort keeps a full plan within the 25 second
  * budget; server-side fallbacks reroute a safety decline instead of failing.
- * The model comes from the environment unless one is passed in (the eval's
- * --model flag does that to compare models without touching the environment).
  */
-export function anthropicTurn(modelOverride?: string): ModelTurn {
-  const model = modelOverride ?? serverEnv().ANTHROPIC_MODEL;
+function claudeTurn(model: string): ModelTurn {
   return async (messages, hooks, signal) => {
     const stream = getClient().beta.messages.stream(
       {
@@ -50,4 +48,25 @@ export function anthropicTurn(modelOverride?: string): ModelTurn {
     });
     return stream.finalMessage();
   };
+}
+
+/**
+ * The planner's model call, from the provider AI_PROVIDER names (Claude by default,
+ * or Nebius Token Factory). The model comes from that provider's setting unless one
+ * is passed in (the eval's --model flag does that to compare models without
+ * touching the environment).
+ */
+export function plannerTurn(modelOverride?: string): ModelTurn {
+  const env = serverEnv();
+  if (env.AI_PROVIDER === "nebius") {
+    return nebiusTurn({
+      apiKey: env.NEBIUS_API_KEY ?? "",
+      baseUrl: env.NEBIUS_BASE_URL,
+      model: modelOverride ?? env.NEBIUS_MODEL,
+      system: SYSTEM_PROMPT,
+      tools: TOOL_DEFINITIONS,
+      maxTokens: MAX_OUTPUT_TOKENS,
+    });
+  }
+  return claudeTurn(modelOverride ?? env.ANTHROPIC_MODEL);
 }

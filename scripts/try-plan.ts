@@ -4,7 +4,7 @@
  * Reads keys from .env.local.
  */
 import { randomUUID } from "node:crypto";
-import { anthropicTurn } from "@/lib/agent/model";
+import { plannerTurn } from "@/lib/agent/model";
 import { runPlan } from "@/lib/agent/loop";
 import { resolveLocation, searchPlaces } from "@/lib/places/client";
 import { planRequestSchema } from "@/lib/plan/request";
@@ -28,7 +28,7 @@ async function main() {
       if (event.type === "step") console.log(`[${elapsed()}] ${event.status === "done" ? "done  " : "start "} ${event.text}`);
       if (event.type === "needs") console.log(`[${elapsed()}] needs  ${event.needs.join(" · ")}`);
     },
-    { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: async () => null, forecast: fetchForecast, now: () => new Date(), newId: randomUUID },
+    { modelTurn: plannerTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: async () => null, forecast: fetchForecast, now: () => new Date(), newId: randomUUID },
     AbortSignal.timeout(60_000),
   );
   const now = new Date();

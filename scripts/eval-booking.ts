@@ -19,6 +19,7 @@ import { aggregateBookings, renderBookingMarkdown, scoreBooking, type ScoredBook
 import { UsageError } from "@/lib/evals/cli";
 import { runPool } from "@/lib/evals/stats";
 import { ORIGIN, print, runSpec, withEvalServer, writeReportFiles, type AgentFactory } from "./eval-shared";
+import { activeModel } from "@/lib/ai/provider";
 
 const DEFAULT_OUT = "docs/evals";
 const MAX_MODEL_CALLS_PER_RUN = 30;
@@ -71,7 +72,7 @@ async function main(): Promise<void> {
     return;
   }
   const [{ bookingTurn }, { openPlaywrightSession }, { serverEnv }] = await Promise.all([import("@/lib/booking/agent/model"), import("@/lib/booking/agent/playwrightSession"), import("@/lib/env")]);
-  const model = options.model ?? serverEnv().ANTHROPIC_MODEL;
+  const model = options.model ?? activeModel(serverEnv());
   const modelTurn = bookingTurn(model);
   const makeAgent: AgentFactory = () => ({ modelTurn, openSession: () => openPlaywrightSession({ origin: ORIGIN, allowNavigation: (url) => allowUrl(url, ORIGIN) }) });
   print(`Model: ${model}. ${jobs.length} runs, ${options.concurrency} at a time. Guard: ${options.guard}.`);

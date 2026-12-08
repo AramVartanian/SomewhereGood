@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { after, type NextRequest } from "next/server";
-import { anthropicTurn } from "@/lib/agent/model";
+import { plannerTurn } from "@/lib/agent/model";
 import { PlanFailure, runPlan, type PlanResult } from "@/lib/agent/loop";
 import { withUnmetNote } from "@/lib/agent/unmet";
 import { isFixtureMode } from "@/lib/env";
@@ -98,7 +98,7 @@ async function streamPlan(input: ValidPlanRequest, controller: ReadableStreamDef
     result = await runPlan(
       input,
       emit,
-      { modelTurn: anthropicTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: loadSearch, forecast: fetchForecast, now: () => new Date(), newId: randomUUID },
+      { modelTurn: plannerTurn(), search: searchPlaces, resolve: resolveLocation, loadPrevious: loadSearch, forecast: fetchForecast, now: () => new Date(), newId: randomUUID },
       signal,
     );
     if (routeStops(result.plan).length > 1) {

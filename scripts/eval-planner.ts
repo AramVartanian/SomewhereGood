@@ -19,6 +19,7 @@ import { planPlaceIds, scoreRun } from "@/lib/evals/planner-score";
 import { firstFreeName, renderJson, renderMarkdown, renderSummary, reportBaseName, type ReportMeta } from "@/lib/evals/report";
 import { runCase, runCases, type CaseRunner } from "@/lib/evals/run-case";
 import type { PlaceVerification, RunRecord, ScoredRun } from "@/lib/evals/types";
+import { activeModel } from "@/lib/ai/provider";
 
 const EXIT_HARNESS_FAILED = 1;
 const MS_PER_SECOND = 1_000;
@@ -34,7 +35,7 @@ const print = (text: string): void => {
 
 /** The planner's real dependencies, wired exactly as scripts/try-plan.ts does. Loaded only for a real run. */
 async function realRunner(model: string | null): Promise<{ runner: CaseRunner; model: string }> {
-  const [{ anthropicTurn }, places, { addLegs }, routes, { fetchForecast }, { serverEnv }] = await Promise.all([
+  const [{ plannerTurn }, places, { addLegs }, routes, { fetchForecast }, { serverEnv }] = await Promise.all([
     import("@/lib/agent/model"),
     import("@/lib/places/client"),
     import("@/lib/plan/legs"),
@@ -43,12 +44,12 @@ async function realRunner(model: string | null): Promise<{ runner: CaseRunner; m
     import("@/lib/env"),
   ]);
   // The override is passed in, never written to the environment.
-  const modelTurn = anthropicTurn(model ?? undefined);
+  const modelTurn = plannerTurn(model ?? undefined);
   const runner: CaseRunner = {
     deps: () => ({ modelTurn, search: places.searchPlaces, resolve: places.resolveLocation, loadPrevious: async () => null, forecast: fetchForecast, now: () => new Date(), newId: randomUUID }),
     addRoutes: (plan, now) => addLegs(plan, routes.computeLeg, (day, time) => routes.departureFor(day, time, now)),
   };
-  return { runner, model: model ?? serverEnv().ANTHROPIC_MODEL };
+  return { runner, model: model ?? activeModel(serverEnv()) };
 }
 
 /** Same lookup as scripts/acceptance.ts: asks Google for the id only. */

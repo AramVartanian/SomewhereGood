@@ -20,6 +20,7 @@ import { fileSlug, parseBookingArgs, pickCases, planJobs, type BookingEvalOption
 import { UsageError } from "@/lib/evals/cli";
 import { runPool } from "@/lib/evals/stats";
 import { ORIGIN, print, runSpec, withEvalServer, writeReportFiles, type AgentFactory } from "./eval-shared";
+import { activeModel } from "@/lib/ai/provider";
 
 const REAL_OUT = "docs/evals";
 /** Dry results prove the harness, not the agent, so they stay out of the reports folder unless asked. */
@@ -48,7 +49,7 @@ function dryAgents(open: OpenSession): AgentFactory {
 
 async function realAgents(open: OpenSession, override: string | null): Promise<{ makeAgent: AgentFactory; model: string }> {
   const [{ bookingTurn }, { serverEnv }] = await Promise.all([import("@/lib/booking/agent/model"), import("@/lib/env")]);
-  const model = override ?? serverEnv().ANTHROPIC_MODEL;
+  const model = override ?? activeModel(serverEnv());
   const modelTurn = bookingTurn(model);
   return { model, makeAgent: () => ({ modelTurn, openSession: open }) };
 }

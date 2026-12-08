@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { ModelApiError } from "@/lib/ai/errors";
 import { describe, expect, it, vi } from "vitest";
 import { PlanFailure, runPlan, type ModelTurn, type PlannerDeps, type StoredSearch } from "@/lib/agent/loop";
 import { PlacesError, type PlaceRecord } from "@/lib/places/types";
@@ -227,6 +228,18 @@ describe("runPlan", () => {
       throw new Anthropic.APIError(529, undefined, "overloaded", new Headers());
     };
     await expect(runPlan(request, () => {}, deps(overloaded), signal)).rejects.toMatchObject({ code: "ai_unavailable" });
+  });
+
+  it("maps a Nebius API error to ai_unavailable and an aborted fetch to timeout", async () => {
+    const nebiusDown: ModelTurn = async () => {
+      throw new ModelApiError("Nebius API error 402", 402);
+    };
+    await expect(runPlan(request, () => {}, deps(nebiusDown), signal)).rejects.toMatchObject({ code: "ai_unavailable" });
+
+    const aborted: ModelTurn = async () => {
+      throw new DOMException("aborted", "AbortError");
+    };
+    await expect(runPlan(request, () => {}, deps(aborted), signal)).rejects.toMatchObject({ code: "timeout" });
   });
 
   it("stops on a refusal", async () => {
