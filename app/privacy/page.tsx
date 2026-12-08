@@ -80,7 +80,7 @@ const BLOCKS: Block[] = [
     title: "The newsletter",
     body: (
       <p>
-        The newsletter link opens a sign-up form hosted by Mailchimp. What you enter there goes to Mailchimp and onto our newsletter list; it does not pass through our server. Mailchimp&rsquo;s own privacy notice applies on that page, and every newsletter has a link to unsubscribe.
+        The newsletter form on our About page sends the email address you type straight from your browser to Mailchimp, which runs our newsletter list; it does not pass through our server. Mailchimp then opens its own page to confirm the sign-up, and its privacy notice applies there. Every newsletter has a link to unsubscribe.
       </p>
     ),
   },

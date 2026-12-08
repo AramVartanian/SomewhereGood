@@ -33,7 +33,7 @@ export default function Home() {
         <HowItWorks />
       </div>
 
-      <GuestFeedback shown={feedbackToShow(FEEDBACK, { isProduction: process.env.VERCEL_ENV === "production" })} />
+      <GuestFeedback shown={feedbackToShow(FEEDBACK)} />
     </main>
   );
 }

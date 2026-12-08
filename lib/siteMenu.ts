@@ -1,13 +1,19 @@
-/** The team's Mailchimp sign-up form. Mailchimp hosts it, so no key or form of our own is needed. */
-export const NEWSLETTER_URL = "https://app.us17.list-manage.com/subscribe?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
+/**
+ * The team's Mailchimp list. Our own form posts straight to it, so no key is needed
+ * and the address never passes through our server. Mailchimp then opens its own
+ * confirmation page in a new tab.
+ */
+export const NEWSLETTER_FORM = {
+  action: "https://app.us17.list-manage.com/subscribe/post?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2",
+  /** Mailchimp's bot trap: a hidden field people never fill in. */
+  honeypot: "b_f1a473937afcbbe955a92b6dd_5e705a1ac2",
+} as const;
 
 export type MenuIcon = "mail" | "help";
 
 export interface MenuItem {
   label: string;
   href: string;
-  /** Opens in a new tab: a page we do not host. */
-  external: boolean;
   icon?: MenuIcon;
 }
 
@@ -21,6 +27,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
   { id: "mission", title: "Our mission" },
   { id: "team", title: "Our team" },
   { id: "why", title: "Our why" },
+  { id: "newsletter", title: "Our newsletter" },
   { id: "help", title: "Need help?" },
 ];
 
@@ -28,9 +35,9 @@ const about = (id: string): string => `/about#${id}`;
 
 /** The top-right menu, in the order of the team's sketch. */
 export const MENU_ITEMS: readonly MenuItem[] = [
-  { label: "Our mission", href: about("mission"), external: false },
-  { label: "Our team", href: about("team"), external: false },
-  { label: "Our why", href: about("why"), external: false },
-  { label: "Subscribe to our newsletter", href: NEWSLETTER_URL, external: true, icon: "mail" },
-  { label: "Need help?", href: about("help"), external: false, icon: "help" },
+  { label: "Our mission", href: about("mission") },
+  { label: "Our team", href: about("team") },
+  { label: "Our why", href: about("why") },
+  { label: "Subscribe to our newsletter", href: about("newsletter"), icon: "mail" },
+  { label: "Need help?", href: about("help"), icon: "help" },
 ];

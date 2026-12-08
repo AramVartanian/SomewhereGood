@@ -18,13 +18,6 @@ function MenuLink({ item, onPick }: { item: MenuItem; onPick: () => void }) {
       {item.label}
     </>
   );
-  if (item.external) {
-    return (
-      <a href={item.href} target="_blank" rel="noopener noreferrer" className={ITEM} onClick={onPick}>
-        {content}
-      </a>
-    );
-  }
   return (
     <Link href={item.href} className={ITEM} onClick={onPick}>
       {content}
@@ -33,7 +26,7 @@ function MenuLink({ item, onPick }: { item: MenuItem; onPick: () => void }) {
 }
 
 /**
- * The top-right menu: About sections, the newsletter sign-up and help.
+ * The top-right menu: the About page sections, including the newsletter sign-up and help.
  * Closes on Escape (focus returns to the button), on a click outside and when the page changes.
  */
 export function SiteMenu() {

@@ -15,7 +15,8 @@ const cspWith = (frameAncestors: string): string =>
     "base-uri 'self'",
     "object-src 'none'",
     `frame-ancestors ${frameAncestors}`,
-    "form-action 'self'",
+    // The newsletter form posts to the team's Mailchimp list and nowhere else.
+    "form-action 'self' https://app.us17.list-manage.com",
     `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://va.vercel-scripts.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com",
