@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Stars } from "@/components/Stars";
 import type { FeedbackShown } from "@/lib/feedback";
 
 /*
@@ -29,7 +30,12 @@ function notesOf(shown: FeedbackShown): { title: string; notes: Note[] } {
       title: "What guests say",
       notes: shown.entries.map((e, i) => ({
         key: `${e.name}-${i}`,
-        body: <blockquote className="font-serif text-[15px] italic leading-snug text-ink">&ldquo;{e.quote}&rdquo;</blockquote>,
+        body: (
+          <>
+            <Stars value={e.stars} />
+            <blockquote className="mt-1.5 font-serif text-[15px] italic leading-snug text-ink">&ldquo;{e.quote}&rdquo;</blockquote>
+          </>
+        ),
         footer: (
           <>
             <span className="font-semibold text-ink">{e.name}</span>

@@ -2,14 +2,16 @@ export interface Feedback {
   name: string;
   age: number | null;
   quote: string;
+  /** Rating from 1 to 5. */
+  stars: number;
 }
 
 /** Guest quotes shown as pinned notes on the start page, on every version. */
 export const FEEDBACK: readonly Feedback[] = [
-  { name: "Lena", age: 31, quote: "My parents loved every evening. I sent them the plan and we just went." },
-  { name: "Marco", age: 27, quote: "Six of us, one budget, and no arguing in the group chat for once." },
-  { name: "Sofia", age: 35, quote: "A rainy Saturday with my sister's kids, and the plan actually worked." },
-  { name: "Jonas", age: 42, quote: "It felt like a local showed us around, and I am the local." },
+  { name: "Lena", stars: 5, age: 31, quote: "My parents loved every evening. I sent them the plan and we just went." },
+  { name: "Marco", stars: 5, age: 27, quote: "Six of us, one budget, and no arguing in the group chat for once." },
+  { name: "Sofia", stars: 5, age: 35, quote: "A rainy Saturday with my sister's kids, and the plan actually worked." },
+  { name: "Jonas", stars: 4, age: 42, quote: "It felt like a local showed us around, and I am the local." },
 ];
 
 export interface Moment {
@@ -32,4 +34,11 @@ export type FeedbackShown = { kind: "quotes"; entries: readonly Feedback[] } | {
 /** The quotes, or the planned-day notes when there are no quotes. */
 export function feedbackToShow(quotes: readonly Feedback[]): FeedbackShown {
   return quotes.length > 0 ? { kind: "quotes", entries: quotes } : { kind: "moments", entries: MOMENTS };
+}
+
+/** The average rating to one decimal, or null when there are no ratings. */
+export function averageStars(quotes: readonly Feedback[]): number | null {
+  if (quotes.length === 0) return null;
+  const total = quotes.reduce((sum, q) => sum + q.stars, 0);
+  return Math.round((total / quotes.length) * 10) / 10;
 }

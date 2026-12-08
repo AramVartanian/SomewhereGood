@@ -2,17 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
 import { DIVE_DEEPER_KEY, type DiveDeeperPrefill } from "@/components/results/DiveDeeper";
+import { PERSONAL_PRICE_CHF } from "@/lib/personalOffer";
 
-const FEATURES = [
-  "Hand-picked activities, restaurants and bars for your exact group",
-  "Hour-by-hour schedule with travel times",
-  "Reservation suggestions and a rainy-day backup",
-  "One round of changes included",
-];
 
-const inputClass = "w-full rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-3 focus:border-red focus:outline-none";
+const inputClass = "w-full rounded-lg border-[1.5px] border-line bg-paper px-3.5 py-3 focus:border-red focus:outline-none";
 
 export function PersonalForm() {
   const [prefill, setPrefill] = useState<DiveDeeperPrefill | null>(null);
@@ -52,7 +46,7 @@ export function PersonalForm() {
       const json = (await res.json()) as { success: boolean; error?: string };
       if (!json.success) throw new Error(json.error ?? "Something went wrong. Please try again.");
       setStatus("done");
-      window.scrollTo(0, 0);
+      document.getElementById("request")?.scrollIntoView({ block: "start" });
     } catch (e: unknown) {
       setStatus("idle");
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
@@ -61,35 +55,28 @@ export function PersonalForm() {
 
   if (status === "done") {
     return (
-      <main className="mx-auto max-w-[620px] px-5 py-16 text-center">
-        <h1 className="t-title">Got it.</h1>
+      <section id="request" aria-labelledby="request-title" className="scroll-mt-20 border-t border-line py-12 text-center">
+        <h2 id="request-title" className="t-title">Got it.</h2>
         <p className="mx-auto mb-7 mt-2 max-w-[460px] text-muted">Thanks! Our team will look at your answers and get back to you with your personal plan.</p>
-        <Link href="/" className="rounded-md border-[1.5px] border-red px-7 py-3.5 font-semibold text-red hover:bg-red-soft">
+        <Link href="/" className="rounded-lg border-[1.5px] border-red px-7 py-3.5 font-semibold text-red hover:bg-red-soft">
           Back to start
         </Link>
-      </main>
+      </section>
     );
   }
 
   return (
-    <main className="mx-auto max-w-[620px] px-5 pb-16 pt-8">
-      <span className="inline-block rounded-md border border-line bg-paper px-3 py-1 text-xs font-medium text-muted">Personal plan · concept</span>
-      <h1 className="mt-3.5 t-title">A plan made by people who live here.</h1>
-      <p className="mt-2.5 text-muted">You tell us about your visitors. A real person from our team adapts a plan to your group, budget and timing.</p>
-      <ul className="my-5">
-        {FEATURES.map((f) => (
-          <li key={f} className="flex gap-2.5 border-b border-line py-2.5">
-            <Check size={18} strokeWidth={1.5} className="mt-0.5 flex-none text-red" aria-hidden="true" /> {f}
-          </li>
-        ))}
-      </ul>
-
+    <section id="request" aria-labelledby="request-title" className="scroll-mt-20 border-t border-line pt-12">
+      <h2 id="request-title" className="t-heading text-center">
+        Tell us about your visitors
+      </h2>
+      <p className="mt-2 text-center text-muted">A real person from our team adapts your plan to your group, budget and timing.</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void submit(e.currentTarget);
         }}
-        className="space-y-4"
+        className="mx-auto mt-6 max-w-[560px] space-y-4"
       >
         <div>
           <label htmlFor="name" className="mb-1.5 block text-sm font-medium">Your name</label>
@@ -115,8 +102,8 @@ export function PersonalForm() {
           />
         </div>
         {error && <p className="text-sm text-red" role="alert">{error}</p>}
-        <button type="submit" disabled={status === "sending"} className="rounded-md bg-red px-7 py-3.5 font-semibold text-white hover:bg-red-dark disabled:opacity-50">
-          {status === "sending" ? "Sending..." : "Request my personal plan"}
+        <button type="submit" disabled={status === "sending"} className="press inline-flex min-h-14 w-full items-center justify-center rounded-lg bg-red px-9 text-lg font-semibold text-white shadow-[var(--shadow-card)] transition-colors hover:bg-red-dark disabled:opacity-50">
+          {status === "sending" ? "Sending..." : `Get my personal plan for CHF ${PERSONAL_PRICE_CHF}`}
         </button>
         <p className="text-xs text-muted">
           Pricing and delivery are still being tested. No payment is taken. We save what you send here so our team can reply; see our{" "}
@@ -126,6 +113,6 @@ export function PersonalForm() {
           .
         </p>
       </form>
-    </main>
+    </section>
   );
 }

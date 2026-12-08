@@ -117,3 +117,28 @@ test.describe("customer feedback", () => {
     expect(scrollWidth).toBe(clientWidth);
   });
 });
+
+test.describe("personal plan paywall", () => {
+  test("puts a large call to action after every section, all leading to the request form", async ({ page }) => {
+    await page.goto("/personal");
+    const ctas = page.getByRole("link", { name: "Get my personal plan" });
+    expect(await ctas.count()).toBeGreaterThanOrEqual(5);
+    for (const cta of await ctas.all()) await expect(cta).toHaveAttribute("href", "#request");
+
+    await ctas.first().click();
+    await expect(page.getByRole("heading", { name: "Tell us about your visitors" })).toBeInViewport();
+  });
+
+  test("shows the price in context, rated quotes and answers to doubts", async ({ page }) => {
+    await page.goto("/personal");
+    await expect(page.getByRole("heading", { name: "CHF 39, once" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "What guests say" }).getByRole("img", { name: /out of 5 stars/ }).first()).toBeVisible();
+    await expect(page.getByText("Can I get a refund?")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Get my personal plan for CHF 39" })).toBeVisible();
+  });
+});
+
+test("the guest quotes on the start page show their star rating", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "What guests say" }).getByRole("img", { name: "5 out of 5 stars" }).first()).toBeVisible();
+});
