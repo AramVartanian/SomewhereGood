@@ -1,20 +1,31 @@
 import { expect, test } from "@playwright/test";
 
-const NEWSLETTER = "https://app.us17.list-manage.com/subscribe?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
+const NEWSLETTER_ACTION = "https://app.us17.list-manage.com/subscribe/post?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
 
 test.describe("site menu", () => {
-  test("opens from the top right and links the newsletter sign-up in a new tab", async ({ page }) => {
+  test("opens from the top right and leads to the newsletter form on the About page", async ({ page }) => {
     await page.goto("/");
     const toggle = page.getByRole("button", { name: "Menu" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     await toggle.click();
-
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const newsletter = page.getByRole("link", { name: "Subscribe to our newsletter" });
-    await expect(newsletter).toHaveAttribute("href", NEWSLETTER);
-    await expect(newsletter).toHaveAttribute("target", "_blank");
-    await expect(newsletter).toHaveAttribute("rel", /noopener/);
+    await page.getByRole("link", { name: "Subscribe to our newsletter" }).click();
+
+    await expect(page).toHaveURL(/\/about#newsletter$/);
+    await expect(page.getByLabel("Email")).toBeVisible();
+  });
+
+  test("the newsletter form posts the email to Mailchimp in a new tab and needs a valid address", async ({ page }) => {
+    await page.goto("/about#newsletter");
+    const form = page.locator("form", { has: page.getByLabel("Email") });
+    await expect(form).toHaveAttribute("action", NEWSLETTER_ACTION);
+    await expect(form).toHaveAttribute("target", "_blank");
+    await expect(page.getByLabel("Email")).toHaveAttribute("name", "EMAIL");
+
+    await page.getByLabel("Email").fill("not-an-email");
+    const isValid = await page.getByLabel("Email").evaluate((el) => (el as HTMLInputElement).checkValidity());
+    expect(isValid).toBe(false);
   });
 
   test("closes with Escape and gives focus back to the button", async ({ page }) => {
@@ -48,7 +59,7 @@ test.describe("site menu", () => {
 test.describe("about and help", () => {
   test("has the mission, team, why and help sections", async ({ page }) => {
     await page.goto("/about");
-    for (const name of ["Our mission", "Our team", "Our why", "Need help?"]) {
+    for (const name of ["Our mission", "Our team", "Our why", "Our newsletter", "Need help?"]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     }
   });

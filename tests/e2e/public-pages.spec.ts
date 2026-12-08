@@ -53,7 +53,7 @@ test.describe("privacy and impressum", () => {
     await expect(page.getByText(/sg:plan-state/)).toBeVisible();
     await expect(page.getByText(/without a model call/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "The newsletter" })).toBeVisible();
-    await expect(page.getByText(/hosted by Mailchimp/)).toBeVisible();
+    await expect(page.getByText(/straight from your browser to Mailchimp/)).toBeVisible();
   });
 
   test("the impressum says it is not published and stays out of search and out of the footer while empty", async ({ page }) => {

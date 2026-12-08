@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Mail } from "lucide-react";
 import { contactEmail } from "@/lib/legal";
-import { ABOUT_SECTIONS, NEWSLETTER_URL } from "@/lib/siteMenu";
+import { NewsletterForm } from "@/components/NewsletterForm";
+import { ABOUT_SECTIONS } from "@/lib/siteMenu";
 
 export const metadata: Metadata = {
   title: "About | Somewhere Good",
@@ -107,23 +107,15 @@ function Help() {
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto max-w-[680px] px-5 pb-20 pt-10 sm:pt-14">
+    <main className="relative mx-auto max-w-[680px] px-5 pb-20 pt-10 sm:pt-14">
       <h1 className="t-title">About Somewhere Good</h1>
       <div className="mt-10 space-y-10">
         {ABOUT_SECTIONS.map(({ id, title }) => (
           <Section key={id} id={id} title={title}>
-            {id === "help" ? <Help /> : COPY[id]}
+            {id === "help" ? <Help /> : id === "newsletter" ? <NewsletterForm /> : COPY[id]}
           </Section>
         ))}
       </div>
-      <a
-        href={NEWSLETTER_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-12 inline-flex items-center gap-2 rounded-lg border border-red px-4 py-2.5 text-sm font-semibold text-red transition hover:bg-red-soft"
-      >
-        <Mail size={16} strokeWidth={1.5} aria-hidden="true" /> Subscribe to our newsletter
-      </a>
     </main>
   );
 }
