@@ -56,3 +56,12 @@ next-env.d.ts
 
 # rehearsal output of the evaluations
 /.eval-scratch
+
+# local only: third-party material and copied skills, not for the public repo
+/reference/tripadvisor/
+/reference/layla-landing.png
+/reference/pitch-deck.pptx
+/.claude/skills/
+/.claude/worktrees/
+/.history-backup/
+/.archify/
