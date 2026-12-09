@@ -96,8 +96,8 @@ export function PersonalForm() {
             value={notes}
             maxLength={2000}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. My parents don't like long walks, my dad loves trains, we want one really nice dinner."
-            className={`${inputClass} min-h-[140px]`}
+            placeholder="Example: My parents don't like long walks, my dad loves trains, we want one really nice dinner."
+            className={`${inputClass} min-h-[140px] placeholder:italic`}
           />
         </div>
         {error && <p className="text-sm text-red" role="alert">{error}</p>}

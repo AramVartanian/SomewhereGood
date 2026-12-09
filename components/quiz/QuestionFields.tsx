@@ -67,7 +67,7 @@ export function CustomField({ value, placeholder, onChange, onSubmit }: CustomFi
           onSubmit();
         }}
         placeholder={placeholder}
-        className="min-h-12 w-full rounded-control border-[1.5px] border-line bg-paper px-4 py-3 text-base focus:border-red focus:outline-none"
+        className="min-h-12 w-full rounded-control border-[1.5px] border-line bg-paper px-4 py-3 text-base placeholder:italic placeholder:text-muted focus:border-red focus:outline-none"
       />
     </div>
   );

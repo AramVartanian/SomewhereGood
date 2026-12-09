@@ -52,8 +52,8 @@ export function OwnWordsCard() {
         maxLength={MAX_REQUEST_LENGTH}
         rows={3}
         enterKeyHint="go"
-        placeholder="e.g. Drinks with 3 friends tonight, under CHF 50 each, close to Langstrasse"
-        className="w-full resize-none bg-transparent px-2 py-1.5 text-base outline-none placeholder:text-muted"
+        placeholder="Example: Drinks with 3 friends tonight, under CHF 50 each, close to Langstrasse"
+        className="w-full resize-none bg-transparent px-2 py-1.5 text-base outline-none placeholder:italic placeholder:text-muted"
       />
       <UnderstoodLine extracted={typed} className="mb-2.5 px-2" />
       <div className="flex items-center justify-between gap-2.5">

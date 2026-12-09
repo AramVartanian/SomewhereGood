@@ -19,9 +19,9 @@ function ExtraField({ value, onChange }: { value: string; onChange: (text: strin
         value={value}
         maxLength={MAX_EXTRA_LENGTH}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="e.g. My mum can't walk far, it'll probably rain, my friend is vegan."
+        placeholder="Example: My mum can't walk far, it'll probably rain, my friend is vegan."
         aria-label="Anything else"
-        className="min-h-28 w-full sm:min-h-44 resize-none rounded-control border-[1.5px] border-line bg-paper p-3.5 text-base focus:border-red focus:outline-none"
+        className="min-h-28 w-full sm:min-h-44 resize-none rounded-control border-[1.5px] border-line bg-paper p-3.5 text-base placeholder:italic placeholder:text-muted focus:border-red focus:outline-none"
       />
       <UnderstoodLine extracted={typed} className="mt-2" />
     </>
