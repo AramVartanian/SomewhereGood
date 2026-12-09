@@ -26,14 +26,14 @@ describe("averageStars", () => {
 });
 
 describe("personal plan offer", () => {
-  it("answers the common doubts: worth it, cost and cancelling", () => {
+  it("answers the common doubts", () => {
     const questions = OBJECTIONS.map((o) => o.question);
 
-    expect(questions).toEqual(expect.arrayContaining(["Is it worth it?", "What does it cost?", "What if I forget to cancel?"]));
+    expect(questions).toEqual(expect.arrayContaining(["Is it worth it?", "Who makes the plan?", "What if our plans change?"]));
   });
 
-  it("never shows a price", () => {
-    expect(JSON.stringify([OUTCOMES, OBJECTIONS])).not.toMatch(/CHF|\d+\s*(francs|fr\.)/i);
+  it("never talks about price or payment", () => {
+    expect(JSON.stringify([OUTCOMES, OBJECTIONS])).not.toMatch(/CHF|price|cost|pay|refund|cancel/i);
   });
 
   it("keeps all offer copy free of long dashes", () => {

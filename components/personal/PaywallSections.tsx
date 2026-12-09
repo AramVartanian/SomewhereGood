@@ -14,7 +14,6 @@ function InquireCta() {
       >
         Inquire <ArrowDown size={20} strokeWidth={1.5} aria-hidden="true" />
       </a>
-      <p className="mt-2 text-sm text-muted">Free to ask, no commitment.</p>
     </div>
   );
 }
