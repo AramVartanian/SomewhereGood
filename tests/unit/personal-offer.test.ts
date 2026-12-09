@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { averageStars, FEEDBACK } from "@/lib/feedback";
-import { ANCHORS, OBJECTIONS, OUTCOMES, PERSONAL_PRICE_CHF } from "@/lib/personalOffer";
+import { OBJECTIONS, OUTCOMES } from "@/lib/personalOffer";
 
 describe("averageStars", () => {
   it("averages the ratings to one decimal", () => {
@@ -26,18 +26,17 @@ describe("averageStars", () => {
 });
 
 describe("personal plan offer", () => {
-  it("answers the common doubts: worth it, refund and cancelling", () => {
+  it("answers the common doubts: worth it, cost and cancelling", () => {
     const questions = OBJECTIONS.map((o) => o.question);
 
-    expect(questions).toEqual(expect.arrayContaining(["Is it worth it?", "Can I get a refund?", "What if I forget to cancel?"]));
+    expect(questions).toEqual(expect.arrayContaining(["Is it worth it?", "What does it cost?", "What if I forget to cancel?"]));
   });
 
-  it("anchors the price against things that cost more", () => {
-    expect(ANCHORS.length).toBeGreaterThanOrEqual(3);
-    expect(PERSONAL_PRICE_CHF).toBeGreaterThan(0);
+  it("never shows a price", () => {
+    expect(JSON.stringify([OUTCOMES, OBJECTIONS])).not.toMatch(/CHF|\d+\s*(francs|fr\.)/i);
   });
 
   it("keeps all offer copy free of long dashes", () => {
-    expect(JSON.stringify([OUTCOMES, ANCHORS, OBJECTIONS])).not.toMatch(/—/);
+    expect(JSON.stringify([OUTCOMES, OBJECTIONS])).not.toMatch(/\u2014/);
   });
 });

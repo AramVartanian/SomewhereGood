@@ -2,19 +2,19 @@ import type { ReactNode } from "react";
 import { ArrowDown, Check } from "lucide-react";
 import { Stars } from "@/components/Stars";
 import { averageStars, FEEDBACK } from "@/lib/feedback";
-import { ANCHORS, OBJECTIONS, OUTCOMES, PERSONAL_PRICE_CHF } from "@/lib/personalOffer";
+import { OBJECTIONS, OUTCOMES } from "@/lib/personalOffer";
 
-/** The same large accent button after every section, all leading to the request form. */
-export function OfferCta() {
+/** The one large accent button at the top; the form's own button closes the page. */
+function InquireCta() {
   return (
     <div className="mt-8 text-center">
       <a
         href="#request"
         className="press inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-lg bg-red px-9 text-lg font-semibold text-white shadow-[var(--shadow-card)] transition-colors hover:bg-red-dark sm:w-auto"
       >
-        Get my personal plan <ArrowDown size={20} strokeWidth={1.5} aria-hidden="true" />
+        Inquire <ArrowDown size={20} strokeWidth={1.5} aria-hidden="true" />
       </a>
-      <p className="mt-2 text-sm text-muted">CHF {PERSONAL_PRICE_CHF} once. One round of changes included.</p>
+      <p className="mt-2 text-sm text-muted">Free to ask, no commitment.</p>
     </div>
   );
 }
@@ -26,7 +26,6 @@ function Section({ id, title, children }: { id: string; title: string; children:
         {title}
       </h2>
       <div className="mt-6">{children}</div>
-      <OfferCta />
     </section>
   );
 }
@@ -39,7 +38,7 @@ export function OfferHero() {
       <p className="mx-auto mt-3 max-w-[480px] text-muted">
         Someone who lives in Zurich plans every hour for your group, books what can be booked and adds a backup. You just show up.
       </p>
-      <OfferCta />
+      <InquireCta />
     </header>
   );
 }
@@ -58,25 +57,6 @@ export function OutcomesSection() {
           </li>
         ))}
       </ul>
-    </Section>
-  );
-}
-
-export function PriceSection() {
-  return (
-    <Section id="offer-price" title={`CHF ${PERSONAL_PRICE_CHF}, once`}>
-      <dl className="mx-auto max-w-[460px] divide-y divide-line rounded-xl border border-line bg-paper">
-        {ANCHORS.map((a) => (
-          <div key={a.label} className="flex items-baseline justify-between gap-4 px-4 py-3 text-muted">
-            <dt>{a.label}</dt>
-            <dd className="whitespace-nowrap line-through decoration-muted/50">{a.value}</dd>
-          </div>
-        ))}
-        <div className="flex items-baseline justify-between gap-4 bg-red-soft px-4 py-3.5">
-          <dt className="font-semibold text-ink">Your personal plan</dt>
-          <dd className="whitespace-nowrap font-serif text-2xl font-semibold text-red">CHF {PERSONAL_PRICE_CHF}</dd>
-        </div>
-      </dl>
     </Section>
   );
 }
