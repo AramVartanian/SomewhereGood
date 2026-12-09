@@ -1,12 +1,15 @@
 /**
- * The team's Mailchimp list. Our own form posts straight to it, so no key is needed
- * and the address never passes through our server. Mailchimp then opens its own
- * confirmation page in a new tab.
+ * The team's Mailchimp list. Our own form posts straight to it with the same fields as
+ * Mailchimp's own sign-up form for this list (the list ids as hidden fields, the email as
+ * MERGE0), so no key is needed and the address never passes through our server. Mailchimp
+ * then opens its confirmation page in a new tab.
  */
 export const NEWSLETTER_FORM = {
-  action: "https://app.us17.list-manage.com/subscribe/post?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2",
-  /** Mailchimp's bot trap: a hidden field people never fill in. */
-  honeypot: "b_f1a473937afcbbe955a92b6dd_5e705a1ac2",
+  action: "https://app.us17.list-manage.com/subscribe/post",
+  hidden: { u: "f1a473937afcbbe955a92b6dd", id: "5e705a1ac2", mc_signupsource: "hosted" },
+  emailField: "MERGE0",
+  /** Mailchimp's bot traps: hidden fields people never fill in. */
+  honeypots: ["b_name", "b_email"],
 } as const;
 
 export type MenuIcon = "mail" | "help";

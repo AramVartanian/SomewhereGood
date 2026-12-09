@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const NEWSLETTER_ACTION = "https://app.us17.list-manage.com/subscribe/post?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
+const NEWSLETTER_ACTION = "https://app.us17.list-manage.com/subscribe/post";
 
 test.describe("site menu", () => {
   test("opens from the top right and leads to the newsletter form on the About page", async ({ page }) => {
@@ -21,7 +21,9 @@ test.describe("site menu", () => {
     const form = page.locator("form", { has: page.getByLabel("Email") });
     await expect(form).toHaveAttribute("action", NEWSLETTER_ACTION);
     await expect(form).toHaveAttribute("target", "_blank");
-    await expect(page.getByLabel("Email")).toHaveAttribute("name", "EMAIL");
+    await expect(page.getByLabel("Email")).toHaveAttribute("name", "MERGE0");
+    await expect(form.locator('input[type=hidden][name="u"]')).toHaveValue("f1a473937afcbbe955a92b6dd");
+    await expect(form.locator('input[type=hidden][name="id"]')).toHaveValue("5e705a1ac2");
 
     await page.getByLabel("Email").fill("not-an-email");
     const isValid = await page.getByLabel("Email").evaluate((el) => (el as HTMLInputElement).checkValidity());

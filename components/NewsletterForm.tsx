@@ -8,6 +8,9 @@ import { NEWSLETTER_FORM } from "@/lib/siteMenu";
 export function NewsletterForm() {
   return (
     <form action={NEWSLETTER_FORM.action} method="post" target="_blank" className="space-y-3">
+      {Object.entries(NEWSLETTER_FORM.hidden).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <p>New places and good days out in Zurich, now and then. No spam, and you can unsubscribe any time.</p>
       <label htmlFor="newsletter-email" className="block text-sm font-semibold text-ink">
         Email
@@ -15,7 +18,7 @@ export function NewsletterForm() {
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           id="newsletter-email"
-          name="EMAIL"
+          name={NEWSLETTER_FORM.emailField}
           type="email"
           required
           autoComplete="email"
@@ -31,7 +34,9 @@ export function NewsletterForm() {
       </div>
       {/* Mailchimp's bot trap, out of sight and out of the tab order. */}
       <div aria-hidden="true" className="absolute -left-[5000px]">
-        <input type="text" name={NEWSLETTER_FORM.honeypot} tabIndex={-1} defaultValue="" />
+        {NEWSLETTER_FORM.honeypots.map((name) => (
+          <input key={name} type="text" name={name} tabIndex={-1} defaultValue="" autoComplete="off" />
+        ))}
       </div>
       <p className="text-sm text-muted">Mailchimp opens in a new tab to confirm your sign-up.</p>
     </form>
