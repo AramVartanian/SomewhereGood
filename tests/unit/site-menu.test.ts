@@ -25,6 +25,11 @@ describe("site menu", () => {
     expect(url.pathname).toBe("/subscribe/post");
   });
 
+  it("sends the same fields as Mailchimp's own form for this list", () => {
+    expect(NEWSLETTER_FORM.hidden).toMatchObject({ u: "f1a473937afcbbe955a92b6dd", id: "5e705a1ac2" });
+    expect(NEWSLETTER_FORM.emailField).toBe("MERGE0");
+  });
+
   it("points every menu item at a section that exists on the About page", () => {
     const ids = new Set(ABOUT_SECTIONS.map((s) => s.id));
 
