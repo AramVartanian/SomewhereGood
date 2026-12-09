@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DIVE_DEEPER_KEY, type DiveDeeperPrefill } from "@/components/results/DiveDeeper";
-import { PERSONAL_PRICE_CHF } from "@/lib/personalOffer";
 
 
 const inputClass = "w-full rounded-control border-[1.5px] border-line bg-paper px-3.5 py-3 focus:border-red focus:outline-none";
@@ -103,7 +102,7 @@ export function PersonalForm() {
         </div>
         {error && <p className="text-sm text-red" role="alert">{error}</p>}
         <button type="submit" disabled={status === "sending"} className="press inline-flex min-h-14 w-full items-center justify-center rounded-control bg-red px-9 text-lg font-semibold text-white shadow-[var(--shadow-card)] transition-colors hover:bg-red-dark disabled:opacity-50">
-          {status === "sending" ? "Sending..." : `Get my personal plan for CHF ${PERSONAL_PRICE_CHF}`}
+          {status === "sending" ? "Sending..." : "Inquire"}
         </button>
         <p className="text-xs text-muted">
           Pricing and delivery are still being tested. No payment is taken. We save what you send here so our team can reply; see our{" "}
