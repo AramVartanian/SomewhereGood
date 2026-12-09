@@ -135,8 +135,8 @@ test.describe("personal plan paywall", () => {
   test("shows rated quotes and answers to doubts, and no price", async ({ page }) => {
     await page.goto("/personal");
     await expect(page.getByRole("region", { name: "What guests say" }).getByRole("img", { name: /out of 5 stars/ }).first()).toBeVisible();
-    await expect(page.getByText("What does it cost?")).toBeVisible();
-    await expect(page.getByText(/CHF/)).toHaveCount(0);
+    await expect(page.getByText("Who makes the plan?")).toBeVisible();
+    await expect(page.getByText(/CHF|price|pricing|payment|cost/i)).toHaveCount(0);
   });
 });
 

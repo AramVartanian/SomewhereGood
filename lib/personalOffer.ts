@@ -1,4 +1,4 @@
-/** The personal plan offer: outcomes and answers to common doubts. No price is shown; people inquire. */
+/** The personal plan offer: outcomes and answers to common doubts. People inquire. */
 
 export interface Outcome {
   title: string;
@@ -23,10 +23,7 @@ export const OBJECTIONS: readonly Objection[] = [
     question: "Is it worth it?",
     answer: "You skip the searching and get a plan a person checked stop by stop: opening times, distances and what can be booked.",
   },
-  {
-    question: "What does it cost?",
-    answer: "It depends on your group and how many days. Send an inquiry and we tell you before anything starts. Asking is free.",
-  },
-  { question: "What if I forget to cancel?", answer: "There is nothing to cancel. There is no subscription, and nothing renews." },
+  { question: "Who makes the plan?", answer: "Someone from our team who lives in Zurich, by hand, for your group." },
+  { question: "Do you book for us?", answer: "Yes. We book what can be booked and tell you what is left to do." },
   { question: "What if our plans change?", answer: "One round of changes is included. Tell us what moved and we adjust the plan." },
 ];

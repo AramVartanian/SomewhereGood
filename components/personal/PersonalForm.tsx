@@ -105,7 +105,7 @@ export function PersonalForm() {
           {status === "sending" ? "Sending..." : "Inquire"}
         </button>
         <p className="text-xs text-muted">
-          Pricing and delivery are still being tested. No payment is taken. We save what you send here so our team can reply; see our{" "}
+          We save what you send here so our team can reply; see our{" "}
           <Link href="/privacy" className="underline underline-offset-2 hover:text-red">
             privacy page
           </Link>
