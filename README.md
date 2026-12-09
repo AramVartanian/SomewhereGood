@@ -1,6 +1,34 @@
 # Somewhere Good
 
-A planning concierge for people in Zurich who are hosting friends and family. You describe the occasion; an agent searches Google Maps, checks opening hours, prices and travel times, and returns a day plan made only of real places.
+A digital marketing project, built for other people: hosts in Zurich who have friends and family visiting and want to show them a good day.
+
+It started as an idea for a **personal recommendations agency**: tell us who is visiting and we send back a plan made by hand. It grew into an **agentic recommendation engine**. You describe the occasion; an agent searches Google Maps, checks opening hours, prices, weather and travel times, and returns a day plan made only of real places. The personal plan made by the team is still offered on top, as the paid tier.
+
+Live: [somewhere-good-kappa.vercel.app](https://somewhere-good-kappa.vercel.app)
+
+## What it is built on
+
+| Part | What it does |
+|---|---|
+| **Claude, in a tool loop** | Plans the day by calling tools until it has enough to present a plan. Steps shown to the visitor are the real tool calls, not timers. |
+| **Google Places API (New)** | Finds the places: ratings, prices, opening hours, photos. |
+| **Google Routes API** | Walking and transit times between stops, so the plan fits the time and travel limits. |
+| **Google Maps JavaScript API** | The map with numbered pins next to the plan. |
+| **Upstash Redis** | Rate limits, the daily cost cap, and a cache for Places, Routes and weather answers, saved plans and share links. |
+| **Neon Postgres + Drizzle** | Searches, analytics events and personal plan inquiries. |
+| **Vercel** | Serverless functions that scale out across instances as traffic grows. All shared state lives in Redis and Postgres, so any instance can serve any request. |
+| **Next.js, TypeScript, Tailwind** | The app, mobile first, because most visitors come from Instagram. |
+
+## Safe by design
+
+- **No invented places.** The server checks every place in a plan against what Google returned in that same request. A place the model made up cannot reach the page (0 in every eval run below).
+- **Prompt injection.** The visitor's request and every booking page the agent reads reach the model fenced as data, never as instructions, and anything that tries to close or fake the fence is stripped. The booking agent was tested with six kinds of planted attacks, including fake system messages and hidden button labels: 144 of 144 resisted.
+- **Rules in code, not in the prompt.** The booking agent's guard refuses to type into name, email, phone or card fields and refuses the final confirm, whatever the model asks for. It only ever opens our own practice sites.
+- **Cost and abuse limits.** Every API route validates its input and is rate limited per visitor. A daily cap across all visitors bounds the spend, and a kill switch (`AI_ENABLED=false`) turns every model call off without a deploy.
+- **Safe fetching.** Restaurant pages are fetched over https only, with private and local addresses blocked (also after redirects), a timeout and a size cap.
+- **Security headers.** Content Security Policy, HSTS and the usual hardening headers on every page. Keys live only in environment settings, never in the code or its history.
+
+## Two agents
 
 Two agents live in this repository:
 
