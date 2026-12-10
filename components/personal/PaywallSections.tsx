@@ -1,18 +1,21 @@
 import type { ReactNode } from "react";
-import { ArrowDown, Check } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
 import { Stars } from "@/components/Stars";
 import { averageStars, FEEDBACK } from "@/lib/feedback";
 import { OBJECTIONS, OUTCOMES } from "@/lib/personalOffer";
+import { NEWSLETTER_URL } from "@/lib/siteMenu";
 
-/** The one large accent button at the top; the form's own button closes the page. */
+/** The one large accent button at the top: straight to Mailchimp's sign-up page in a new tab. */
 function InquireCta() {
   return (
     <div className="mt-8 text-center">
       <a
-        href="#request"
+        href={NEWSLETTER_URL}
+        target="_blank"
+        rel="noopener noreferrer"
         className="press inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-control bg-red px-9 text-lg font-semibold text-white shadow-[var(--shadow-card)] transition-colors hover:bg-red-dark sm:w-auto"
       >
-        Inquire <ArrowDown size={20} strokeWidth={1.5} aria-hidden="true" />
+        Inquire <ArrowUpRight size={20} strokeWidth={1.5} aria-hidden="true" />
       </a>
     </div>
   );

@@ -291,14 +291,13 @@ test.describe("plan flow", () => {
 });
 
 test.describe("personal plan", () => {
-  test("Dive deeper leads to the personal plan form with the Mailchimp fields", async ({ page }) => {
+  test("Dive deeper leads to the personal plan inquiry, which opens Mailchimp's sign-up page", async ({ page }) => {
     await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
     await page.getByRole("link", { name: /Dive deeper/ }).click();
     await expect(page.getByRole("heading", { name: "Tell us about your visitors" })).toBeVisible();
-    await expect(page.getByLabel("Email")).toHaveAttribute("name", "MERGE0");
-    await expect(page.getByLabel("First name")).toHaveAttribute("required", "");
-    await expect(page.getByLabel("What usually makes it harder to plan an outing?")).toHaveAttribute("required", "");
-    await expect(page.getByLabel("Month", { exact: true })).toHaveAttribute("name", "MERGE5[month]");
+    const inquire = page.locator("#request").getByRole("link", { name: "Inquire" });
+    await expect(inquire).toHaveAttribute("href", /list-manage\.com\/subscribe\?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2/);
+    await expect(inquire).toHaveAttribute("target", "_blank");
   });
 });
 

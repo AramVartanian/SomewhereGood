@@ -4,6 +4,9 @@
  * nothing passes through our server. Mailchimp then opens its confirmation page in a new tab.
  * If the list's form changes in Mailchimp, change these names to match.
  */
+/** Mailchimp's own hosted sign-up page for our list. */
+export const NEWSLETTER_URL = "https://app.us17.list-manage.com/subscribe?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
+
 export const NEWSLETTER_FORM = {
   action: "https://app.us17.list-manage.com/subscribe/post",
   hidden: { u: "f1a473937afcbbe955a92b6dd", id: "5e705a1ac2", mc_signupsource: "hosted" },

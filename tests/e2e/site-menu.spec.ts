@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-const NEWSLETTER_ACTION = "https://app.us17.list-manage.com/subscribe/post";
+const NEWSLETTER_URL = "https://app.us17.list-manage.com/subscribe?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
 
 test.describe("site menu", () => {
-  test("opens from the top right and leads to the newsletter form on the About page", async ({ page }) => {
+  test("opens from the top right and leads to the newsletter sign-up on the About page", async ({ page }) => {
     await page.goto("/");
     const toggle = page.getByRole("button", { name: "Menu" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -13,27 +13,14 @@ test.describe("site menu", () => {
     await page.getByRole("link", { name: "Subscribe to our newsletter" }).click();
 
     await expect(page).toHaveURL(/\/about#newsletter$/);
-    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Send me Zurich outing ideas" })).toBeVisible();
   });
 
-  test("the newsletter form posts Mailchimp's fields in a new tab and needs a valid address", async ({ page }) => {
+  test("the newsletter button opens Mailchimp's sign-up page in a new tab", async ({ page }) => {
     await page.goto("/about#newsletter");
-    const form = page.locator("form", { has: page.getByLabel("Email") });
-    await expect(form).toHaveAttribute("action", NEWSLETTER_ACTION);
-    await expect(form).toHaveAttribute("target", "_blank");
-    await expect(page.getByLabel("Email")).toHaveAttribute("name", "MERGE0");
-    await expect(page.getByLabel("First name")).toHaveAttribute("name", "MERGE1");
-    await expect(page.getByLabel("First name")).toHaveAttribute("required", "");
-    await expect(page.getByLabel("What usually makes it harder to plan an outing?")).toHaveAttribute("required", "");
-    await expect(page.getByLabel("Month", { exact: true })).toHaveAttribute("name", "MERGE5[month]");
-    await expect(page.getByLabel("Day", { exact: true })).toHaveAttribute("name", "MERGE5[day]");
-    await expect(page.getByLabel("What usually makes it harder to plan an outing?")).toHaveAttribute("name", "group[15]");
-    await expect(form.locator('input[type=hidden][name="u"]')).toHaveValue("f1a473937afcbbe955a92b6dd");
-    await expect(form.locator('input[type=hidden][name="id"]')).toHaveValue("5e705a1ac2");
-
-    await page.getByLabel("Email").fill("not-an-email");
-    const isValid = await page.getByLabel("Email").evaluate((el) => (el as HTMLInputElement).checkValidity());
-    expect(isValid).toBe(false);
+    const link = page.getByRole("link", { name: "Send me Zurich outing ideas" });
+    await expect(link).toHaveAttribute("href", NEWSLETTER_URL);
+    await expect(link).toHaveAttribute("target", "_blank");
   });
 
   test("closes with Escape and gives focus back to the button", async ({ page }) => {
@@ -127,15 +114,14 @@ test.describe("customer feedback", () => {
 });
 
 test.describe("personal plan paywall", () => {
-  test("has one Inquire button at the top that leads to the inquiry form", async ({ page }) => {
+  test("both Inquire buttons open Mailchimp's sign-up page in a new tab", async ({ page }) => {
     await page.goto("/personal");
-    const cta = page.getByRole("link", { name: "Inquire" });
-    await expect(cta).toHaveCount(1);
-    await expect(cta).toHaveAttribute("href", "#request");
-
-    await cta.click();
-    await expect(page.getByRole("heading", { name: "Tell us about your visitors" })).toBeInViewport();
-    await expect(page.getByRole("button", { name: "Inquire" })).toBeVisible();
+    const ctas = page.getByRole("link", { name: "Inquire" });
+    await expect(ctas).toHaveCount(2);
+    for (const cta of await ctas.all()) {
+      await expect(cta).toHaveAttribute("href", NEWSLETTER_URL);
+      await expect(cta).toHaveAttribute("target", "_blank");
+    }
   });
 
   test("shows rated quotes and answers to doubts, and no price", async ({ page }) => {
