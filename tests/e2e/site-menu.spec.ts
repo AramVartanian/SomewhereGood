@@ -24,10 +24,11 @@ test.describe("site menu", () => {
     await expect(page.getByLabel("Email")).toHaveAttribute("name", "MERGE0");
     await expect(page.getByLabel("First name")).toHaveAttribute("name", "MERGE1");
     await expect(page.getByLabel("First name")).toHaveAttribute("required", "");
-    await expect(page.getByLabel("What usually makes it harder to plan an outing?")).toHaveAttribute("required", "");
+    await expect(page.getByRole("radio", { name: "Budget" })).toHaveAttribute("required", "");
     await expect(page.getByLabel("Month", { exact: true })).toHaveAttribute("name", "MERGE5[month]");
     await expect(page.getByLabel("Day", { exact: true })).toHaveAttribute("name", "MERGE5[day]");
-    await expect(page.getByLabel("What usually makes it harder to plan an outing?")).toHaveAttribute("name", "group[15]");
+    await expect(page.getByRole("radio", { name: "Budget" })).toHaveAttribute("name", "group[15]");
+    await expect(page.getByRole("radio", { name: "Time" })).toHaveAttribute("value", "2");
     await expect(form.locator('input[type=hidden][name="u"]')).toHaveValue("f1a473937afcbbe955a92b6dd");
     await expect(form.locator('input[type=hidden][name="id"]')).toHaveValue("5e705a1ac2");
 

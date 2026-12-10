@@ -297,7 +297,7 @@ test.describe("personal plan", () => {
     await expect(page.getByRole("heading", { name: "Tell us about your visitors" })).toBeVisible();
     await expect(page.getByLabel("Email")).toHaveAttribute("name", "MERGE0");
     await expect(page.getByLabel("First name")).toHaveAttribute("required", "");
-    await expect(page.getByLabel("What usually makes it harder to plan an outing?")).toHaveAttribute("required", "");
+    await expect(page.getByRole("radio", { name: "Budget" })).toHaveAttribute("required", "");
     await expect(page.getByLabel("Month", { exact: true })).toHaveAttribute("name", "MERGE5[month]");
   });
 });
