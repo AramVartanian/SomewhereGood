@@ -291,11 +291,14 @@ test.describe("plan flow", () => {
 });
 
 test.describe("personal plan", () => {
-  test("Dive deeper prefills the personal plan form", async ({ page }) => {
+  test("Dive deeper leads to the personal plan form with the Mailchimp fields", async ({ page }) => {
     await page.goto("/plan?q=Sushi%20then%20cocktails&loc=Zurich");
     await page.getByRole("link", { name: /Dive deeper/ }).click();
     await expect(page.getByRole("heading", { name: "Tell us about your visitors" })).toBeVisible();
-    await expect(page.getByLabel("Anything we should know?")).toHaveValue(/Japanese dinner: Fixture Sushi/);
+    await expect(page.getByLabel("Email")).toHaveAttribute("name", "MERGE0");
+    await expect(page.getByLabel("First name")).toHaveAttribute("required", "");
+    await expect(page.getByLabel("What usually makes it harder to plan an outing?")).toHaveAttribute("required", "");
+    await expect(page.getByLabel("Month", { exact: true })).toHaveAttribute("name", "MERGE5[month]");
   });
 });
 

@@ -150,7 +150,7 @@ export function ResultsCanvas({ state, request, context, pinned, onTogglePin, on
           <BookList targets={bookableMainPicks(plan.sections).map(targetFor)} dayName={plan.dayName} />
 
           <p className="mt-8 text-xs text-muted">Places, ratings, photos, opening hours and routes from Google Maps.</p>
-          <DiveDeeper plan={plan} request={request} />
+          <DiveDeeper plan={plan} />
         </main>
 
         {hasMap && (

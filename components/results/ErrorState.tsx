@@ -4,12 +4,11 @@ import { DiveDeeper } from "./DiveDeeper";
 
 interface ErrorStateProps {
   message: string;
-  request: string;
   canRetry: boolean;
   onRetry: () => void;
 }
 
-export function ErrorState({ message, request, canRetry, onRetry }: ErrorStateProps) {
+export function ErrorState({ message, canRetry, onRetry }: ErrorStateProps) {
   return (
     <main className="mx-auto max-w-[620px] px-5 pt-16 text-center animate-fade-up">
       <h1 className="t-title">That did not work</h1>
@@ -26,7 +25,7 @@ export function ErrorState({ message, request, canRetry, onRetry }: ErrorStatePr
           Back to start
         </Link>
       </div>
-      <DiveDeeper plan={null} request={request} />
+      <DiveDeeper plan={null} />
     </main>
   );
 }

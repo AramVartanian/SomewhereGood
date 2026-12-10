@@ -114,7 +114,6 @@ export function PlanView() {
     return (
       <ErrorState
         message={state.error.message}
-        request={request}
         canRetry={RETRYABLE.has(state.error.code)}
         onRetry={() => initial.current && void run(initial.current)}
       />

@@ -71,7 +71,7 @@ const BLOCKS: Block[] = [
     title: "The personal plan form",
     body: (
       <p>
-        If you ask for a personal plan, we save the name, email, visit date and notes you type, together with your original request and the plan you were looking at, so our team can make your plan and write back. No payment is taken on the form. Please do not put anything in the notes that you do not want our team to read.
+        If you ask for a personal plan, the form sends your email address, first name, what makes planning harder for you and, if you add it, your birthday directly to Mailchimp from your browser, the same as the newsletter form. Our team reads it there and writes back. It does not pass through our server, and no payment is taken on the form.
       </p>
     ),
   },
@@ -90,7 +90,7 @@ const BLOCKS: Block[] = [
     body: (
       <>
         <p>
-          While a tab is open, your last request and the plan you sent to the personal form are kept in your browser&rsquo;s session storage, so a reload works and the form can be filled in. It is cleared when you close the tab. We do not use local storage.
+          While a tab is open, your last request is kept in your browser&rsquo;s session storage, so a reload works. It is cleared when you close the tab. We do not use local storage.
         </p>
         <p>
           The open plan is kept there too, under sg:plan-state: the plans you were shown, the chat, your settings and the places you pinned, so Reload and Back show them again without asking the planner. It stays in your browser only, is not sent to us, is used for up to 55 minutes and is gone when the tab closes.
@@ -118,7 +118,7 @@ const BLOCKS: Block[] = [
             <strong className="font-semibold text-ink">Vercel</strong> hosts the site and counts page views.
           </li>
           <li>
-            <strong className="font-semibold text-ink">Neon</strong> holds our database: plans, events and personal plan requests.
+            <strong className="font-semibold text-ink">Neon</strong> holds our database: plans and events.
           </li>
           <li>
             <strong className="font-semibold text-ink">Upstash</strong> holds the rate limit counters, short-lived caches (up to one hour for plans, places, routes and weather; up to 30 days for the coordinates of a city or area) and shared links for 30 days.

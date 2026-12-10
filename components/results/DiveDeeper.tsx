@@ -5,26 +5,8 @@ import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
 import type { Plan } from "@/lib/plan/types";
 
-export const DIVE_DEEPER_KEY = "sg:dive-deeper";
-
-export interface DiveDeeperPrefill {
-  searchId: string | null;
-  request: string;
-  summary: string;
-}
-
-function summarize(plan: Plan): string {
-  return plan.sections.map((s) => `${s.heading}: ${s.places.map((p) => p.name).join(", ")}`).join("\n");
-}
-
-export function DiveDeeper({ plan, request }: { plan: Plan | null; request: string }) {
+export function DiveDeeper({ plan }: { plan: Plan | null }) {
   const save = () => {
-    const prefill: DiveDeeperPrefill = { searchId: plan?.searchId ?? null, request, summary: plan ? `${plan.title}\n${summarize(plan)}` : "" };
-    try {
-      sessionStorage.setItem(DIVE_DEEPER_KEY, JSON.stringify(prefill));
-    } catch {
-      // Storage can be unavailable (private mode); the form still works empty.
-    }
     track("dive_deeper_click", { searchId: plan?.searchId ?? null });
   };
 
