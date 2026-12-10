@@ -37,6 +37,24 @@ test.describe("site menu", () => {
     expect(isValid).toBe(false);
   });
 
+  test("shows our own messages instead of the browser's pop-ups and sends nothing", async ({ page }) => {
+    await page.goto("/about#newsletter");
+    const form = page.locator("form", { has: page.getByLabel("Email") });
+    await expect(form).toHaveAttribute("novalidate", "");
+    await page.getByLabel("Email").fill("rawr@gmail.com");
+    await page.getByLabel("First name").fill("   ");
+    await page.getByRole("button", { name: "Send me Zurich outing ideas" }).click();
+
+    await expect(page.getByText("Please add your first name.")).toBeVisible();
+    await expect(page.getByText("Pick the one that fits you best.")).toBeVisible();
+    await expect(page.getByLabel("First name")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel("First name")).toBeFocused();
+    expect(page.context().pages()).toHaveLength(1);
+
+    await page.getByLabel("First name").fill("Lea");
+    await expect(page.getByText("Please add your first name.")).toHaveCount(0);
+  });
+
   test("closes with Escape and gives focus back to the button", async ({ page }) => {
     await page.goto("/");
     const toggle = page.getByRole("button", { name: "Menu" });
