@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ABOUT_SECTIONS, MENU_ITEMS, NEWSLETTER_FORM } from "@/lib/siteMenu";
+import { ABOUT_SECTIONS, MENU_ITEMS, NEWSLETTER_URL } from "@/lib/siteMenu";
 import { FEEDBACK, feedbackToShow } from "@/lib/feedback";
 
 describe("site menu", () => {
@@ -17,17 +17,14 @@ describe("site menu", () => {
     expect(newsletter?.href).toBe("/about#newsletter");
   });
 
-  it("posts the newsletter form only to the team's Mailchimp list over https", () => {
-    const url = new URL(NEWSLETTER_FORM.action);
+  it("links the newsletter to the team's Mailchimp sign-up page over https", () => {
+    const url = new URL(NEWSLETTER_URL);
 
     expect(url.protocol).toBe("https:");
     expect(url.hostname).toBe("app.us17.list-manage.com");
-    expect(url.pathname).toBe("/subscribe/post");
-  });
-
-  it("sends the same fields as Mailchimp's own form for this list", () => {
-    expect(NEWSLETTER_FORM.hidden).toMatchObject({ u: "f1a473937afcbbe955a92b6dd", id: "5e705a1ac2" });
-    expect(NEWSLETTER_FORM.emailField).toBe("MERGE0");
+    expect(url.pathname).toBe("/subscribe");
+    expect(url.searchParams.get("u")).toBe("f1a473937afcbbe955a92b6dd");
+    expect(url.searchParams.get("id")).toBe("5e705a1ac2");
   });
 
   it("points every menu item at a section that exists on the About page", () => {

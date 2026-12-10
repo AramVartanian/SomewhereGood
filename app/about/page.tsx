@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { contactEmail } from "@/lib/legal";
-import { NewsletterForm } from "@/components/NewsletterForm";
+import { NewsletterLink } from "@/components/NewsletterLink";
 import { ABOUT_SECTIONS } from "@/lib/siteMenu";
 
 export const metadata: Metadata = {
@@ -112,7 +112,7 @@ export default function AboutPage() {
       <div className="mt-10 space-y-10">
         {ABOUT_SECTIONS.map(({ id, title }) => (
           <Section key={id} id={id} title={title}>
-            {id === "help" ? <Help /> : id === "newsletter" ? <NewsletterForm /> : COPY[id]}
+            {id === "help" ? <Help /> : id === "newsletter" ? <NewsletterLink /> : COPY[id]}
           </Section>
         ))}
       </div>
