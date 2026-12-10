@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { NEWSLETTER_URL } from "@/lib/siteMenu";
 import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
 import { SiteMenu } from "./SiteMenu";
@@ -33,9 +34,9 @@ export function SiteHeader() {
         )}
         <nav className={`flex items-center gap-2 text-sm ${onStart ? "justify-end" : ""} ${onHome ? "ml-auto" : ""}`} aria-label="Main">
           {!onPersonal && (
-            <Link href="/personal" className="hidden rounded-control px-3 py-2 text-muted transition hover:text-red sm:inline-flex">
+            <a href={NEWSLETTER_URL} target="_blank" rel="noopener noreferrer" className="hidden rounded-control px-3 py-2 text-muted transition hover:text-red sm:inline-flex">
               Let us plan it for you
-            </Link>
+            </a>
           )}
           {onPlan && (
             <Link href="/" className="inline-flex items-center gap-1.5 rounded-control border border-red px-3.5 py-2 font-semibold text-red transition hover:bg-red-soft">

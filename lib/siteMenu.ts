@@ -55,6 +55,6 @@ export const MENU_ITEMS: readonly MenuItem[] = [
   { label: "Our mission", href: about("mission") },
   { label: "Our team", href: about("team") },
   { label: "Our why", href: about("why") },
-  { label: "Subscribe to our newsletter", href: about("newsletter"), icon: "mail" },
+  { label: "Subscribe to our newsletter", href: NEWSLETTER_URL, icon: "mail" },
   { label: "Need help?", href: about("help"), icon: "help" },
 ];

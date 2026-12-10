@@ -18,6 +18,13 @@ function MenuLink({ item, onPick }: { item: MenuItem; onPick: () => void }) {
       {item.label}
     </>
   );
+  if (/^https?:/.test(item.href)) {
+    return (
+      <a href={item.href} target="_blank" rel="noopener noreferrer" className={ITEM} onClick={onPick}>
+        {content}
+      </a>
+    );
+  }
   return (
     <Link href={item.href} className={ITEM} onClick={onPick}>
       {content}

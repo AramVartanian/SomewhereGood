@@ -11,10 +11,10 @@ describe("site menu", () => {
     expect(labels).toEqual(["Our mission", "Our team", "Our why", "Subscribe to our newsletter", "Need help?"]);
   });
 
-  it("sends the newsletter item to the sign-up form on the About page", () => {
+  it("sends the newsletter item straight to the Mailchimp sign-up link", () => {
     const newsletter = MENU_ITEMS.find((item) => item.label === "Subscribe to our newsletter");
 
-    expect(newsletter?.href).toBe("/about#newsletter");
+    expect(newsletter?.href).toBe("https://app.us17.list-manage.com/subscribe?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2");
   });
 
   it("posts the newsletter form only to the team's Mailchimp list over https", () => {
@@ -37,10 +37,10 @@ describe("site menu", () => {
     expect(NEWSLETTER_FORM.hurdleOptions.map((o) => o.value)).toEqual(["1", "2"]);
   });
 
-  it("points every menu item at a section that exists on the About page", () => {
+  it("points every other menu item at a section that exists on the About page", () => {
     const ids = new Set(ABOUT_SECTIONS.map((s) => s.id));
 
-    for (const item of MENU_ITEMS) {
+    for (const item of MENU_ITEMS.filter((i) => !i.href.startsWith("https://"))) {
       const [path, hash] = item.href.split("#");
       expect(path).toBe("/about");
       expect(ids.has(hash)).toBe(true);

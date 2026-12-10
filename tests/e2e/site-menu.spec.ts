@@ -3,17 +3,16 @@ import { expect, test } from "@playwright/test";
 const NEWSLETTER_URL = "https://app.us17.list-manage.com/subscribe?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
 
 test.describe("site menu", () => {
-  test("opens from the top right and leads to the newsletter sign-up on the About page", async ({ page }) => {
+  test("opens from the top right and links the newsletter straight to the Mailchimp sign-up", async ({ page }) => {
     await page.goto("/");
     const toggle = page.getByRole("button", { name: "Menu" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await page.getByRole("link", { name: "Subscribe to our newsletter" }).click();
-
-    await expect(page).toHaveURL(/\/about#newsletter$/);
-    await expect(page.getByRole("link", { name: "Send me Zurich outing ideas" })).toBeVisible();
+    const newsletter = page.getByRole("link", { name: "Subscribe to our newsletter" });
+    await expect(newsletter).toHaveAttribute("href", NEWSLETTER_URL);
+    await expect(newsletter).toHaveAttribute("target", "_blank");
   });
 
   test("the newsletter button opens Mailchimp's sign-up page in a new tab", async ({ page }) => {
