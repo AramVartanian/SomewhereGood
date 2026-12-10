@@ -1,0 +1,87 @@
+import { Mail } from "lucide-react";
+import { NEWSLETTER_FORM } from "@/lib/siteMenu";
+
+const { fields } = NEWSLETTER_FORM;
+const inputClass =
+  "min-h-11 w-full rounded-control border border-line bg-paper px-3.5 text-base text-ink placeholder:text-muted focus:border-red focus:outline-none focus:ring-2 focus:ring-red/20";
+const labelClass = "mb-1.5 block text-sm font-semibold text-ink";
+
+/**
+ * Newsletter sign-up in our own style, with the same fields as Mailchimp's form for this list.
+ * The browser checks the address, then posts everything straight to Mailchimp, which opens
+ * its confirmation page in a new tab so this page stays open.
+ */
+export function NewsletterForm() {
+  return (
+    <form action={NEWSLETTER_FORM.action} method="post" target="_blank" className="space-y-4">
+      {Object.entries(NEWSLETTER_FORM.hidden).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <p className="font-semibold text-ink">What&rsquo;s your kind of day out in Zurich?</p>
+      <p>Tell us whether budget or time comes first, and we&rsquo;ll send you Zurich outing ideas that fit. Add your birthday if you like, and on the day we&rsquo;ll email you a Zurich plan made for you. No spam, and you can unsubscribe any time.</p>
+
+      <div>
+        <label htmlFor="newsletter-email" className={labelClass}>
+          Email
+        </label>
+        <input id="newsletter-email" name={fields.email} type="email" required autoComplete="email" placeholder="you@example.com" className={inputClass} />
+      </div>
+
+      <div>
+        <label htmlFor="newsletter-first-name" className={labelClass}>
+          First name
+        </label>
+        <input id="newsletter-first-name" name={fields.firstName} type="text" required autoComplete="given-name" className={inputClass} />
+      </div>
+
+      <div>
+        <label htmlFor="newsletter-hurdle" className={labelClass}>
+          What usually makes it harder to plan an outing?
+        </label>
+        <select id="newsletter-hurdle" name={fields.hurdle} required defaultValue="" className={inputClass}>
+          <option value="" disabled>
+            Select an option
+          </option>
+          {NEWSLETTER_FORM.hurdleOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <fieldset>
+        <legend className={labelClass}>Birthday (optional)</legend>
+        <div className="flex gap-3">
+          <div className="w-24">
+            <label htmlFor="newsletter-birthday-month" className="mb-1 block text-xs text-muted">
+              Month
+            </label>
+            <input id="newsletter-birthday-month" name={fields.birthdayMonth} inputMode="numeric" pattern="(0?[1-9]|1[0-2])" maxLength={2} placeholder="MM" className={`${inputClass} tabular-nums`} />
+          </div>
+          <div className="w-24">
+            <label htmlFor="newsletter-birthday-day" className="mb-1 block text-xs text-muted">
+              Day
+            </label>
+            <input id="newsletter-birthday-day" name={fields.birthdayDay} inputMode="numeric" pattern="(0?[1-9]|[12][0-9]|3[01])" maxLength={2} placeholder="DD" className={`${inputClass} tabular-nums`} />
+          </div>
+        </div>
+      </fieldset>
+
+      {/* Mailchimp's bot trap, out of sight and out of the tab order. */}
+      <div aria-hidden="true" className="absolute -left-[5000px]">
+        {NEWSLETTER_FORM.honeypots.map((name) => (
+          <input key={name} type="text" name={name} tabIndex={-1} defaultValue="" autoComplete="off" />
+        ))}
+      </div>
+
+      <button
+        type="submit"
+        className="press inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-red px-5 text-base font-semibold text-white transition-colors hover:bg-red-dark"
+      >
+        <Mail size={17} strokeWidth={1.5} aria-hidden="true" /> Send me Zurich outing ideas
+      </button>
+      <p className="text-sm text-muted">Everything you enter goes straight to our Mailchimp list. Mailchimp opens in a new tab to confirm your sign-up.</p>
+    </form>
+  );
+}

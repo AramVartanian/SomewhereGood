@@ -1,8 +1,27 @@
 /**
- * The team's Mailchimp sign-up page. We link to it instead of posting our own copy of the form,
- * because an embedded copy can drop fields that Mailchimp's own page asks for.
+ * The team's Mailchimp list. Our own form posts straight to it with exactly the fields of
+ * Mailchimp's own sign-up form for this list, so nothing gets dropped, no key is needed and
+ * nothing passes through our server. Mailchimp then opens its confirmation page in a new tab.
+ * If the list's form changes in Mailchimp, change these names to match.
  */
-export const NEWSLETTER_URL = "https://app.us17.list-manage.com/subscribe?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
+export const NEWSLETTER_FORM = {
+  action: "https://app.us17.list-manage.com/subscribe/post",
+  hidden: { u: "f1a473937afcbbe955a92b6dd", id: "5e705a1ac2", mc_signupsource: "hosted" },
+  fields: {
+    email: "MERGE0",
+    firstName: "MERGE1",
+    birthdayMonth: "MERGE5[month]",
+    birthdayDay: "MERGE5[day]",
+    hurdle: "group[15]",
+  },
+  /** "What usually makes it harder to plan an outing?" Required on Mailchimp's form, so there is no empty choice to send. */
+  hurdleOptions: [
+    { value: "1", label: "Budget" },
+    { value: "2", label: "Time" },
+  ],
+  /** Mailchimp's bot traps: hidden fields people never fill in. */
+  honeypots: ["b_name", "b_email", "b_comment"],
+} as const;
 
 export type MenuIcon = "mail" | "help";
 

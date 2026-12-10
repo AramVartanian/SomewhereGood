@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-const NEWSLETTER_URL = "https://app.us17.list-manage.com/subscribe?u=f1a473937afcbbe955a92b6dd&id=5e705a1ac2";
+const NEWSLETTER_ACTION = "https://app.us17.list-manage.com/subscribe/post";
 
 test.describe("site menu", () => {
-  test("opens from the top right and leads to the newsletter sign-up on the About page", async ({ page }) => {
+  test("opens from the top right and leads to the newsletter form on the About page", async ({ page }) => {
     await page.goto("/");
     const toggle = page.getByRole("button", { name: "Menu" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -13,15 +13,27 @@ test.describe("site menu", () => {
     await page.getByRole("link", { name: "Subscribe to our newsletter" }).click();
 
     await expect(page).toHaveURL(/\/about#newsletter$/);
-    await expect(page.getByRole("link", { name: "Subscribe", exact: true })).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeVisible();
   });
 
-  test("the Subscribe button opens Mailchimp's sign-up page in a new tab", async ({ page }) => {
+  test("the newsletter form posts Mailchimp's fields in a new tab and needs a valid address", async ({ page }) => {
     await page.goto("/about#newsletter");
-    const link = page.getByRole("link", { name: "Subscribe", exact: true });
-    await expect(link).toHaveAttribute("href", NEWSLETTER_URL);
-    await expect(link).toHaveAttribute("target", "_blank");
-    await expect(link).toHaveAttribute("rel", /noopener/);
+    const form = page.locator("form", { has: page.getByLabel("Email") });
+    await expect(form).toHaveAttribute("action", NEWSLETTER_ACTION);
+    await expect(form).toHaveAttribute("target", "_blank");
+    await expect(page.getByLabel("Email")).toHaveAttribute("name", "MERGE0");
+    await expect(page.getByLabel("First name")).toHaveAttribute("name", "MERGE1");
+    await expect(page.getByLabel("First name")).toHaveAttribute("required", "");
+    await expect(page.getByLabel("What usually makes it harder to plan an outing?")).toHaveAttribute("required", "");
+    await expect(page.getByLabel("Month", { exact: true })).toHaveAttribute("name", "MERGE5[month]");
+    await expect(page.getByLabel("Day", { exact: true })).toHaveAttribute("name", "MERGE5[day]");
+    await expect(page.getByLabel("What usually makes it harder to plan an outing?")).toHaveAttribute("name", "group[15]");
+    await expect(form.locator('input[type=hidden][name="u"]')).toHaveValue("f1a473937afcbbe955a92b6dd");
+    await expect(form.locator('input[type=hidden][name="id"]')).toHaveValue("5e705a1ac2");
+
+    await page.getByLabel("Email").fill("not-an-email");
+    const isValid = await page.getByLabel("Email").evaluate((el) => (el as HTMLInputElement).checkValidity());
+    expect(isValid).toBe(false);
   });
 
   test("closes with Escape and gives focus back to the button", async ({ page }) => {

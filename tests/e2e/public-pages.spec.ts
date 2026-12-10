@@ -42,7 +42,7 @@ test.describe("privacy and impressum", () => {
     await page.getByRole("navigation", { name: "About" }).getByRole("link", { name: "Privacy" }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
-    await expect(page.getByText("Last updated 8 December 2026")).toBeVisible();
+    await expect(page.getByText("Last updated 10 December 2026")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Who receives data" })).toBeVisible();
   });
 
