@@ -1,0 +1,446 @@
+@import "tailwindcss";
+
+:root {
+  /*
+   * City at night: a cool off-white page, white surfaces, night blue for actions and links,
+   * a warm amber for highlights. Token names are historical: "cream" is the page, "red" the
+   * night blue action colour.
+   * On the page #f4f6fa: ink 17.0 to 1, muted 7.3 to 1. White on night blue #1d3461 is 12.6 to 1.
+   */
+  --cream: #f4f6fa;
+  --paper: #ffffff;
+  --red: #1d3461;
+  --red-dark: #13244a;
+  --red-soft: #e5eaf4;
+  /* Warm light for highlights (step checks, chosen pins). White icons on it are 3.6 to 1. */
+  --amber: #c9670f;
+  --amber-soft: #fbeadb;
+  --ink: #0f1626;
+  --muted: #4b5568;
+  --line: #dde2eb;
+  --night: #0b1326;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow-card: 0 1px 2px rgba(15, 22, 38, 0.05), 0 18px 40px -24px rgba(15, 30, 70, 0.3);
+  --shadow-pop: 0 24px 48px -16px rgba(15, 22, 38, 0.3);
+  /* One typeface for everything: Manrope. */
+  --font-body: var(--font-manrope);
+  /* Height of the phone chat bar. ChatPanel keeps it current; the map button and the page padding read it. */
+  --chat-bar-h: 6.5rem;
+}
+
+@theme inline {
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-red: var(--red);
+  --color-red-dark: var(--red-dark);
+  --color-red-soft: var(--red-soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-night: var(--night);
+  /* Headings use the same face as the text; font-serif stays as an alias so old classes keep one font. */
+  --font-serif: var(--font-body), system-ui, sans-serif;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  /*
+   * Three corners only, outside the practice sites:
+   * rounded-card (12px) for cards and panels, rounded-control (8px) for buttons, fields,
+   * tappable chips, the chat composer and popover controls, rounded-full for tags and icon-only round buttons.
+   */
+  --radius-card: 12px;
+  --shadow-popover: var(--shadow-pop);
+  --radius-control: 8px;
+  /* Chat replies use the card text size. */
+  --text-chat: 14px;
+  --text-chat--line-height: 1.6;
+}
+
+/*
+ * Type system, used everywhere. One typeface (Manrope), six sizes:
+ * - t-display: the start page headline only (40 to 80px, 700).
+ * - t-title 32 (page titles, 700), t-heading 20 (section headings, 700), t-wordmark 22 (the name only: Playfair Display italic, a logo, not a text face).
+ * - text-base 16 (body, place names), text-sm 14 (UI, cards, chat), text-xs 12 (captions, chips).
+ * Weights 400 (text), 500 (labels), 600 (names, buttons), 700 and 800 for headings only.
+ * Numbers that line up in columns (times, prices) use tabular-nums. Map pins are graphics and may use smaller numerals.
+ */
+
+@utility t-title {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* The name in the header. */
+@utility t-wordmark {
+  font-family: var(--font-wordmark), Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* The headline on the start page and nowhere else, white on the city photo. */
+@utility t-display {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(40px, 7vw, 80px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: #fff;
+  text-wrap: balance;
+}
+
+@utility t-heading {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* The one surface for focused screens (questions, thinking): white on the page with a soft shadow. */
+@utility card-panel {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* The same heading on a night blue or dark card. */
+@utility t-heading-on-red {
+  @apply t-heading;
+  color: #fff;
+}
+
+html,
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* One visible keyboard focus style everywhere; fields that show their own focus state opt out. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+  }
+  /* A button label stays on one line. Row-style buttons that hold a sentence opt out with text-left. */
+  :is(button, a):where(.rounded-control):not(.text-left) {
+    white-space: nowrap;
+  }
+  /* Placeholders in the muted text colour (7.9 to 1), not the browser's lighter grey. */
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+}
+
+.press {
+  transition: transform 160ms var(--ease-out);
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-pop {
+  opacity: 0;
+  animation: pop 0.35s ease forwards;
+}
+
+.animate-breathe {
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fade-up 0.35s ease both;
+}
+
+/* Landing entrance: a slow, calm rise, staggered with --delay. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-rise {
+  animation: rise 0.7s var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* A new question slides in a few pixels from the side it came from (--step-from). */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--step-from, 12px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-step {
+  animation: step-in 200ms var(--ease-out) both;
+}
+
+/* A card that opens in place fades up a few pixels. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-reveal {
+  animation: reveal 220ms var(--ease-out) both;
+}
+
+/* Popovers grow from their trigger. */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-popover {
+  animation: popover-in 180ms var(--ease-out) both;
+}
+
+/* The dimmed page behind a dialog. */
+.animate-fade {
+  animation: fade 180ms var(--ease-out) both;
+}
+
+/* The heart settles into place when a place is saved. */
+@keyframes heart {
+  from {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+  to {
+    transform: none;
+  }
+}
+.animate-heart {
+  animation: heart 320ms var(--ease-out);
+}
+/* A ring that bursts out of the heart once, so saving is felt. */
+@keyframes heart-ring {
+  from {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+.animate-heart-ring {
+  animation: heart-ring 520ms var(--ease-out) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-heart,
+  .animate-heart-ring,
+  .animate-pop,
+  .animate-breathe,
+  .animate-fade-up,
+  .animate-popover,
+  .animate-fade,
+  .animate-step,
+  .animate-reveal {
+    animation: none;
+    opacity: 1;
+  }
+  .animate-rise {
+    animation: fade 0.3s ease both;
+    animation-delay: 0ms;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The guided start pins its actions to the bottom of a phone screen; leave the footer clear of them. */
+@media (max-width: 639px) {
+  html:has([data-sticky-actions]) {
+    scroll-padding-bottom: 6rem;
+  }
+  body:has([data-sticky-actions]) footer {
+    padding-bottom: 6rem;
+  }
+}
+
+/*
+ * Pills (chips, tags, map labels). Geometry:
+ * a real radius of half the height, text pushed in by r x (1 - pi/4) because the round end
+ * cuts the corners away, and icons centred on the round end. Text must sit in an element.
+ */
+@layer components {
+  .pill {
+    --h: 2.25rem;
+    --r: calc(var(--h) / 2);
+    --pad: 1em;
+    --icon: 0.875rem;
+    --bw: 0px; /* border width, so the spacing is measured from the outer edge */
+    --text-edge: calc(var(--pad) + var(--r) * 0.2146 - var(--bw));
+    --icon-edge: calc(var(--r) - var(--icon) / 2 - var(--bw));
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    height: var(--h);
+    padding-inline: 0;
+    border-radius: var(--r);
+    white-space: nowrap;
+  }
+  .pill-sm {
+    --h: 1.75rem;
+    --pad: 0.75em;
+    --icon: 0.75rem;
+  }
+  .pill-xs {
+    --h: 1.375rem;
+    --pad: 0.5em;
+    --icon: 0.6875rem;
+    font-variant-numeric: tabular-nums; /* minutes on map labels keep one width */
+  }
+  .pill.border {
+    --bw: 1px;
+  }
+  /* The soft red tag (planning chips, need tags): one look everywhere. Red-dark on red-soft is 7.8 to 1. */
+  .pill-tag {
+    --h: 1.75rem;
+    --pad: 0.75em;
+    --bw: 1px;
+    border: 1px solid color-mix(in srgb, var(--red) 22%, var(--red-soft));
+    background: var(--red-soft);
+    color: var(--red-dark);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+  }
+  .pill > * {
+    --edge: var(--text-edge);
+  }
+  .pill > svg {
+    --edge: var(--icon-edge);
+    width: var(--icon);
+    height: var(--icon);
+    flex: none;
+  }
+  .pill > :first-child {
+    margin-inline-start: var(--edge);
+  }
+  .pill > :last-child {
+    margin-inline-end: var(--edge);
+  }
+  /* Anything you can tap is a chip with control corners; round ends are for tags only. */
+  .pill:is(button, a) {
+    border-radius: var(--radius-control);
+    --text-edge: calc(var(--pad) - var(--bw));
+    --icon-edge: calc(var(--pad) * 0.75 - var(--bw));
+  }
+  /* On touch screens a small pill still gets a 44px tall tap area. */
+  @media (pointer: coarse) {
+    button.pill::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: 50%;
+      height: max(100%, 44px);
+      transform: translateY(-50%);
+    }
+  }
+}
+
+/* Film grain over dark surfaces (footer, night cards), so flat night blue has some texture. */
+.grain {
+  position: relative;
+  isolation: isolate;
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+}
+
+/* A fine dot grid for dark cards. */
+.dot-grid {
+  background-image: radial-gradient(rgb(226 232 244 / 0.14) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+/* How it works: the step in focus is bright, the others wait; the picture for it fades in. */
+@media (min-width: 1024px) {
+  .walk-step { opacity: 0.35; transition: opacity 320ms var(--ease-out); }
+  .walk-step[data-active="true"] { opacity: 1; }
+}
+.walk-picture { opacity: 0; transform: translateY(12px); transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-out); }
+.walk-picture[data-active="true"] { opacity: 1; transform: none; }
+.walk-progress { transform: scaleY(0); transition: transform 120ms linear; }
+@media (prefers-reduced-motion: reduce) {
+  .walk-step, .walk-picture, .walk-progress { transition: none; }
+}
