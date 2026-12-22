@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PlanView } from "@/components/results/PlanView";
 
 export const metadata: Metadata = {
-  title: "Your plan · Somewhere Good",
+  title: "Your plan",
   robots: { index: false },
 };
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, Globe } from "lucide-react";
@@ -8,10 +9,12 @@ import { LinkedinMark } from "@/components/LinkedinMark";
 import { contactEmail } from "@/lib/legal";
 import { HANDLES, LINKS, MAKER } from "@/lib/links";
 
-export const metadata: Metadata = {
-  title: "About | Somewhere Good",
-  description: "What Somewhere Good is, how the agent plans a day out from real Google Maps places, who made it, and answers to common questions.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "About",
+  description:
+    "What Somewhere Good is, how its agent plans a day out from real Google Maps places, who made it, and answers to common questions.",
+  path: "/about",
+});
 
 const LINK = "text-red underline underline-offset-2";
 

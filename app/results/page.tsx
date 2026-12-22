@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import type { ReactNode } from "react";
 import { loadResults } from "@/lib/results/load";
 import { formatDate, formatInterval, formatPercent, formatSeconds, formatUsd, modelLabel } from "@/lib/results/format";
 import type { BookingModelResults, DetectResults, PlannerResults, Rate } from "@/lib/results/types";
 
-export const metadata: Metadata = {
-  title: "Agent evaluation | Somewhere Good",
-  description: "What we tested, how many cases, and what the numbers say: the planner, the booking helper and booking system detection. Including where it falls short.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Agent evaluation",
+  description:
+    "How I test the planning agent: the cases, the numbers for the planner, the booking helper and booking system detection, and where it still falls short.",
+  path: "/results",
+});
 
 const rateText = (rate: Rate | null) => (rate ? formatPercent(rate.rate) : "not decided");
 const countText = (rate: Rate | null) => (rate ? `${rate.passed} of ${rate.of}` : "");

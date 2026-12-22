@@ -33,7 +33,7 @@ const loadShared = cache(async (id: string): Promise<SharedResult> => {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const result = await loadShared((await params).id);
-  const title = result.status === "ok" ? `${result.plan.title} · Somewhere Good` : "A shared plan · Somewhere Good";
+  const title = result.status === "ok" ? result.plan.title : "A shared plan";
   return { title, robots: { index: false, follow: false } };
 }
 

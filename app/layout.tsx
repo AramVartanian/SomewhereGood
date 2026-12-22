@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { PageFrame } from "@/components/PageFrame";
 import { SiteHeader } from "@/components/SiteHeader";
 import { footerLinks } from "@/lib/footerLinks";
+import { LINKS, MAKER } from "@/lib/links";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { Manrope, Playfair_Display } from "next/font/google";
 import { PageAnalytics } from "@/components/PageAnalytics";
 import "./globals.css";
@@ -10,19 +12,23 @@ import "./globals.css";
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
 const wordmark = Playfair_Display({ subsets: ["latin"], weight: "600", style: "italic", variable: "--font-wordmark", display: "swap" });
 
+/* No canonical here: each indexed page sets its own, so private pages never claim to be the start page. */
 export const metadata: Metadata = {
-  // Absolute base for link previews (OG image). Vercel sets the production domain for us.
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ??
-      (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:4747"),
-  ),
-  title: "Somewhere Good",
-  description: "Plan a night out, a day or a whole weekend in New York or any city. An agent picks real Google Maps places and shows each step.",
+  // Absolute base for canonical URLs and link previews: always the one public address.
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: MAKER, url: LINKS.personalSite }],
+  creator: MAKER,
   openGraph: {
-    title: "Somewhere Good",
-    description: "Plan your night out, a day or a whole weekend, from real Google Maps places.",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    siteName: SITE_NAME,
     type: "website",
+    locale: "en_US",
   },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION },
 };
 
 export const viewport: Viewport = {

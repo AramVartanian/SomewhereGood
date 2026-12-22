@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import type { ReactNode } from "react";
 import { contactEmail, PRIVACY_LAST_UPDATED } from "@/lib/legal";
 import { LINKS, MAKER } from "@/lib/links";
 import { formatDate } from "@/lib/results/format";
 
-export const metadata: Metadata = {
-  title: "Privacy | Somewhere Good",
-  description: "What Somewhere Good stores when you plan, which services process it, and how to have it deleted.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Privacy",
+  description:
+    "What Somewhere Good stores when you plan, which services process it, how long it is kept and how to have it deleted.",
+  path: "/privacy",
+});
 
 interface Block {
   id: string;

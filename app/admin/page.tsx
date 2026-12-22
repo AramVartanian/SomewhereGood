@@ -7,7 +7,7 @@ import { getDb } from "@/lib/db/client";
 import { events, searches } from "@/lib/db/schema";
 import type { Plan } from "@/lib/plan/types";
 
-export const metadata: Metadata = { title: "Admin · Somewhere Good", robots: { index: false } };
+export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

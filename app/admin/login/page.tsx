@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Admin · Somewhere Good", robots: { index: false } };
+export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
 const ERRORS: Record<string, string> = {
   wrong: "That password is not right.",

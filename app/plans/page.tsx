@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ListPage } from "@/components/plans/ListPage";
 import { PlansList } from "@/components/plans/PlansList";
 
-export const metadata: Metadata = { title: "Your plans | Somewhere Good", robots: { index: false } };
+export const metadata: Metadata = { title: "Your plans", robots: { index: false } };
 
 export default function PlansPage() {
   return (
