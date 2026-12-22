@@ -21,6 +21,8 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   authors: [{ name: MAKER, url: LINKS.personalSite }],
   creator: MAKER,
+  // Proves to Google Search Console who runs the site. Public by design; removing it ends the access there.
+  verification: { google: "Yn0_a49hWQQ0gEl3CA51RhZXSbTeAvxr43_-8x0_ve4" },
   openGraph: {
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
