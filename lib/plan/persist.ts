@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 import { safeHttpUrl } from "@/lib/net/safeUrl";
 import type { ChatMessage } from "./state";
 import { BUDGET, DISTANCE, ENERGY, WHEN, WHO, type Plan, type PlanContext } from "./types";
@@ -36,49 +36,53 @@ export interface SavedPlanState {
 type ClearableStorage = SimpleStorage & { removeItem?: (key: string) => void };
 
 /** sessionStorage can be edited by hand or by other code on the origin: links must be web links before they reach an href. */
-const webLink = z.string().refine((u) => safeHttpUrl(u) !== null);
-const placeSchema = z
-  .object({
-    id: z.string(),
-    number: z.number(),
-    name: z.string(),
-    address: z.string(),
-    lat: z.number(),
-    lng: z.number(),
-    pinLabel: z.string(),
-    isMain: z.boolean(),
-    why: z.string(),
-    googleMapsUri: webLink,
-    websiteUri: webLink.nullable(),
-    photo: z.object({ name: z.string(), authors: z.array(z.object({ name: z.string(), uri: webLink.nullable() }).passthrough()) }).passthrough().nullable(),
-  })
-  .passthrough();
-const sectionSchema = z.object({ heading: z.string(), subtitle: z.string(), places: z.array(placeSchema) }).passthrough();
-const stopSchema = z.object({ time: z.string(), label: z.string(), placeId: z.string(), placeName: z.string(), number: z.number() }).passthrough();
-const planSchema = z
-  .object({ searchId: z.string(), title: z.string(), dayName: z.string(), sections: z.array(sectionSchema), timeline: z.array(stopSchema), legs: z.array(z.unknown()) })
-  .passthrough();
-const chatSchema = z.object({ role: z.enum(["user", "assistant"]), text: z.string() }).passthrough();
+// zod/mini: the same checks as full zod, a fraction of the size in the browser bundle.
+const webLink = z.string().check(z.refine((u) => safeHttpUrl(u) !== null));
+const placeSchema = z.looseObject({
+  id: z.string(),
+  number: z.number(),
+  name: z.string(),
+  address: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+  pinLabel: z.string(),
+  isMain: z.boolean(),
+  why: z.string(),
+  googleMapsUri: webLink,
+  websiteUri: z.nullable(webLink),
+  photo: z.nullable(z.looseObject({ name: z.string(), authors: z.array(z.looseObject({ name: z.string(), uri: z.nullable(webLink) })) })),
+});
+const sectionSchema = z.looseObject({ heading: z.string(), subtitle: z.string(), places: z.array(placeSchema) });
+const stopSchema = z.looseObject({ time: z.string(), label: z.string(), placeId: z.string(), placeName: z.string(), number: z.number() });
+const planSchema = z.looseObject({
+  searchId: z.string(),
+  title: z.string(),
+  dayName: z.string(),
+  sections: z.array(sectionSchema),
+  timeline: z.array(stopSchema),
+  legs: z.array(z.unknown()),
+});
+const chatSchema = z.looseObject({ role: z.enum(["user", "assistant"]), text: z.string() });
 const contextSchema = z.object({
-  who: z.enum(WHO).nullable(),
-  size: z.number().int().min(1).max(20).nullable(),
-  budget: z.enum(BUDGET).nullable(),
-  budgetChf: z.number().int().min(1).max(2000).nullable().optional(),
-  when: z.enum(WHEN).nullable(),
-  distance: z.enum(DISTANCE).nullable(),
-  energy: z.enum(ENERGY).nullable(),
+  who: z.nullable(z.enum(WHO)),
+  size: z.nullable(z.int().check(z.gte(1), z.lte(20))),
+  budget: z.nullable(z.enum(BUDGET)),
+  budgetChf: z.optional(z.nullable(z.int().check(z.gte(1), z.lte(2000)))),
+  when: z.nullable(z.enum(WHEN)),
+  distance: z.nullable(z.enum(DISTANCE)),
+  energy: z.nullable(z.enum(ENERGY)),
 });
 const stateSchema = z
   .object({
     planId: z.string(),
     base: z.object({ request: z.string(), ownWords: z.boolean(), location: z.string() }),
-    sets: z.array(planSchema).min(1),
-    index: z.number().int().min(0),
+    sets: z.array(planSchema).check(z.minLength(1)),
+    index: z.int().check(z.gte(0)),
     chat: z.array(chatSchema),
     context: contextSchema,
-    savedAt: z.number().int().nonnegative(),
+    savedAt: z.int().check(z.gte(0)),
   })
-  .refine((s) => s.index < s.sets.length);
+  .check(z.refine((s) => s.index < s.sets.length));
 
 /** Only the last KEEP_SETS versions, with the selected one moved along. */
 export function trimSets(state: SavedPlanState): SavedPlanState {

@@ -212,6 +212,19 @@ button {
   animation-delay: var(--delay, 0ms);
 }
 
+/* The headline only rises: it is visible from the first paint, so search engines count it as soon as it loads. */
+@keyframes lift {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: none;
+  }
+}
+.animate-lift {
+  animation: lift 0.7s var(--ease-out) both;
+}
+
 /* A new question slides in a few pixels from the side it came from (--step-from). */
 @keyframes step-in {
   from {
@@ -308,6 +321,9 @@ button {
   .animate-rise {
     animation: fade 0.3s ease both;
     animation-delay: 0ms;
+  }
+  .animate-lift {
+    animation: none;
   }
 }
 

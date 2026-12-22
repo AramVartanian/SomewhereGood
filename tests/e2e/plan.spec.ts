@@ -49,7 +49,7 @@ test.describe("landing", () => {
     await expect(page.getByRole("button", { name: "City: New York" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Or answer a few questions" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Somewhere Good, home" })).toBeVisible();
-    await expect(page.getByRole("banner").getByRole("link", { name: /GitHub/ })).toHaveAttribute("href", "https://github.com/AramVartanian");
+    await expect(page.getByRole("banner").getByRole("link", { name: /GitHub/ })).toHaveAttribute("href", "https://github.com/AramVartanian/SomewhereGood");
     await expect(page.getByRole("contentinfo").getByRole("link", { name: /LinkedIn/ })).toBeVisible();
     await expect(page.getByText(/personal plan|concierge|our team|Ideas to start from|Free\. Takes/i)).toHaveCount(0);
     await expectNoSidewaysScroll(page);

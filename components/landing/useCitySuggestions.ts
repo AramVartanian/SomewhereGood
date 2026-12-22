@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { z } from "zod";
 import { MIN_CITY_LENGTH, type CityOption } from "@/lib/plan/cities";
+import { parseCitySuggestions } from "@/lib/plan/citySuggestions";
 
 /** Wait for a pause in typing before asking. */
 const PAUSE_MS = 220;
-
-const responseSchema = z.object({ cities: z.array(z.object({ location: z.string(), name: z.string(), detail: z.string() })) });
 
 interface Suggestions {
   /** The text these belong to. */
@@ -24,7 +22,7 @@ async function fetchCities(query: string, signal: AbortSignal): Promise<CityOpti
     signal,
   });
   if (!res.ok) throw new Error(`City suggestions answered ${res.status}`);
-  return responseSchema.parse(await res.json()).cities;
+  return parseCitySuggestions(await res.json());
 }
 
 /** Cities from Google for the typed text. A failed lookup is reported, so the typed name can still be used. */

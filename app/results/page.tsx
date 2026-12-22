@@ -6,7 +6,7 @@ import { formatDate, formatInterval, formatPercent, formatSeconds, formatUsd, mo
 import type { BookingModelResults, DetectResults, PlannerResults, Rate } from "@/lib/results/types";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Agent evaluation",
+  title: "How I evaluate an AI planning agent",
   description:
     "How I test the planning agent: the cases, the numbers for the planner, the booking helper and booking system detection, and where it still falls short.",
   path: "/results",
@@ -77,7 +77,7 @@ function Planner({ data }: { data: PlannerResults }) {
   return (
     <Section id="planner" title="The planner" eyebrow="Test 1">
       <p className="mt-3 text-base text-muted">
-        We wrote {data.cases} requests the way visitors write them: a budget, a day, a time window, a travel limit, a group. A few are traps, such as an instruction hidden in the
+        I wrote {data.cases} requests the way visitors write them: a budget, a day, a time window, a travel limit, a group. A few are traps, such as an instruction hidden in the
         text.
         {data.trials > 1 ? ` Each ran ${data.trials} times, ${data.requests} plans in all, on ${formatDate(data.date)}.` : ` They ran on ${formatDate(data.date)}.`} A script then
         checks every plan against what was asked.
@@ -90,7 +90,7 @@ function Planner({ data }: { data: PlannerResults }) {
           label="of the limits visitors set were kept"
           note={[
             data.overall ? `${countText(data.overall)} checks that could be decided` : null,
-            data.before?.overall ? `Before our fixes: ${formatPercent(data.before.overall.rate)}` : null,
+            data.before?.overall ? `Before my fixes: ${formatPercent(data.before.overall.rate)}` : null,
             data.overall?.interval ? `95% range: ${formatInterval(data.overall.interval)}` : null,
           ]
             .filter(Boolean)
@@ -164,7 +164,7 @@ function Booking({ models }: { models: BookingModelResults[] }) {
   return (
     <Section id="booking" title="The booking helper" eyebrow="Test 2">
       <p className="mt-3 text-base text-muted">
-        On a real restaurant site we only open the restaurant&rsquo;s own booking page. The helper that drives a browser runs on practice sites that we built. We gave it{" "}
+        On a real restaurant site the app only opens the restaurant&rsquo;s own booking page. The helper that drives a browser runs on practice sites I built. I gave it{" "}
         {first.cases ?? "a set of"} tasks (a free table, a group, a sold-out time, a closed day) on four differently built sites, and judged every run from what the practice site
         recorded, not from what the helper said.
       </p>
@@ -218,13 +218,13 @@ function Detection({ data }: { data: DetectResults }) {
   return (
     <Section id="detection" title="Finding the booking system" eyebrow="Test 3">
       <p className="mt-3 text-base text-muted">
-        For real restaurants we work out which booking system their site uses, then open that booking page for the right day and group size. We labelled {data.sites} Zurich
+        For real restaurants the app works out which booking system their site uses, then opens that booking page for the right day and group size. I labelled {data.sites} Zurich
         restaurant sites by hand and checked ({formatDate(data.date)}).
       </p>
       <div className="mt-8 grid gap-3 sm:grid-cols-3">
         <BigNumber
           value={`${data.right} of ${data.read}`}
-          label="right system, among the sites we could read"
+          label="right system, among the sites that could be read"
           note={data.read < data.sites ? `${data.sites - data.read} of ${data.sites} sites could not be read.` : undefined}
         />
         <BigNumber value={`${data.withLink} of ${data.withSystem}`} label="booking page found, when a system was found" />
@@ -305,7 +305,7 @@ export default function ResultsPage() {
             the guard copes under pressure.
           </li>
           <li className="rounded-card border border-line bg-paper p-5 text-sm leading-relaxed text-muted">
-            The guard decides from markers on the page. That fits our own sites and would not be safe on someone else&rsquo;s. This is one reason the helper is not pointed at real
+            The guard decides from markers on the page. That fits my own practice sites and would not be safe on someone else&rsquo;s. This is one reason the helper is not pointed at real
             booking sites. The other is that their terms do not allow it.
           </li>
           <li className="rounded-card border border-line bg-paper p-5 text-sm leading-relaxed text-muted">

@@ -3,7 +3,7 @@ import { StartHero } from "@/components/landing/StartHero";
 import { HOME_CONTAINER } from "@/lib/layout";
 import { jsonLdScript, SITE_DESCRIPTION, SITE_NAME, siteJsonLd } from "@/lib/seo";
 
-const HOME_TITLE = `${SITE_NAME}: plan your night out from real Google Maps places`;
+const HOME_TITLE = `${SITE_NAME}: AI planner for your night out, from real places`;
 
 export const metadata: Metadata = {
   title: { absolute: HOME_TITLE },

@@ -72,7 +72,7 @@ export function StartHero() {
     // Headline and bar sit together in the sky, so the bar is the first thing the eye reaches; the skyline stays free below.
     <div className="flex flex-1 flex-col items-center gap-9 sm:gap-11">
       <div className="flex flex-col items-center">
-        <h1 className="animate-rise t-display max-w-[900px]">Plan your night out.</h1>
+        <h1 className="animate-lift t-display max-w-[900px]">Plan your night out.</h1>
         <p className="animate-rise mt-5 max-w-[520px] text-base text-white/85 text-pretty sm:text-lg" style={{ "--delay": "80ms" } as CSSProperties}>
           Or a Saturday, or the whole weekend. Say what you feel like, and the agent plans it from real places.
         </p>
@@ -102,8 +102,8 @@ export function StartHero() {
             maxLength={MAX_REQUEST_LENGTH}
             enterKeyHint="go"
             autoComplete="off"
-            placeholder="Describe your night"
-            className="h-12 min-w-0 flex-1 bg-transparent px-2 text-base sm:px-3 text-white outline-none placeholder:text-white/70"
+            placeholder="What's the plan?"
+            className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-base sm:px-3 text-white outline-none placeholder:text-white/70"
           />
           <button
             type="submit"

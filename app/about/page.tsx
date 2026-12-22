@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMetadata } from "@/lib/seo";
+import { jsonLdScript, pageMetadata, personJsonLd } from "@/lib/seo";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, Globe } from "lucide-react";
@@ -10,7 +10,7 @@ import { contactEmail } from "@/lib/legal";
 import { HANDLES, LINKS, MAKER } from "@/lib/links";
 
 export const metadata: Metadata = pageMetadata({
-  title: "About",
+  title: "About: an AI agent that plans real nights out",
   description:
     "What Somewhere Good is, how its agent plans a day out from real Google Maps places, who made it, and answers to common questions.",
   path: "/about",
@@ -200,6 +200,8 @@ function Help() {
 export default function AboutPage() {
   return (
     <main className="relative mx-auto w-full max-w-[960px] px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
+      {/* Structured data for search engines: who made the site. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(personJsonLd()) }} />
       <section id="what" aria-labelledby="what-title" className="scroll-mt-24 pb-12">
         <h1 className="t-title">About Somewhere Good</h1>
         <h2 id="what-title" className="sr-only">

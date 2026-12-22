@@ -10,7 +10,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://somewhereg
 export const SITE_NAME = "Somewhere Good";
 
 export const SITE_DESCRIPTION =
-  "Plan a night out, a day or a whole weekend in New York, London, Paris or Zurich. An agent picks real Google Maps places and shows each step it takes.";
+  "Plan a night out, a day or a weekend with an AI planner that only picks real Google Maps places and shows every step. New York, London, Paris, Zurich.";
 
 /** The site's link preview picture (app/opengraph-image.tsx). A page that sets its own preview text must name it again. */
 export const SHARE_IMAGE = {
@@ -69,6 +69,18 @@ export function siteJsonLd(): Record<string, unknown> {
       url: LINKS.personalSite,
       sameAs: [LINKS.githubProfile, LINKS.linkedin],
     },
+  };
+}
+
+/** Structured data for About: the person who made the site. */
+export function personJsonLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: MAKER,
+    url: LINKS.personalSite,
+    sameAs: [LINKS.githubProfile, LINKS.linkedin],
+    knowsAbout: ["AI agents", "Agent evaluation", "Product design"],
   };
 }
 

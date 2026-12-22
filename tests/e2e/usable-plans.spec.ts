@@ -57,7 +57,7 @@ test.describe("sharing a plan", () => {
     const shared = await fresh.newPage();
     await shared.goto(link);
     await expect(shared.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
-    await expect(shared).toHaveTitle(`${TITLE} · Somewhere Good`);
+    await expect(shared).toHaveTitle(`${TITLE} | Somewhere Good`);
     await expect(shared.getByText(/An agent put it together from Google Maps places/)).toBeVisible();
     await expect(shared.getByRole("heading", { name: "Fixture Sushi" })).toBeVisible();
     await expect(shared.getByRole("link", { name: "Make your own plan" }).first()).toHaveAttribute("href", "/");
