@@ -134,9 +134,9 @@ npm run eval:detect             # reads 12 restaurant homepages once each
 
 The real runs cost money (model and Google calls) and need the keys from `.env.local`. Cost estimates in the reports come from the price table in `evals/prices.ts`.
 
-## Run it yourself
+## Running it locally
 
-You need Node.js 22 or later and your own keys. Nothing works with someone else's keys, and the live site's keys are not in this repository.
+These steps are for trying the code on your own machine while you review it. Hosting or reusing it needs my permission (see License). You need Node.js 22 or later and your own keys. Nothing works with someone else's keys, and the live site's keys are not in this repository.
 
 1. **Copy the settings file:** `cp .env.example .env.local`, then fill it in.
 2. **A model:** set `AI_PROVIDER` and that provider's key: `ANTHROPIC_API_KEY` (default), `NEBIUS_API_KEY`, or `OPENAI_API_KEY` with `OPENAI_MODEL` for any OpenAI-compatible API.
@@ -165,4 +165,4 @@ Found a problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE). Place data, photos and maps come from Google and stay under Google's terms; the Manrope font ships under its own license in `assets/fonts`.
+All rights reserved. The code is public so you can read how it works, not so you can reuse it: copying, deploying or building on it needs my written permission. See [LICENSE](LICENSE). Place data, photos and maps come from Google and stay under Google's terms; the Manrope font ships under its own license in `assets/fonts`.

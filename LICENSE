@@ -1,21 +1,25 @@
-MIT License
+Copyright (c) 2026 Aram Vartanian. All rights reserved.
 
-Copyright (c) 2026 Aram Vartanian
+This repository is published so that people can read the code. Reading it is
+not a license to use it.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+No permission is granted to copy, modify, merge, publish, distribute,
+sublicense, sell, host or deploy this software or any part of it, in source or
+compiled form, or to use it to train or evaluate machine learning models,
+without prior written permission from the copyright holder.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The only exceptions are the rights GitHub's Terms of Service give other GitHub
+users to view this repository and to fork it on GitHub. A fork made that way
+carries no further rights.
+
+Third-party material keeps its own terms: place data, photos and maps come from
+Google and stay under Google's terms; the Manrope font is under its own license
+in assets/fonts; the background photo is under the Unsplash License, credited
+on the About page; npm dependencies are under their own licenses.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+For permission requests, contact Aram Vartanian through
+https://www.linkedin.com/in/aramvartanian1

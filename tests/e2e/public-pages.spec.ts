@@ -37,13 +37,13 @@ test.describe("results page", () => {
   });
 });
 
-test.describe("privacy and impressum", () => {
+test.describe("privacy", () => {
   test("the privacy page renders and the footer links it", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("navigation", { name: "About" }).getByRole("link", { name: "Privacy" }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
-    await expect(page.getByText("Last updated 21 December 2026")).toBeVisible();
+    await expect(page.getByText("Last updated 22 December 2026")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Who receives data" })).toBeVisible();
   });
 
@@ -58,10 +58,7 @@ test.describe("privacy and impressum", () => {
     await expect(page.getByText(/newsletter|Mailchimp/i)).toHaveCount(0);
   });
 
-  test("the impressum says it is not published and stays out of search and out of the footer while empty", async ({ page }) => {
-    await page.goto("/impressum");
-    await expect(page.getByText("Not yet published")).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  test("there is no Impressum: the footer does not link one", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("navigation", { name: "About" }).getByRole("link", { name: "Impressum" })).toHaveCount(0);
   });

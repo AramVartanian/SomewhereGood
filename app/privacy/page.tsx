@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { contactEmail, LEGAL, PRIVACY_LAST_UPDATED } from "@/lib/legal";
-import { MAKER } from "@/lib/links";
+import { contactEmail, PRIVACY_LAST_UPDATED } from "@/lib/legal";
+import { LINKS, MAKER } from "@/lib/links";
 import { formatDate } from "@/lib/results/format";
 
 export const metadata: Metadata = {
@@ -34,8 +34,8 @@ const BLOCKS: Block[] = [
     title: "Who is responsible",
     body: (
       <p>
-        Somewhere Good is a personal project by {LEGAL.name || MAKER}. {LEGAL.addressLines.length > 0 ? `${LEGAL.addressLines.join(", ")}. ` : ""}How to reach me about your data is
-        at the end of this page.
+        Somewhere Good is a personal project by {MAKER}: built and run by one person to explore how a planning agent works and how to evaluate it. It is not a
+        company and sells nothing. How to reach me about your data is at the end of this page.
       </p>
     ),
   },
@@ -196,7 +196,13 @@ export default function PrivacyPage() {
               .
             </p>
           ) : (
-            <p>The contact address for questions about your data will be published here.</p>
+            <p>
+              For questions about your data or to use your rights, message me on{" "}
+              <a href={LINKS.linkedin} className="text-red underline underline-offset-2" target="_blank" rel="noopener noreferrer">
+                LinkedIn
+              </a>
+              .
+            </p>
           )}
         </section>
       </div>

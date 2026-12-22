@@ -16,8 +16,8 @@ export const HANDLES = {
   site: "aram-site.vercel.app",
 } as const;
 
-/** The repository is still private. Once it is public, set this to true and every GitHub link points at the code. */
-export const IS_REPO_PUBLIC = false;
+/** The repository is public, so every GitHub link points at the code. */
+export const IS_REPO_PUBLIC = true;
 
 /** The GitHub link to show: the code once it is public, the profile until then. */
 export const GITHUB_LINK = IS_REPO_PUBLIC ? LINKS.repo : LINKS.githubProfile;

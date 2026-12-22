@@ -62,7 +62,7 @@ These shapes are fixed in the foundation commit so the parts can be built separa
 - The heading in the red card is readable.
 - On phones the bottom bars take less of the screen and the "Map and route" button sits clear of the chat bar.
 - `/results`: the measured results, generated from the JSON files in `docs/evals`, linked from the footer.
-- `/privacy` and `/impressum`: a privacy page that states what the code actually collects and which services process it, and an Impressum. The Impressum is not linked until the owner's name, address and email are filled in.
+- `/privacy`: a privacy page that states what the code actually collects and which services process it. Somewhere Good is a personal project, so there is no Impressum.
 
 ## Risks
 - Google content rules: the share stores ids and our own text only, and reads place content fresh. Place Details calls cost money: one hour cache and the `shareView` limit bound it.
