@@ -125,7 +125,7 @@ test.describe("Your plans", () => {
   test("starts empty and says how to fill it", async ({ page }) => {
     await page.goto("/plans");
     await expect(page.getByRole("heading", { name: "No plans yet" })).toBeVisible();
-    await page.getByRole("link", { name: "Plan a day" }).click();
+    await page.getByRole("link", { name: "Plan your night out" }).first().click();
     await expect(page).toHaveURL(/\/$/);
   });
 
@@ -138,10 +138,10 @@ test.describe("Your plans", () => {
 
     await page.goto("/plans");
     const saved = page.getByRole("region", { name: "Saved" });
-    await expect(saved.getByRole("link", { name: new RegExp(TITLE) })).toContainText("New York · Saturday");
+    await expect(saved.getByRole("link", { name: new RegExp(TITLE) })).toContainText("in New York");
     // A tap alone only says how to delete; holding deletes.
     await saved.getByRole("button", { name: /^Delete/ }).click();
-    await expect(saved.getByRole("button", { name: /^Delete/ })).toContainText("Hold to delete");
+    await expect(saved.getByRole("button", { name: /^Delete/ })).toContainText("Hold");
     await expect(saved).toBeVisible();
     await saved.getByRole("button", { name: /^Delete/ }).click({ delay: HOLD });
     await expect(page.getByRole("heading", { name: "No plans yet" })).toBeVisible();

@@ -24,7 +24,7 @@ interface PlanActionsProps {
 /** Save, Share and PDF. Each button turns into its own result. */
 export function PlanActions({ planId, plan, isKept, isReady, onKeep, onPdfFailed }: PlanActionsProps) {
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label="Keep or send this plan">
+    <div className="flex items-center gap-2" role="group" aria-label="Keep or send this plan">
       <button
         type="button"
         aria-pressed={isKept}
@@ -33,8 +33,8 @@ export function PlanActions({ planId, plan, isKept, isReady, onKeep, onPdfFailed
         onClick={() => onKeep(!isKept)}
         className={`${ACTION} ${isKept ? ACTION_DONE : ACTION_IDLE}`}
       >
-        <Bookmark key={String(isKept)} size={15} strokeWidth={1.5} fill={isKept ? "currentColor" : "none"} className={isKept ? "animate-heart" : undefined} aria-hidden="true" />
-        <span className="max-sm:sr-only">{isKept ? "Saved" : "Save"}</span>
+        <Bookmark key={String(isKept)} size={17} strokeWidth={1.5} fill={isKept ? "currentColor" : "none"} className={isKept ? "animate-heart" : undefined} aria-hidden="true" />
+        <span className="sr-only">{isKept ? "Saved" : "Save"}</span>
       </button>
       <ShareButton planId={planId} searchId={plan.searchId} title={plan.title} disabled={!isReady} />
       <PdfButton key={plan.searchId} planId={planId} plan={plan} disabled={!isReady} onFailed={onPdfFailed} />
@@ -54,9 +54,14 @@ function PdfButton({ planId, plan, disabled, onFailed }: { planId: string; plan:
   };
   const Icon = phase === "making" ? Loader2 : phase === "done" ? Check : Download;
   return (
-    <button type="button" disabled={disabled || phase === "making"} onClick={() => void make()} className={`${ACTION} ${phase === "done" ? ACTION_DONE : ACTION_IDLE}`}>
-      <Icon size={15} strokeWidth={1.5} className={phase === "making" ? "animate-spin motion-reduce:animate-none" : undefined} aria-hidden="true" />
-      <span aria-live="polite" className="max-sm:sr-only">{phase === "making" ? "Making PDF" : phase === "done" ? "Downloaded" : "PDF"}</span>
+    <button
+      type="button"
+      title="Download as PDF"
+      disabled={disabled || phase === "making"}
+      onClick={() => void make()}
+      className={`${ACTION} ${phase === "done" ? ACTION_DONE : ACTION_IDLE}`}>
+      <Icon size={17} strokeWidth={1.5} className={phase === "making" ? "animate-spin motion-reduce:animate-none" : undefined} aria-hidden="true" />
+      <span aria-live="polite" className="sr-only">{phase === "making" ? "Making PDF" : phase === "done" ? "Downloaded" : "PDF"}</span>
     </button>
   );
 }

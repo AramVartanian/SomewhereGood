@@ -14,6 +14,9 @@ const SHOWS_PLACES = ["/plan", "/places", "/p"];
 /** The plan needs the full width for its list and map; every other page is a reading column, so the city shows around it. */
 const WIDE_PAGES = ["/plan", "/p", "/admin"];
 
+/** Pages that build their own layout on the photo: a white title over the city, then their own panels. */
+const PHOTO_PAGES = ["/start", "/plans", "/places", "/results"];
+
 /** Whether the path is one of these pages or below it: "/plan" matches "/plan/1" but not "/plans". */
 const isUnder = (pathname: string, pages: readonly string[]) => pages.some((page) => pathname === page || pathname.startsWith(`${page}/`));
 
@@ -24,8 +27,8 @@ const isUnder = (pathname: string, pages: readonly string[]) => pages.some((page
 export function PageFrame({ children, links }: { children: ReactNode; links: FooterLink[] }) {
   const pathname = usePathname();
   const onHome = pathname === "/";
-  // The questions sit in their own card, so they lie on the photo like the start page.
-  const onPhoto = onHome || isUnder(pathname, ["/start"]);
+  // The questions, the lists and the evaluation bring their own panels, so they lie on the photo like the start page.
+  const onPhoto = onHome || isUnder(pathname, PHOTO_PAGES);
   const showsPlaces = isUnder(pathname, SHOWS_PLACES);
   const isWide = isUnder(pathname, WIDE_PAGES);
   // The practice booking sites stand in for other companies' pages: none of this site's frame shows there.
@@ -40,10 +43,11 @@ export function PageFrame({ children, links }: { children: ReactNode; links: Foo
           className={
             onHome
               ? "absolute inset-0 bg-[linear-gradient(180deg,rgba(11,19,38,0.65)_0%,rgba(11,19,38,0.3)_40%,rgba(11,19,38,0.55)_65%,rgba(11,19,38,0.9)_100%)]"
-              : "absolute inset-0 bg-night/55"
+              : "absolute inset-0 bg-[linear-gradient(180deg,rgba(11,19,38,0.62)_0%,rgba(11,19,38,0.3)_50%,rgba(11,19,38,0.7)_100%)]"
           }
         />
-        <CityLights />
+        {/* The moving lights belong to the start page; every other page keeps the photo calm. */}
+        {onHome && <CityLights />}
       </div>
 
       {onPhoto ? (

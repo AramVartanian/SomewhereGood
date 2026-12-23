@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ExternalLink, Heart, Star } from "lucide-react";
+import { ArrowRight, ExternalLink, Heart, HeartHandshake, Star } from "lucide-react";
 import { placeLibrary, placesByCity, type PlaceEntry } from "@/lib/places/library";
 import type { SavedPlaceInfo } from "@/lib/places/saved";
 import { browserStorage, saveDraft } from "@/lib/plan/url";
@@ -10,7 +10,7 @@ import { useIsClient } from "@/lib/useIsClient";
 import { usePlaces } from "@/lib/useLibrary";
 import { Spinner } from "@/components/thinking/ThinkingScreen";
 import { HoldButton } from "@/components/ui/HoldButton";
-import { EmptyList, LIST_BUTTON } from "./ListPage";
+import { EmptyList, LIST_BUTTON, ListPanel } from "./ListPage";
 
 type Infos = ReadonlyMap<string, SavedPlaceInfo>;
 
@@ -51,7 +51,7 @@ function useInfos(entries: readonly PlaceEntry[]) {
 
 function PlaceRow({ entry, info, onPlan }: { entry: PlaceEntry; info: SavedPlaceInfo | undefined; onPlan: (entry: PlaceEntry, name: string) => void }) {
   return (
-    <li className="py-4">
+    <li className="flex flex-col rounded-card border border-line bg-paper p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold leading-snug text-ink">{info?.name ?? "No longer on Google Maps"}</h3>
@@ -80,7 +80,7 @@ function PlaceRow({ entry, info, onPlan }: { entry: PlaceEntry; info: SavedPlace
         </HoldButton>
       </div>
       {info && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-auto flex flex-wrap gap-2 pt-4">
           <button type="button" onClick={() => onPlan(entry, info.name)} className={`${LIST_BUTTON} border-red bg-red font-semibold text-white hover:bg-red-dark`}>
             Plan a day around this <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
           </button>
@@ -107,11 +107,15 @@ export function PlacesList() {
 
   if (!isClient) return null;
   if (entries.length === 0) {
-    return <EmptyList title="No places yet">Tap the heart on a place in a plan. It is kept here, and the agent keeps it when you change that plan.</EmptyList>;
+    return (
+      <EmptyList Icon={HeartHandshake} title="No places yet">
+        Tap the heart on a place in a plan. It is kept here, and the agent keeps it when you change that plan.
+      </EmptyList>
+    );
   }
   if (hasFailed) {
     return (
-      <p role="alert" className="mt-8 text-base text-muted">
+      <p role="alert" className="rounded-card bg-cream p-5 text-base text-muted shadow-[var(--shadow-pop)]">
         Your places are still here, but Google Maps did not answer.{" "}
         <button type="button" onClick={retry} className="font-semibold text-red underline underline-offset-4">
           Try again
@@ -121,7 +125,7 @@ export function PlacesList() {
   }
   if (isLoading) {
     return (
-      <p role="status" className="mt-8 flex items-center gap-3 text-muted">
+      <p role="status" className="flex items-center gap-3 rounded-card bg-cream p-5 text-muted shadow-[var(--shadow-pop)]">
         <Spinner /> Opening your places
       </p>
     );
@@ -129,16 +133,15 @@ export function PlacesList() {
   return (
     <>
       {cities.map(({ city, places }) => (
-        <section key={city} className="mt-10" aria-label={city}>
-          <h2 className="t-heading">{city}</h2>
-          <ul className="mt-3 divide-y divide-line border-y border-line">
+        <ListPanel key={city} id={`places-${city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} title={city} note={`${places.length} ${places.length === 1 ? "place" : "places"}`}>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {places.map((entry) => (
               <PlaceRow key={entry.id} entry={entry} info={infos.get(entry.id) ?? undefined} onPlan={onPlan} />
             ))}
           </ul>
-        </section>
+        </ListPanel>
       ))}
-      <p className="mt-6 text-xs text-muted">Names and ratings from Google Maps.</p>
+      <p className="px-1 text-xs text-white/60">Names and ratings from Google Maps.</p>
     </>
   );
 }

@@ -156,15 +156,10 @@ export function ResultsCanvas({ page, plan, base, toast, onFeedback, onContextCh
           )}
           {isOnline && page.isOnServer === false && <Notice>This plan is not saved, so it only lives in this tab. Changing it tries again.</Notice>}
 
-          <div className="flex min-h-9 items-start justify-between gap-3">
-            <span className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-red">
-              <span className="inline-flex items-center gap-1.5">
-                <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {plan.dayName} · {cityName(plan.location)}
-              </span>
-              {plan.weather && <WeatherLine weather={plan.weather} />}
-            </span>
-            {/* Keep, send and download sit at the top right, out of the way of the plan itself. */}
-            <div className="flex flex-none items-center gap-1.5">
+          {/* The title comes first. Keep, send and download sit beside it (under the details on a phone); when, where and the weather sit on one quiet line below. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
+            <h1 className="t-title col-span-2 sm:col-span-1">{plan.title}</h1>
+            <div className="row-start-3 mt-3 flex items-center gap-2 sm:col-start-2 sm:row-start-1 sm:mt-1 sm:self-start">
               <VersionMenu sets={state.sets} index={state.index} disabled={busy} onSelect={page.select} />
               <PlanActions
                 planId={page.planId}
@@ -178,9 +173,14 @@ export function ResultsCanvas({ page, plan, base, toast, onFeedback, onContextCh
                 onPdfFailed={() => toast({ text: "The PDF could not be made just now. Try again in a moment." })}
               />
             </div>
+            <p className="col-span-2 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays size={15} strokeWidth={1.5} className="text-red" aria-hidden="true" /> {plan.dayName} in {cityName(plan.location)}
+              </span>
+              {plan.weather && <WeatherLine weather={plan.weather} />}
+            </p>
           </div>
-          <h1 className="mt-2 t-title">{plan.title}</h1>
-          {base.ownWords && <p className="mt-3 line-clamp-2 max-w-[680px] text-base text-muted">You asked: &ldquo;{base.request}&rdquo;</p>}
+          {base.ownWords && <p className="mt-4 line-clamp-2 max-w-[680px] text-base text-muted">You asked: &ldquo;{base.request}&rdquo;</p>}
 
           {plan.unopened ? (
             <p role="status" className="mt-12 flex items-center gap-3 text-muted">

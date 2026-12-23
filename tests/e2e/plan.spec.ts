@@ -449,7 +449,7 @@ test.describe("city chooser", () => {
 
     await page.getByLabel("Describe your night out").fill("Tapas and a rooftop bar");
     await page.getByRole("button", { name: "Plan it" }).click();
-    await expect(page.getByText(/· Barcelona/)).toBeVisible();
+    await expect(page.getByText(/in Barcelona/)).toBeVisible();
   });
 
   test("the whole chooser fits on the screen", async ({ page }) => {

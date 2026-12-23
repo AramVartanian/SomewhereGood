@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { FooterLink } from "@/lib/footerLinks";
 import { HANDLES, IS_REPO_PUBLIC, LINKS, MAKER } from "@/lib/links";
 import { CityLights } from "./decor/CityLights";
-import { ZurichSkyline } from "./decor/ZurichSkyline";
+import { NewYorkSkyline } from "./decor/NewYorkSkyline";
 import { GithubMark } from "./GithubMark";
 import { LinkedinMark } from "./LinkedinMark";
 
@@ -28,7 +28,7 @@ interface SiteFooterProps {
 }
 
 /**
- * Night blue with grain and a field of city lights, Zurich drawn along the bottom.
+ * Night blue with grain and a field of city lights, New York drawn along the bottom.
  * The name and what it is, the site's pages, and who made it with his own profiles.
  */
 export function SiteFooter({ links, showsPlaces }: SiteFooterProps) {
@@ -82,7 +82,7 @@ export function SiteFooter({ links, showsPlaces }: SiteFooterProps) {
           </ul>
         </div>
       </div>
-      <ZurichSkyline className="pointer-events-none h-28 w-full text-white sm:h-36" />
+      <NewYorkSkyline className="pointer-events-none h-28 w-full text-white sm:h-36" />
       <div className="border-t border-white/10 bg-night/60">
         <p className="mx-auto w-full max-w-[1280px] px-5 py-4 text-white/55 sm:px-6">
           {showsPlaces ? "Places, photos, opening hours, routes and weather from Google." : `Designed and built by ${MAKER}.`}

@@ -104,8 +104,13 @@ export function createPlanLibrary(storage?: () => LocalStore | null, remove: (id
   };
 }
 
+/** When the server lets the plan go if nothing changes before then: 30 days after the last change, a year once saved. */
+export function keptUntil(entry: Pick<PlanEntry, "kept" | "touchedAt">): number {
+  return entry.touchedAt + (entry.kept ? KEPT_MS : RECENT_MS);
+}
+
 function isCurrent(entry: PlanEntry, now: number): boolean {
-  return entry.deletedAt === null && now - entry.touchedAt < (entry.kept ? KEPT_MS : RECENT_MS);
+  return entry.deletedAt === null && now < keptUntil(entry);
 }
 
 /** Saved plans first, then recent ones, each newest first. */

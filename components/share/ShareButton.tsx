@@ -37,8 +37,8 @@ export function ShareButton({ planId, searchId, title, disabled }: ShareButtonPr
 
   return (
     <div ref={rootRef} className="relative">
-      <button ref={buttonRef} type="button" onClick={() => void toggle()} disabled={disabled} aria-haspopup="dialog" aria-expanded={isOpen} className={`${ACTION} ${ACTION_IDLE}`}>
-        <Share2 size={15} strokeWidth={1.5} aria-hidden="true" /> <span className="max-sm:sr-only">Share</span>
+      <button ref={buttonRef} type="button" onClick={() => void toggle()} disabled={disabled} aria-haspopup="dialog" aria-expanded={isOpen} title="Share" className={`${ACTION} ${ACTION_IDLE}`}>
+        <Share2 size={17} strokeWidth={1.5} aria-hidden="true" /> <span className="sr-only">Share</span>
       </button>
       {isOpen && (
         <div role="dialog" aria-label="Share this plan" className="animate-popover absolute right-0 top-full z-30 mt-2 w-[min(320px,calc(100vw-32px))] origin-top-right rounded-card border border-line bg-paper p-2 shadow-popover">

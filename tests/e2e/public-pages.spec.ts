@@ -15,7 +15,7 @@ test.describe("results page", () => {
     const overall = report.aggregate.constraints.overall;
     await page.goto("/results");
     await expect(page.getByRole("heading", { level: 1, name: "Does the agent keep its word?" })).toBeVisible();
-    await expect(page.getByRole("main").getByText("Agent evaluation", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How it was tested" })).toBeVisible();
     await expect(page.getByText(percent(overall.rate), { exact: true }).first()).toBeVisible();
     await expect(page.getByText(`${overall.pass} of ${overall.applicable} checks`)).toBeVisible();
     await expect(page.getByRole("heading", { name: "The booking helper" })).toBeVisible();
